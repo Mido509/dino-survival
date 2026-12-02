@@ -43,3 +43,16 @@ static func weapon(id: String) -> Dictionary:
 
 static func is_weapon(id: String) -> bool:
 	return not weapon(id).is_empty()
+
+
+static func structures() -> Dictionary:
+	return _load("structures")
+
+
+## Station a recipe needs ("" = by hand).
+static func recipe_station(recipe_id: String) -> String:
+	return recipes().get(recipe_id, {}).get("station", "")
+
+
+static func station_name(station: String) -> String:
+	return "À la main" if station == "" else structures().get(station, {}).get("name", station)

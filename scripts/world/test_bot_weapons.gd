@@ -49,7 +49,12 @@ func _physics_process(delta: float) -> void:
 				phase = 3
 				return
 			if int(me.inv_view.get("breuvage_carnivore", 0)) == 0:
-				if _cool <= 0.0:
+				var world := get_tree().get_first_node_in_group("world")
+				var to_station := BotUtil.go_to_station(me, world, "alchimie", "table_alchimie")
+				if to_station != Vector2.ZERO and to_station != Vector2.INF:
+					wanted_dir = to_station
+				elif to_station == Vector2.ZERO and _cool <= 0.0:
+					wanted_dir = Vector2.ZERO
 					_cool = 0.3
 					me.request_craft(3)
 				return

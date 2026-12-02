@@ -93,5 +93,13 @@
   },
   "coeur_postosuchus": {
     "name": "Cœur de Postosuchus"
+  },
+  "etabli": {
+    "name": "Établi",
+    "placeable": "etabli"
+  },
+  "table_alchimie": {
+    "name": "Table d'alchimie",
+    "placeable": "alchimie"
   }
 }

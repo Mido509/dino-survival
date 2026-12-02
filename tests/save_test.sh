@@ -5,7 +5,7 @@
 set -u
 G="${GODOT:-godot}"
 cd "$(dirname "$0")/.."
-"$G" --headless --path . -- --seed=7 --world=savetest --fresh --profile=saver --bot --host --quit-after=40 > /tmp/save1.log 2>&1
+"$G" --headless --path . -- --seed=7 --world=savetest --fresh --profile=saver --give=table_alchimie:1 --bot --host --quit-after=40 > /tmp/save1.log 2>&1
 "$G" --headless --path . -- --world=savetest --profile=saver --host --quit-after=4 > /tmp/save2.log 2>&1
 r1=$(grep REPORT /tmp/save1.log); r2=$(grep REPORT /tmp/save2.log)
 echo "avant : $r1"; echo "après : $r2"

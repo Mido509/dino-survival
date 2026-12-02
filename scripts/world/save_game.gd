@@ -34,6 +34,7 @@ static func capture(world: Node) -> Dictionary:
 		"bosses_defeated": world.bosses_defeated,
 		"counters": {"dino": world._dino_counter, "node": world._node_counter},
 		"nodes": [],
+		"structures": [],
 		"wild": [],
 		"tamed": [],
 		"ship": [],
@@ -45,6 +46,8 @@ static func capture(world: Node) -> Dictionary:
 			"name": String(node.name), "kind": node.kind, "pos": v2a(node.position),
 			"depleted": node.depleted, "hits_left": node.hits_left, "respawn_t": node._respawn_t,
 		})
+	for st in world.structures_root.get_children():
+		data["structures"].append({"kind": (st as Structure).kind, "pos": v2a((st as Node2D).position)})
 	for d in world.dinos_root.get_children():
 		var dino := d as Dino
 		if dino.is_queued_for_deletion() or dino.is_boss():

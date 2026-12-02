@@ -17,6 +17,7 @@ func _init() -> void:
 	_test_weapons()
 	_test_biomes()
 	_test_boss()
+	_test_stations()
 	print("\n%d checks, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -206,3 +207,19 @@ func _test_boss() -> void:
 	check(Boss.scaled_health(400, 8) > Boss.scaled_health(400, 4), "scales past 4 players (no hard-coded cap)")
 	check(GameData.items()["offrande_postosuchus"]["summons"] == "postosuchus", "offering summons the boss")
 	check(GameData.recipe_for_key(9) == "offrande_postosuchus", "key 9 crafts the offering")
+
+
+func _test_stations() -> void:
+	print("crafting stations")
+	for id in ["breuvage_herbivore", "breuvage_carnivore", "offrande_postosuchus"]:
+		check(GameData.recipe_station(id) == "alchimie", "%s needs the alchemy table" % id)
+	for id in ["hache", "gourdin", "lance", "epee", "arc", "fleche"]:
+		check(GameData.recipe_station(id) == "etabli", "%s needs the workbench" % id)
+	for id in ["etabli", "table_alchimie"]:
+		check(GameData.recipe_station(id) == "", "%s is crafted by hand" % id)
+		var kind: String = GameData.items()[id]["placeable"]
+		check(GameData.structures().has(kind), "%s places a known structure" % id)
+	var keys := {}
+	for id in GameData.recipes():
+		keys[int(GameData.recipes()[id]["key"])] = true
+	check(keys.size() == GameData.recipes().size(), "recipe keys are unique")

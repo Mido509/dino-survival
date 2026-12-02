@@ -14,6 +14,9 @@ var players_root: Node2D
 var dinos_root: Node2D
 var nodes_root: Node2D
 var node_spawner: MultiplayerSpawner
+var structures_root: Node2D
+var structure_spawner: MultiplayerSpawner
+var _structure_counter := 0
 var projectiles_root: Node2D
 var projectile_spawner: MultiplayerSpawner
 var player_spawner: MultiplayerSpawner
@@ -104,6 +107,17 @@ func _build_scene() -> void:
 		d.position = data[2]
 		return d
 	add_child(dino_spawner)
+	structures_root = Node2D.new()
+	structures_root.name = "Structures"
+	add_child(structures_root)
+	structure_spawner = MultiplayerSpawner.new()
+	structure_spawner.name = "StructureSpawner"
+	structure_spawner.spawn_path = NodePath("../Structures")
+	structure_spawner.spawn_function = func(d: Array) -> Node:
+		var st := Structure.new().setup(d[0], d[1])
+		st.position = d[2]
+		return st
+	add_child(structure_spawner)
 	projectiles_root = Node2D.new()
 	projectiles_root.name = "Projectiles"
 	add_child(projectiles_root)
@@ -124,6 +138,10 @@ func _build_scene() -> void:
 		var me := local_player()
 		if me:
 			me.request_craft(k))
+	hud.place_requested.connect(func(id):
+		var me := local_player()
+		if me:
+			me.request_place(id))
 	hud.resume_requested.connect(func(): hud.close_panels())
 	hud.save_requested.connect(func():
 		save_world()
@@ -357,6 +375,8 @@ func load_world() -> bool:
 		return false
 	build_map(data.get("era", "trias"), int(data.get("seed", 1)))
 	bosses_defeated.assign(data.get("bosses_defeated", []))
+	for st in data.get("structures", []):
+		place_structure(st["kind"], SaveGame.a2v(st["pos"]))
 	_dino_counter = int(data["counters"]["dino"])
 	_node_counter = int(data["counters"]["node"])
 	for n in data["nodes"]:
@@ -411,6 +431,34 @@ func _spawn_wildlife() -> void:
 		_dino_counter += 1
 		placed += 1
 		dino_spawner.spawn(["D%d" % _dino_counter, BiomeMap.weighted_pick(weights, rng), pos])
+
+
+## True if pos is within range of a station of this kind ("" = by hand, always true).
+func near_station(pos: Vector2, station: String) -> bool:
+	if station == "":
+		return true
+	for s in structures_root.get_children():
+		var st := s as Structure
+		if st.kind == station and st.position.distance_to(pos) <= st.station_range():
+			return true
+	return false
+
+
+## True if a structure can be placed here (inside the map, not on another object).
+func can_place_at(pos: Vector2) -> bool:
+	if pos.x < 12 or pos.y < 12 or pos.x > world_size.x - 12 or pos.y > world_size.y - 12:
+		return false
+	for root in [structures_root, nodes_root]:
+		for n in root.get_children():
+			if (n as Node2D).position.distance_to(pos) < 16.0 and not (n is ResourceNode and n.depleted):
+				return false
+	return true
+
+
+## Host only.
+func place_structure(kind: String, pos: Vector2) -> Structure:
+	_structure_counter += 1
+	return structure_spawner.spawn(["S%d" % _structure_counter, kind, pos])
 
 
 ## Host only. Spawns one wild creature.

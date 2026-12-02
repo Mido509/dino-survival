@@ -33,6 +33,10 @@ Règles du prototype :
 - Un dino sauvage meurt à 0 PV et donne de la viande.
 - Récolte : arbre → bois (x2 avec la hache), rocher → pierre, buisson → fibre, plantes → fougère, prêle, cycas. Les ressources repoussent.
 - Hache : 3 bois + 2 pierres + 2 fibres.
+- Postes de fabrication (à fabriquer à la main, puis « Poser » depuis l'inventaire, communs à l'équipe, sauvegardés) :
+  - Établi (5 bois, 2 pierres) : hache, gourdin, lance, épée, arc, flèches
+  - Table d'alchimie (4 bois, 3 pierres, 2 fibres) : breuvages, offrande au Postosuchus
+  - il faut être à moins de 40 px du poste ; données dans `data/structures.json` et champ `station` des recettes
 - Alliés : ordres suivre / attaquer ma cible / rester ici. Ils défendent toujours leur propriétaire.
 - Retenue : les alliés arrêtent de frapper un dino sauvage sous 30 % de PV, pour laisser la capture au joueur.
 - Un allié mis K.O. retourne au vaisseau (stockage en mémoire pour l'instant).

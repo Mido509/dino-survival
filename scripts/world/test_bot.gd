@@ -28,10 +28,16 @@ func _physics_process(delta: float) -> void:
 			if int(inv.get("breuvage_herbivore", 0)) > 0:
 				phase = 1
 			elif int(inv.get("fougere", 0)) >= 2 and int(inv.get("prele", 0)) >= 1:
-				wanted_dir = Vector2.ZERO
-				if _cool <= 0.0:
-					_cool = 0.5
-					me.request_craft(2)
+				var to_station := BotUtil.go_to_station(me, world, "alchimie", "table_alchimie")
+				if to_station == Vector2.INF:
+					wanted_dir = Vector2.ZERO
+				elif to_station != Vector2.ZERO:
+					wanted_dir = to_station
+				else:
+					wanted_dir = Vector2.ZERO
+					if _cool <= 0.0:
+						_cool = 0.5
+						me.request_craft(2)
 			else:
 				var need := "fougere" if int(inv.get("fougere", 0)) < 2 else "prele"
 				_go_and_hit(me, _nearest_node(me, need), 10.0)

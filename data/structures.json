@@ -1,0 +1,28 @@
+{
+  "etabli": {
+    "name": "Établi",
+    "size": [
+      16,
+      10
+    ],
+    "color": [
+      0.55,
+      0.38,
+      0.2
+    ],
+    "range": 40
+  },
+  "alchimie": {
+    "name": "Table d'alchimie",
+    "size": [
+      14,
+      12
+    ],
+    "color": [
+      0.35,
+      0.3,
+      0.45
+    ],
+    "range": 40
+  }
+}

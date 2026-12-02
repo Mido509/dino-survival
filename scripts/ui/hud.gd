@@ -6,6 +6,7 @@ extends CanvasLayer
 ## Panels: crafting [C], inventory [I], pause menu [Esc].
 
 signal craft_requested(recipe_key: int)
+signal place_requested(item_id: String)
 signal resume_requested
 signal save_requested
 signal quit_requested
@@ -35,6 +36,8 @@ var inv_panel: PanelContainer
 var inv_grid: GridContainer
 var pause_panel: PanelContainer
 var _last_inv_hash := -1
+## Which stations are in range right now ("" = by hand).
+var _near := {"": true}
 
 
 func _ready() -> void:
@@ -137,12 +140,19 @@ func refresh(me: Player, world: Node) -> void:
 		slot.modulate = Color(1, 1, 1, 1.0 if n > 0 else 0.3)
 		(slot.get_meta("count") as Label).text = "x%d" % n if n > 0 else ""
 	hotbar.position = Vector2((640 - hotbar.size.x) / 2.0, 316)
-	# panels that depend on the inventory: rebuild only when it changed
-	var h := inv.hash()
+	# panels depend on the inventory and on nearby stations: rebuild only when that changed
+	var near := {"": true}
+	for st in GameData.structures():
+		near[st] = world.near_station(me.position, st)
+	_near = near
+	var h := [inv, near].hash()
 	if h != _last_inv_hash:
 		_last_inv_hash = h
 		if craft_panel.visible:
 			_fill_craft_list(inv)
+		if inv_panel.visible:
+			_fill_inventory(inv)
+		return
 		if inv_panel.visible:
 			_fill_inventory(inv)
 
@@ -198,11 +208,11 @@ func close_panels() -> void:
 
 
 func _build_craft_panel() -> void:
-	craft_panel = _panel(Vector2(380, 230), "Fabrication  [C]")
+	craft_panel = _panel(Vector2(380, 250), "Fabrication  [C]")
 	craft_list = VBoxContainer.new()
 	craft_list.add_theme_constant_override("separation", 1)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(370, 205)
+	scroll.custom_minimum_size = Vector2(370, 225)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_child(craft_list)
 	(craft_panel.get_meta("body") as VBoxContainer).add_child(scroll)
@@ -214,38 +224,50 @@ func _fill_craft_list(inv: Dictionary) -> void:
 	var recipes := GameData.recipes()
 	var ids := recipes.keys()
 	ids.sort_custom(func(a, b): return int(recipes[a]["key"]) < int(recipes[b]["key"]))
-	for id in ids:
-		var r: Dictionary = recipes[id]
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
-		var can := true
-		var parts := []
-		for input in r["inputs"]:
-			var need := int(r["inputs"][input])
-			var have := int(inv.get(input, 0))
-			if have < need:
-				can = false
-			parts.append("[color=%s]%s %d/%d[/color]" % [OK.to_html(false) if have >= need else MISSING.to_html(false),
-				GameData.item_name(StringName(input)), have, need])
-		var btn := Button.new()
-		var count := int(r.get("count", 1))
-		btn.text = GameData.item_name(StringName(id)) + (" x%d" % count if count > 1 else "")
-		btn.custom_minimum_size = Vector2(120, 0)
-		btn.add_theme_font_size_override("font_size", FONT)
-		btn.disabled = not can
-		btn.focus_mode = Control.FOCUS_NONE
-		var key := int(r["key"])
-		btn.pressed.connect(func(): craft_requested.emit(key))
-		row.add_child(btn)
-		var ing := RichTextLabel.new()
-		ing.bbcode_enabled = true
-		ing.fit_content = true
-		ing.scroll_active = false
-		ing.custom_minimum_size = Vector2(240, 0)
-		ing.add_theme_font_size_override("normal_font_size", FONT)
-		ing.text = "  ".join(parts)
-		row.add_child(ing)
-		craft_list.add_child(row)
+	var stations := [""]
+	stations.append_array(GameData.structures().keys())
+	for station in stations:
+		var near: bool = _near.get(station, false)
+		var header := _label(GameData.station_name(station) + ("" if near else "  (à proximité seulement)"))
+		header.modulate = Color(1, 0.85, 0.4) if near else Color(0.7, 0.7, 0.7)
+		craft_list.add_child(header)
+		for id in ids:
+			if GameData.recipe_station(id) != station:
+				continue
+			craft_list.add_child(_recipe_row(id, recipes[id], inv, near))
+
+
+func _recipe_row(id: String, r: Dictionary, inv: Dictionary, near: bool) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var can := near
+	var parts := []
+	for input in r["inputs"]:
+		var need := int(r["inputs"][input])
+		var have := int(inv.get(input, 0))
+		if have < need:
+			can = false
+		parts.append("[color=%s]%s %d/%d[/color]" % [OK.to_html(false) if have >= need else MISSING.to_html(false),
+			GameData.item_name(StringName(input)), have, need])
+	var btn := Button.new()
+	var count := int(r.get("count", 1))
+	btn.text = GameData.item_name(StringName(id)) + (" x%d" % count if count > 1 else "")
+	btn.custom_minimum_size = Vector2(120, 0)
+	btn.add_theme_font_size_override("font_size", FONT)
+	btn.disabled = not can
+	btn.focus_mode = Control.FOCUS_NONE
+	var key := int(r["key"])
+	btn.pressed.connect(func(): craft_requested.emit(key))
+	row.add_child(btn)
+	var ing := RichTextLabel.new()
+	ing.bbcode_enabled = true
+	ing.fit_content = true
+	ing.scroll_active = false
+	ing.custom_minimum_size = Vector2(240, 0)
+	ing.add_theme_font_size_override("normal_font_size", FONT)
+	ing.text = "  ".join(parts)
+	row.add_child(ing)
+	return row
 
 
 func _build_inventory_panel() -> void:
@@ -265,7 +287,16 @@ func _fill_inventory(inv: Dictionary) -> void:
 	var ids := inv.keys()
 	ids.sort()
 	for id in ids:
-		inv_grid.add_child(_label("%s  x%d" % [GameData.item_name(StringName(id)), int(inv[id])]))
+		if GameData.items().get(id, {}).has("placeable"):
+			var b := Button.new()
+			b.text = "Poser : %s x%d" % [GameData.item_name(StringName(id)), int(inv[id])]
+			b.add_theme_font_size_override("font_size", FONT)
+			b.focus_mode = Control.FOCUS_NONE
+			var item_id: String = id
+			b.pressed.connect(func(): place_requested.emit(item_id))
+			inv_grid.add_child(b)
+		else:
+			inv_grid.add_child(_label("%s  x%d" % [GameData.item_name(StringName(id)), int(inv[id])]))
 
 
 func _build_pause_panel() -> void:

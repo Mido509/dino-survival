@@ -272,6 +272,35 @@ func _do_use() -> void:
 	world.notify.rpc_id(peer_id, "Rien à utiliser")
 
 
+func request_place(item_id: String) -> void:
+	if multiplayer.is_server():
+		_do_place(item_id)
+	else:
+		_server_place.rpc_id(1, item_id)
+
+
+@rpc("any_peer", "reliable")
+func _server_place(item_id: String) -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
+		_do_place(item_id)
+
+
+## Places a structure item in front of the player.
+func _do_place(item_id: String) -> void:
+	var world := get_tree().get_first_node_in_group("world")
+	var kind: String = GameData.items().get(item_id, {}).get("placeable", "")
+	if kind == "" or inventory.count(item_id) == 0 or is_down():
+		return
+	var pos := global_position + facing * 20.0
+	if not world.can_place_at(pos):
+		world.notify.rpc_id(peer_id, "Impossible de poser ici")
+		return
+	inventory.remove(item_id)
+	_push_inventory()
+	world.place_structure(kind, pos)
+	world.notify.rpc_id(peer_id, "%s posé" % GameData.item_name(StringName(item_id)))
+
+
 func request_equip(id: String) -> void:
 	if multiplayer.is_server():
 		_do_equip(id)
@@ -389,6 +418,10 @@ func _do_craft(key: int) -> void:
 	var recipe := GameData.recipe_for_key(key)
 	var world := get_tree().get_first_node_in_group("world")
 	if recipe == "":
+		return
+	var station := GameData.recipe_station(recipe)
+	if not world.near_station(global_position, station):
+		world.notify.rpc_id(peer_id, "Il faut être près : %s" % GameData.station_name(station).to_lower())
 		return
 	if inventory.craft(recipe):
 		world.notify.rpc_id(peer_id, "Fabriqué : " + GameData.item_name(StringName(recipe)))
