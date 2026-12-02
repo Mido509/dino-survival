@@ -29,7 +29,9 @@ static func a2v(a: Array) -> Vector2:
 ## State of the era currently loaded (host only).
 static func capture_era(world: Node) -> Dictionary:
 	var e := {"seed": world.world_seed, "left_at": Time.get_unix_time_from_system(), "nodes": [], "wild": [], "structures": []}
-	for n in world.nodes_root.get_children():
+	if world.res_field:
+		e["res_depleted"] = world.res_field.save_state()
+	for n in ([] if world.res_field else world.nodes_root.get_children()):
 		var node := n as ResourceNode
 		if node.is_queued_for_deletion():
 			continue

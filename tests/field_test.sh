@@ -4,7 +4,7 @@
 set -u
 G="${GODOT:-godot}"
 cd "$(dirname "$0")/.."
-"$G" --headless --path . -- --seed=7 --world=fieldtest --fresh --profile=ftest --give=four:1,bois:6 \
+"$G" --headless --path . -- --map=classic --seed=7 --world=fieldtest --fresh --profile=ftest --give=four:1,bois:6 \
   --bot=field --host --quit-after=40 > /tmp/field.log 2>&1
 grep -hE "recharge|règle|éteint" /tmp/field.log | head
 line=$(grep "^FIELD" /tmp/field.log); echo "$line"

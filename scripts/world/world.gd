@@ -11,6 +11,10 @@ var _map_built := false
 ## Serialized state of the eras that are NOT loaded right now (era id -> dict, see SaveGame.capture_era).
 var era_states := {}
 var _ground: Sprite2D
+var _terrain: StaticBody2D
+## Structured maps only: resources by chunks near the players.
+var res_field: ResourceField = null
+var _debug_spawn := Vector2.INF
 var _walls: StaticBody2D
 var _jumping := false
 ## Jump vote in progress (host): {target, votes: {peer: bool}, t_left}
@@ -211,7 +215,9 @@ func build_map(p_era: String, p_seed: int) -> void:
 	ground.scale = Vector2(GROUND_CELL, GROUND_CELL)
 	ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var tex := biomes.ground_textures()
-	if tex.size() > 0 and tex.size() <= 4 and not DisplayServer.get_name() == "headless":
+	if biomes.gen:
+		_build_structured_ground(ground, tex)
+	elif tex.size() > 0 and tex.size() <= 4 and not DisplayServer.get_name() == "headless":
 		# textured ground: index map + one tiling texture per biome
 		var idx := biomes.index_image(GROUND_CELL)
 		ground.texture = ImageTexture.create_from_image(idx)
@@ -228,7 +234,7 @@ func build_map(p_era: String, p_seed: int) -> void:
 	add_child(ground)
 	move_child(ground, 0)
 	ship_marker = ShipMarker.new()
-	ship_marker.position = world_size / 2.0
+	ship_marker.position = ship_position()
 	ship_marker.z_index = -1
 	ship_marker.radius = field.radius()
 	add_child(ship_marker)
@@ -245,17 +251,75 @@ func build_map(p_era: String, p_seed: int) -> void:
 		cs.position = r.position + r.size / 2.0
 		walls.add_child(cs)
 	add_child(walls)
+	if biomes.gen:
+		_terrain = _terrain_body(biomes.gen)
+		add_child(_terrain)
+		res_field = ResourceField.new().setup(self, biomes.gen)
+		add_child(res_field)
+
+
+## Ground of a structured map: terrain index map + tiling textures (biomes, water, path, cliff rock).
+func _build_structured_ground(ground: Sprite2D, tex: Array[Texture2D]) -> void:
+	ground.scale = Vector2(MapGen.CELL, MapGen.CELL)
+	if tex.size() < 3 or DisplayServer.get_name() == "headless":
+		ground.texture = ImageTexture.create_from_image(biomes.terrain_color_image())
+		return
+	var idx := biomes.terrain_image()
+	ground.texture = ImageTexture.create_from_image(idx)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/ground.gdshader")
+	var all: Array = tex.duplicate()
+	for extra in ["sol_eau", "sol_sentier", "sol_falaise"]:
+		all.append(load("res://assets/decor/%s.png" % extra))
+	for i in 6:
+		mat.set_shader_parameter("tex%d" % i, all[i])
+	mat.set_shader_parameter("map_cells", Vector2(idx.get_width(), idx.get_height()))
+	mat.set_shader_parameter("cell", float(MapGen.CELL))
+	mat.set_shader_parameter("tile", 96.0)
+	mat.set_shader_parameter("jitter", 0.35)
+	mat.set_shader_parameter("relief", true)
+	mat.set_shader_parameter("trails", ImageTexture.create_from_image(biomes.trail_image()))
+	mat.set_shader_parameter("has_trails", true)
+	ground.material = mat
+
+
+## Water and cliffs block everyone: one rectangle per horizontal run of blocked cells.
+func _terrain_body(g: MapGen) -> StaticBody2D:
+	var body := StaticBody2D.new()
+	body.name = "Terrain"
+	body.collision_layer = 1
+	for y in g.cells.y:
+		var x := 0
+		while x < g.cells.x:
+			if g.walkable(Vector2i(x, y)):
+				x += 1
+				continue
+			var x0 := x
+			while x < g.cells.x and not g.walkable(Vector2i(x, y)):
+				x += 1
+			var cs := CollisionShape2D.new()
+			var rs := RectangleShape2D.new()
+			rs.size = Vector2((x - x0) * MapGen.CELL, MapGen.CELL)
+			cs.shape = rs
+			cs.position = Vector2(x0 * MapGen.CELL, y * MapGen.CELL) + rs.size / 2.0
+			body.add_child(cs)
+	return body
 
 
 func _clear_map_visuals() -> void:
-	for n in [_ground, ship_marker, _walls]:
+	if res_field:
+		res_field.clear()
+	for n in [_ground, ship_marker, _walls, _terrain, res_field]:
 		if is_instance_valid(n):
 			n.free()
+	res_field = null
+	_terrain = null
 	_map_built = false
 
 
 @rpc("authority", "reliable")
-func _receive_map(p_era: String, p_seed: int) -> void:
+func _receive_map(p_era: String, p_seed: int, classic := false) -> void:
+	BiomeMap.force_classic = classic   # the client follows the host's map type
 	build_map(p_era, p_seed)
 	if biomes:
 		_log("Arrivée : %s" % biomes.era["name"])
@@ -318,6 +382,8 @@ func _handle_cmdline() -> void:
 			add_child(vb)
 		elif a == "--godmode" and OS.is_debug_build():
 			_godmode = true
+		elif a == "--bot=struct":
+			add_child(preload("res://scripts/world/test_bot_struct.gd").new())
 		elif a == "--bot=wall":
 			add_child(preload("res://scripts/world/test_bot_wall.gd").new())
 		elif a == "--bot=field":
@@ -330,6 +396,12 @@ func _handle_cmdline() -> void:
 				_debug_give[pair.get_slice(":", 0)] = int(pair.get_slice(":", 1))
 		elif a.begins_with("--world="):
 			world_name = a.get_slice("=", 1)
+		elif a.begins_with("--spawn-at=") and OS.is_debug_build():
+			# debug: first player appears here, e.g. --spawn-at=3000,2400
+			var xy := a.get_slice("=", 1).split(",")
+			_debug_spawn = Vector2(float(xy[0]), float(xy[1]))
+		elif a == "--map=classic":
+			BiomeMap.force_classic = true   # tests: small noise map instead of the structured one
 		elif a == "--fresh":
 			_fresh = true
 		elif a.begins_with("--seed="):
@@ -354,7 +426,7 @@ func _on_session_started(is_host: bool) -> void:
 			_load_era(era_id, {})
 			_log("Nouveau monde « %s » (%s, graine %d)" % [world_name, biomes.era["name"], world_seed])
 		var rt := Timer.new()
-		rt.wait_time = WILD_RESPAWN_EVERY
+		rt.wait_time = 4.0 if res_field else WILD_RESPAWN_EVERY
 		rt.autostart = true
 		rt.timeout.connect(_respawn_wildlife)
 		add_child(rt)
@@ -369,10 +441,14 @@ func _on_player_registered(peer_id: int, sid: String) -> void:
 	if not multiplayer.is_server():
 		return
 	if peer_id != 1:
-		_receive_map.rpc_id(peer_id, era_id, world_seed)
+		_receive_map.rpc_id(peer_id, era_id, world_seed, BiomeMap.force_classic)
+		if res_field:
+			res_field.send_full_state(peer_id)
 		_sync_progress.rpc_id(peer_id, bosses_defeated)
 	var saved: Dictionary = known_players.get(sid, {})
 	var pos := SaveGame.a2v(saved["pos"]) if saved.has("pos") else ship_position() + Vector2(players_root.get_child_count() * 20, 0)
+	if _debug_spawn != Vector2.INF:
+		pos = _debug_spawn
 	var p: Player = player_spawner.spawn([peer_id, sid, pos])
 	if not saved.is_empty():
 		p.health.current_health = float(saved.get("hp", p.health.max_health))
@@ -474,10 +550,13 @@ func _load_era(target: String, state: Dictionary) -> void:
 	if state.is_empty():
 		var s := world_seed if world_seed != 0 and target == "trias" and era_states.is_empty() else randi() % 1000000 + 1
 		build_map(target, s)
-		_spawn_resources()
-		_spawn_wildlife()
+		if not res_field:
+			_spawn_resources()
+			_spawn_wildlife()
 		return
 	build_map(target, int(state["seed"]))
+	if res_field:
+		res_field.load_state(state.get("res_depleted", {}))
 	for st in state.get("structures", []):
 		place_structure(st["kind"], SaveGame.a2v(st["pos"]), int(st.get("rot", 0)))
 	for n in state.get("nodes", []):
@@ -591,7 +670,11 @@ func jump_to(target: String) -> void:
 	var state: Dictionary = era_states.get(target, {})
 	era_states.erase(target)
 	_load_era(target, state)
-	_receive_map.rpc(era_id, world_seed)
+	_receive_map.rpc(era_id, world_seed, BiomeMap.force_classic)
+	if res_field:
+		for p in players_root.get_children():
+			if (p as Player).peer_id != 1:
+				res_field.send_full_state((p as Player).peer_id)
 	# 5. everyone lands at the ship; their dinos come out next to them
 	var i := 0
 	for p in players_root.get_children():
@@ -708,8 +791,50 @@ func spawn_wild(sid: StringName, pos: Vector2) -> Dino:
 	return dino_spawner.spawn(["D%d" % _dino_counter, String(sid), pos.clamp(Vector2(20, 20), world_size - Vector2(20, 20))])
 
 
+## Structured maps: wildlife lives around the players. Far dinos are removed,
+## new ones appear 450 to 900 px away from a player, in a biome that lists them.
+func _wildlife_bubble() -> void:
+	var per := int(biomes.era.get("wild_per_player", 12))
+	var players: Array[Node2D] = []
+	for p in players_root.get_children():
+		players.append(p as Node2D)
+	if players.is_empty():
+		return
+	for d in dinos_root.get_children():
+		var dino := d as Dino
+		if dino.is_tamed() or dino.is_boss() or dino.is_queued_for_deletion():
+			continue
+		if players.all(func(p): return p.position.distance_to(dino.position) > 1600.0):
+			dino.queue_free()
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	for p in players:
+		var near := 0
+		for d in dinos_root.get_children():
+			if not (d as Dino).is_tamed() and (d as Dino).position.distance_to(p.position) < 1000.0:
+				near += 1
+		var tries := 0
+		while near < per and tries < 60:
+			tries += 1
+			var pos := p.position + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(450, 900)
+			if pos.x < 40 or pos.y < 40 or pos.x > world_size.x - 40 or pos.y > world_size.y - 40:
+				continue
+			if not biomes.walkable_at(pos) or pos.distance_to(ship_position()) < field.max_radius() + 40:
+				continue
+			if players.any(func(o): return o.position.distance_to(pos) < 400.0):
+				continue
+			var weights: Dictionary = biomes.biome(biomes.biome_at(pos)).get("species", {})
+			if weights.is_empty():
+				continue
+			spawn_wild(StringName(BiomeMap.weighted_pick(weights, rng)), pos)
+			near += 1
+
+
 ## Host only. Keeps the wildlife population up: spawns far from every player, outside the safe zone.
 func _respawn_wildlife() -> void:
+	if res_field:
+		_wildlife_bubble()
+		return
 	var wild := 0
 	for d in dinos_root.get_children():
 		if not (d as Dino).is_tamed() and not (d as Dino).is_boss():
@@ -758,9 +883,9 @@ func on_boss_defeated(sid: String) -> void:
 	save_world()
 
 
-## Prototype: the ship sits in the middle of the map.
+## Middle of the map, or the clearing chosen by the structured map generator.
 func ship_position() -> Vector2:
-	return world_size / 2.0
+	return biomes.ship_position() if biomes else world_size / 2.0
 
 
 ## Ship force field (host simulates, clients get level/energy). Replaces the fixed safe zone.
@@ -823,14 +948,19 @@ func notify(text: String) -> void:
 	_log(text)
 
 
+func _online() -> bool:
+	return multiplayer.has_multiplayer_peer() and \
+		multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+
+
 func _log(text: String) -> void:
-	print("[%s] %s" % ["hôte" if multiplayer.has_multiplayer_peer() and multiplayer.is_server() else "client", text])
+	print("[%s] %s" % ["hôte" if _online() and multiplayer.is_server() else "client", text])
 	if hud:
 		hud.message(text)
 
 
 func local_player() -> Player:
-	if not multiplayer.has_multiplayer_peer():
+	if not _online():
 		return null
 	return players_root.get_node_or_null("P%d" % multiplayer.get_unique_id())
 
@@ -882,7 +1012,7 @@ func _quit_with_report() -> void:
 			items += int(me.inv_view[id])
 	var fb := get_tree().get_first_node_in_group("bot")
 	if fb and "log_lines" in fb:
-		var tag := "WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP ")
+		var tag := "STRUCT " if "_uid" in fb else ("WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP "))
 		print(tag, " ".join(fb.log_lines))
 	var wb := get_tree().get_first_node_in_group("bot")
 	if wb and "arrows_fired" in wb:

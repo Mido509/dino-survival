@@ -1,6 +1,8 @@
 {
   "name": "Trias",
-  "size": [1600, 1200],
+  "size": [9600, 7200],
+  "generator": "structured",
+  "wild_per_player": 12,
   "noise_frequency": 0.0013,
   "wild_count": 22,
   "node_count": 230,

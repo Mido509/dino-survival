@@ -80,6 +80,16 @@ Trias (1600 × 1200) :
 Tempéraments : Eoraptor fuit toujours, Desmatosuchus (cuirassé) ne fuit jamais et riposte.
 Option `--seed=N` pour reproduire une carte.
 
+## Carte du Trias (générée)
+- 9600 × 7200 px, recalculée sur chaque machine à partir de la graine (`scripts/world/map_gen.gd`).
+- Relief sur 3 niveaux : vallée (berges), mi-hauteur (forêt de fougères), plateaux (plaine aride). Falaises infranchissables, rampes là où passent les sentiers ; toute la carte est accessible depuis le vaisseau.
+- Rivière dans la vallée, 4 gués ; cuvettes : une sur deux devient une mare, l'autre est comblée.
+- Massifs denses en forêt, clairières, carrières, prairies de prêle, arène du boss sur un plateau ; sentiers entre le vaisseau et tous ces lieux.
+- Environ 27 000 ressources : seules celles des zones de 512 px autour des joueurs existent en jeu (`resource_field.gd`). Le réseau ne transporte que les ressources récoltées.
+- Faune autour des joueurs : 12 dinos sauvages par joueur, retirés à plus de 1600 px de tout joueur.
+- Aperçu d'une carte sans lancer le jeu : `godot --headless --path . --script res://tests/map_preview.gd -- --seed=7 --out=carte.png`.
+- Le Jurassique garde l'ancienne carte (bruit simple) pour l'instant.
+
 ## Boss du Trias : Postosuchus géant
 - Invocation : offrande (4 viandes, 2 cycas, 3 pierres), à poser en plaine aride avec F.
 - Attaques annoncées au sol : charge (ligne rouge), morsure (cône rouge), temps de récupération après chaque attaque.
@@ -118,12 +128,15 @@ GODOT=godot tests/run_all.sh    # tout
 - `weapons_test.sh` : gourdin sans tuer, apprivoisement d'un carnivore, tir à l'arc, combat des alliés
 - `boss_test.sh` : invocation, phase 2, victoire, récompense, victoire conservée après rechargement
 - `field_test.sh` : four, charbon, recharge du vaisseau, niveau 3, consommation et rayon
+- `struct_test.sh` : carte générée avec un client : ressources par zones des deux côtés, récolte transmise, l'eau bloque, faune autour des joueurs, récoltes sauvegardées
 - `wall_test.sh` : pose sur la grille, enclos fermé détecté, portail (sauvage bloqué, apprivoisé et joueur passent), démontage
 - `jump_test.sh` : vote et saut Trias -> Jurassique -> Trias avec un client, constructions propres à chaque ère, sauvegarde v2
 
 Outil de capture (rendu logiciel, écran virtuel) : `GODOT=godot tests/shot.sh /tmp/capture.png 5 -- --fresh --host --ui=craft`.
 
-Options de test (build debug seulement) : `--give=objet:nombre,...` donne des objets aux joueurs à leur arrivée, `--godmode` rend les joueurs quasi invincibles.
+Les autres tests tournent sur l'ancienne petite carte (`--map=classic`), plus stable pour les robots qui ne savent pas contourner les falaises.
+
+Options de test (build debug seulement) : `--spawn-at=x,y` fait apparaître le premier joueur à cet endroit. `--give=objet:nombre,...` donne des objets aux joueurs à leur arrivée, `--godmode` rend les joueurs quasi invincibles.
 
 ## Structure
 - `data/species/` : une espèce = un fichier `.tres` (aucun code à écrire)

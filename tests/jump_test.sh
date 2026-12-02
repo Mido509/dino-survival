@@ -5,10 +5,10 @@
 set -u
 G="${GODOT:-godot}"
 cd "$(dirname "$0")/.."
-"$G" --headless --path . -- --seed=5 --world=jumptest --fresh --profile=host --godmode --defeated=postosuchus \
+"$G" --headless --path . -- --map=classic --seed=5 --world=jumptest --fresh --profile=host --godmode --defeated=postosuchus \
   --give=etabli:1,table_alchimie:1,charbon:4 --bot=jump --host --quit-after=70 > /tmp/jump_host.log 2>&1 &
 sleep 3
-"$G" --headless --path . -- --join=127.0.0.1 --profile=voter --bot=voter --quit-after=64 > /tmp/jump_client.log 2>&1
+"$G" --headless --path . -- --map=classic --join=127.0.0.1 --profile=voter --bot=voter --quit-after=64 > /tmp/jump_client.log 2>&1
 wait
 grep -hE "propose|Saut|Arrivée|refusé" /tmp/jump_host.log | head -8
 echo "client :"; grep -hE "Arrivée" /tmp/jump_client.log | head -4

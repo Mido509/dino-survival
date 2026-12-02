@@ -25,6 +25,7 @@ var cliff: PackedByteArray        # 1 cliff (impassable), 2 ramp
 var ship_cell := Vector2i.ZERO
 var pois: Array[Dictionary] = []  # {kind, cell}
 var nodes: Array[Dictionary] = [] # {kind, pos}
+var trails: Array[PackedVector2Array] = []   # smoothed path lines, world px (for drawing)
 
 var _moist := FastNoiseLite.new()
 var _dens := FastNoiseLite.new()
@@ -299,7 +300,7 @@ func _pois() -> void:
 	for y in cells.y:
 		for x in cells.x:
 			if river[idx(Vector2i(x, y))] == 2:
-				var key := x / 5
+				var key := x / 8
 				if not seen.has(key):
 					seen[key] = true
 					pois.append({"kind": "gue", "cell": Vector2i(x + 1, y + 1)})
@@ -350,6 +351,10 @@ func _paths() -> void:
 
 
 func _carve(astar: AStarGrid2D, a: Vector2i, b: Vector2i) -> void:
+	var line := PackedVector2Array()
+	for c in astar.get_id_path(a, b):
+		line.append(world_of(c))
+	trails.append(_chaikin(_chaikin(line)))
 	for c in astar.get_id_path(a, b):
 		path[idx(c)] = 1
 		dense[idx(c)] = 0
@@ -404,6 +409,18 @@ func _connect_all() -> void:
 						added += 1
 		if added == 0:
 			return
+
+
+## Corner cutting: turns a grid staircase into a smooth curve.
+static func _chaikin(pts: PackedVector2Array) -> PackedVector2Array:
+	if pts.size() < 3:
+		return pts
+	var out := PackedVector2Array([pts[0]])
+	for i in pts.size() - 1:
+		out.append(pts[i].lerp(pts[i + 1], 0.25))
+		out.append(pts[i].lerp(pts[i + 1], 0.75))
+	out.append(pts[pts.size() - 1])
+	return out
 
 
 ## A ramp is 3 cells wide along the cliff.

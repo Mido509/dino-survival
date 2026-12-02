@@ -8,6 +8,11 @@ var era := {}
 var size := Vector2(1600, 1200)
 var _noise := FastNoiseLite.new()
 var _ids: Array[String] = []
+## Structured map (relief, river, paths), or null for the classic noise map.
+var gen: MapGen = null
+const GEN_BIOMES := ["plaine_aride", "foret_fougeres", "berges"]   # MapGen.ARID, FOREST, BANKS
+## Debug/tests: force the classic map even for structured eras (--map=classic).
+static var force_classic := false
 
 
 func _init(p_era_id: String, world_seed: int) -> void:
@@ -21,6 +26,10 @@ func _init(p_era_id: String, world_seed: int) -> void:
 	_noise.fractal_octaves = 2
 	for id in era["biomes"]:
 		_ids.append(id)
+	if era.get("generator", "") == "structured" and not force_classic:
+		gen = MapGen.new(world_seed, Vector2i(size))
+	elif era.get("generator", "") == "structured":
+		size = Vector2(1600, 1200)   # classic layout keeps the old size
 
 
 func biome_ids() -> Array[String]:
@@ -32,12 +41,27 @@ func moisture(pos: Vector2) -> float:
 
 
 func biome_at(pos: Vector2) -> String:
+	if gen:
+		var c := (Vector2i(pos) / MapGen.CELL).clamp(Vector2i.ZERO, gen.cells - Vector2i.ONE)
+		return GEN_BIOMES[gen.biome[gen.idx(c)]]
 	var m := moisture(pos)
 	for id in _ids:
 		var b: Dictionary = era["biomes"][id]
 		if m >= float(b.get("moisture_min", -INF)) and m < float(b.get("moisture_max", INF)):
 			return id
 	return _ids[0]
+
+
+func ship_position() -> Vector2:
+	return gen.world_of(gen.ship_cell) if gen else size / 2.0
+
+
+## Can a dino or a player stand here? (water and cliffs are blocked)
+func walkable_at(pos: Vector2) -> bool:
+	if not gen:
+		return true
+	var c := Vector2i(pos) / MapGen.CELL
+	return gen.inside(c) and gen.walkable(c)
 
 
 func biome(id: String) -> Dictionary:
@@ -79,6 +103,58 @@ func ground_textures() -> Array[Texture2D]:
 			return []
 		out.append(load(path))
 	return out
+
+
+## Structured map: R = terrain (0..2 biome, 3 water, 4 path, 5 cliff), G = level, one pixel per MapGen cell.
+func terrain_image() -> Image:
+	var img := Image.create(gen.cells.x, gen.cells.y, false, Image.FORMAT_RGB8)
+	for y in gen.cells.y:
+		for x in gen.cells.x:
+			var i := gen.idx(Vector2i(x, y))
+			var t := int(gen.biome[i])
+			if gen.cliff[i] == 2:
+				t = 4
+			if gen.cliff[i] == 1:
+				t = 5
+			if gen.river[i] == 1:
+				t = 3
+			elif gen.river[i] == 2:
+				t = 4
+			img.set_pixel(x, y, Color(t / 8.0, gen.level[i] / 2.0, 0))
+	return img
+
+
+## Paths at 8 px: discs stamped along the smoothed trails (R = 1 on a path).
+const TRAIL_PX := 8
+func trail_image() -> Image:
+	var w := int(size.x) / TRAIL_PX
+	var h := int(size.y) / TRAIL_PX
+	var img := Image.create(w, h, false, Image.FORMAT_L8)
+	for line in gen.trails:
+		for i in line.size() - 1:
+			var a := line[i] / TRAIL_PX
+			var b := line[i + 1] / TRAIL_PX
+			var steps := maxi(1, int(a.distance_to(b) * 2.0))
+			for k in steps + 1:
+				var p := a.lerp(b, float(k) / steps)
+				for dy in range(-1, 2):
+					for dx in range(-1, 2):
+						var q := Vector2i(p) + Vector2i(dx, dy)
+						if q.x >= 0 and q.y >= 0 and q.x < w and q.y < h:
+							img.set_pixelv(q, Color.WHITE)
+	return img
+
+
+## Structured map without shaders (headless, tests): flat colours.
+func terrain_color_image() -> Image:
+	var cols := [Color(0.62, 0.45, 0.33), Color(0.30, 0.40, 0.20), Color(0.42, 0.45, 0.38),
+		Color(0.22, 0.42, 0.62), Color(0.78, 0.68, 0.48), Color(0.3, 0.25, 0.22)]
+	var src := terrain_image()
+	var img := Image.create(src.get_width(), src.get_height(), false, Image.FORMAT_RGB8)
+	for y in src.get_height():
+		for x in src.get_width():
+			img.set_pixel(x, y, cols[int(round(src.get_pixel(x, y).r * 8.0))])
+	return img
 
 
 func ground_image(cell: int) -> Image:

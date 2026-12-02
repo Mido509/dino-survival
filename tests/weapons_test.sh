@@ -4,7 +4,7 @@
 set -u
 G="${GODOT:-godot}"
 cd "$(dirname "$0")/.."
-"$G" --headless --path . -- --seed=${SEED:-3} --world=weapontest --fresh --profile=wtest \
+"$G" --headless --path . -- --map=classic --seed=${SEED:-3} --world=weapontest --fresh --profile=wtest \
   --give=gourdin:1,arc:1,fleche:12,viande:6,cycas:3,table_alchimie:1 --bot=weapons --host --quit-after=50 > /tmp/weapons.log 2>&1
 grep -hE "apprivoisé|En main|recrache|vigoureux" /tmp/weapons.log | head -12
 w=$(grep WEAPONS /tmp/weapons.log); r=$(grep REPORT /tmp/weapons.log); echo "$w"; echo "$r"

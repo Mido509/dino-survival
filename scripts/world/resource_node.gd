@@ -5,6 +5,9 @@ extends StaticBody2D
 
 var kind := ""
 var def := {}
+## Structured maps: index in MapGen.nodes, and the field that owns this node (no network sync of its own).
+var uid := -1
+var field: ResourceField = null
 var hits_left := 0
 var depleted := false:
 	set(v):
@@ -33,6 +36,9 @@ func _ready() -> void:
 	c.radius = float(def["radius"]) * 0.8
 	_shape.shape = c
 	add_child(_shape)
+	if field:
+		set_physics_process(false)   # regrowth is handled by the field; shaking re-enables it
+		return
 	var sync := MultiplayerSynchronizer.new()
 	sync.name = "Sync"
 	var cfg := SceneReplicationConfig.new()
@@ -55,12 +61,17 @@ func harvest(inv: Inventory) -> Array:
 	if tool != "" and inv.has_tool(tool):
 		power = int(def.get("tool_bonus", 1))
 	hits_left -= power
-	_shake_fx.rpc()
+	if field:
+		field.shake.rpc(uid)
+	else:
+		_shake_fx.rpc()
 	if hits_left > 0:
 		return ["", 0]
 	var amount := int(def["yield"]) * power
 	depleted = true
 	_respawn_t = float(def["respawn"])
+	if field:
+		field.on_depleted(uid, _respawn_t)
 	return [def["item"], amount]
 
 
@@ -68,7 +79,11 @@ func _physics_process(delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta)
 	if _shake > 0.0:
 		queue_redraw()
-	if depleted and multiplayer.is_server():
+	elif field:
+		queue_redraw()
+		set_physics_process(false)
+		return
+	if depleted and multiplayer.is_server() and not field:
 		_respawn_t -= delta
 		if _respawn_t <= 0.0:
 			hits_left = int(def["hits"])
@@ -77,7 +92,12 @@ func _physics_process(delta: float) -> void:
 
 @rpc("authority", "call_local", "unreliable")
 func _shake_fx() -> void:
+	shake_local()
+
+
+func shake_local() -> void:
 	_shake = 0.12
+	set_physics_process(true)
 	queue_redraw()
 
 

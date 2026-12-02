@@ -5,9 +5,9 @@
 set -u
 G="${GODOT:-godot}"
 cd "$(dirname "$0")/.."
-"$G" --headless --path . -- --seed=11 --world=bosstest --fresh --profile=btest --godmode \
+"$G" --headless --path . -- --map=classic --seed=11 --world=bosstest --fresh --profile=btest --godmode \
   --give=offrande_postosuchus:1,lance:1 --bot=boss --host --quit-after=90 > /tmp/boss.log 2>&1
-"$G" --headless --path . -- --world=bosstest --profile=btest --host --quit-after=3 > /tmp/boss2.log 2>&1
+"$G" --headless --path . -- --map=classic --world=bosstest --profile=btest --host --quit-after=3 > /tmp/boss2.log 2>&1
 grep -hE "surgit|rugit|vaincu|retourne|Cœur|Il faut" /tmp/boss.log | head
 b1=$(grep BOSSES /tmp/boss.log); b2=$(grep BOSSES /tmp/boss2.log); echo "$b1"; echo "après rechargement : $b2"
 ok=1

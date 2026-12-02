@@ -4,7 +4,7 @@
 set -u
 G="${GODOT:-godot}"
 cd "$(dirname "$0")/.."
-"$G" --headless --path . -- --seed=7 --world=walltest --fresh --profile=wtest --godmode --give=palissade:4 \
+"$G" --headless --path . -- --map=classic --seed=7 --world=walltest --fresh --profile=wtest --godmode --give=palissade:4 \
   --bot=wall --host --quit-after=12 > /tmp/wall.log 2>&1
 line=$(grep "^WALL" /tmp/wall.log); echo "$line"
 ok=1

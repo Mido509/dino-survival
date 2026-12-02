@@ -48,5 +48,9 @@ func _init() -> void:
 				if absi(dx) + absi(dy) <= 3:
 					img.set_pixelv((Vector2i(c) + Vector2i(dx, dy)).clamp(Vector2i.ZERO, Vector2i(img.get_width() - 1, img.get_height() - 1)), k)
 	img.save_png(out)
+	for p in g.pois:
+		if p["kind"] in ["gue", "arene_boss", "prairie_prele"]:
+			print("POI %s %s" % [p["kind"], g.world_of(p["cell"])])
+	print("SHIP %s" % g.world_of(g.ship_cell))
 	print("MAP seed=%d gen_ms=%d nodes=%d %s pois=%d" % [seed, ms, g.nodes.size(), str(counts), g.pois.size()])
 	quit()
