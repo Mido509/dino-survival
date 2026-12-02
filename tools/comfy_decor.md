@@ -11,6 +11,8 @@ Recette utilisée pour les décors du Trias (2 décembre 2026). Elle tourne dans
 
 ## Réduction en pixel art
 
+Script : `tools/pixelize.py` (Python, Pillow + numpy). `tools/build_decor_trias.sh <dossier des originaux>` refait tout le lot du Trias. La fougère est éclaircie (`--light 1.35`) pour ressortir sur le sol de forêt.
+
 Objets :
 1. fond blanc retiré par remplissage depuis les bords (seuil 220 à 235) ;
 2. recadrage sur l'objet ;
