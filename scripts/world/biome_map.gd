@@ -58,6 +58,29 @@ static func weighted_pick(weights: Dictionary, rng: RandomNumberGenerator) -> St
 
 
 ## Ground image: one pixel per cell, drawn scaled up. Slight checker for texture.
+## One pixel per cell, R = biome index / 4 (for shaders/ground.gdshader).
+func index_image(cell: int) -> Image:
+	var w := int(size.x / cell)
+	var h := int(size.y / cell)
+	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
+	for y in h:
+		for x in w:
+			var i := _ids.find(biome_at(Vector2(x * cell + cell / 2.0, y * cell + cell / 2.0)))
+			img.set_pixel(x, y, Color(i / 4.0, 0, 0))
+	return img
+
+
+## Ground textures of this era (assets/decor/sol_<biome>.png), or [] if one is missing.
+func ground_textures() -> Array[Texture2D]:
+	var out: Array[Texture2D] = []
+	for id in _ids:
+		var path := "res://assets/decor/sol_%s.png" % id
+		if not ResourceLoader.exists(path):
+			return []
+		out.append(load(path))
+	return out
+
+
 func ground_image(cell: int) -> Image:
 	var w := int(size.x / cell)
 	var h := int(size.y / cell)

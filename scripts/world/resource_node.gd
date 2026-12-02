@@ -81,8 +81,26 @@ func _shake_fx() -> void:
 	queue_redraw()
 
 
+static var _textures := {}
+
+
+## Sprite of a node kind (assets/decor/<kind>.png), or null to draw the placeholder shape.
+static func texture_for(k: String) -> Texture2D:
+	if not _textures.has(k):
+		var path := "res://assets/decor/%s.png" % k
+		_textures[k] = load(path) if ResourceLoader.exists(path) else null
+	return _textures[k]
+
+
 func _draw() -> void:
 	if def.is_empty():
+		return
+	var tex := texture_for(kind)
+	if tex:
+		# feet of the sprite on the node position
+		var sz := tex.get_size()
+		var o := Vector2(randf_range(-1, 1), 0) if _shake > 0.0 else Vector2.ZERO
+		draw_texture(tex, Vector2(-floorf(sz.x / 2.0), -sz.y + radius() * 0.5) + o)
 		return
 	var c: Array = def["color"]
 	var col := Color(c[0], c[1], c[2])

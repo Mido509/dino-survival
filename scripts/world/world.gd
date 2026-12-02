@@ -50,6 +50,7 @@ var ship_storage: Array[DinoRecord] = []
 
 func _ready() -> void:
 	add_to_group("world")
+	y_sort_enabled = true   # players, dinos, nodes and structures sorted by feet position together
 	_setup_input()
 	_build_scene()
 	Net.player_registered.connect(_on_player_registered)
@@ -83,6 +84,7 @@ func _setup_input() -> void:
 
 func _build_scene() -> void:
 	nodes_root = Node2D.new()
+	nodes_root.y_sort_enabled = true   # depth by feet position
 	nodes_root.name = "Nodes"
 	add_child(nodes_root)
 	node_spawner = MultiplayerSpawner.new()
@@ -94,9 +96,11 @@ func _build_scene() -> void:
 		return n
 	add_child(node_spawner)
 	players_root = Node2D.new()
+	players_root.y_sort_enabled = true   # depth by feet position
 	players_root.name = "Players"
 	add_child(players_root)
 	dinos_root = Node2D.new()
+	dinos_root.y_sort_enabled = true   # depth by feet position
 	dinos_root.name = "Dinos"
 	add_child(dinos_root)
 	player_spawner = MultiplayerSpawner.new()
@@ -116,6 +120,7 @@ func _build_scene() -> void:
 		return d
 	add_child(dino_spawner)
 	structures_root = Node2D.new()
+	structures_root.y_sort_enabled = true   # depth by feet position
 	structures_root.name = "Structures"
 	add_child(structures_root)
 	structure_spawner = MultiplayerSpawner.new()
@@ -202,13 +207,29 @@ func build_map(p_era: String, p_seed: int) -> void:
 	_ground = ground
 	ground.name = "Ground"
 	ground.centered = false
-	ground.texture = ImageTexture.create_from_image(biomes.ground_image(GROUND_CELL))
+	ground.z_index = -2
 	ground.scale = Vector2(GROUND_CELL, GROUND_CELL)
 	ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var tex := biomes.ground_textures()
+	if tex.size() > 0 and tex.size() <= 4 and not DisplayServer.get_name() == "headless":
+		# textured ground: index map + one tiling texture per biome
+		var idx := biomes.index_image(GROUND_CELL)
+		ground.texture = ImageTexture.create_from_image(idx)
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://shaders/ground.gdshader")
+		for i in 4:
+			mat.set_shader_parameter("tex%d" % i, tex[mini(i, tex.size() - 1)])
+		mat.set_shader_parameter("map_cells", Vector2(idx.get_width(), idx.get_height()))
+		mat.set_shader_parameter("cell", float(GROUND_CELL))
+		mat.set_shader_parameter("tile", float(tex[0].get_width()))
+		ground.material = mat
+	else:
+		ground.texture = ImageTexture.create_from_image(biomes.ground_image(GROUND_CELL))
 	add_child(ground)
 	move_child(ground, 0)
 	ship_marker = ShipMarker.new()
 	ship_marker.position = world_size / 2.0
+	ship_marker.z_index = -1
 	ship_marker.radius = field.radius()
 	add_child(ship_marker)
 	move_child(ship_marker, 1)
