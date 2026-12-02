@@ -1,0 +1,177 @@
+class_name Dino
+extends CharacterBody2D
+## A creature in the world. Wild or tamed. Simulated on the host only.
+## Wild: dies at 0 health (design decision 2026-12-02). Tamed: knocked out, sent back to the ship.
+
+const FOLLOW_DISTANCE := 20.0
+const AGGRO_RANGE := 70.0
+const HIT_RANGE := 14.0
+const ATTACK_COOLDOWN := 1.0
+
+var species_id: StringName
+var species: SpeciesData
+var health: HealthComponent
+var capture: CaptureComponent
+
+## 0 = wild. Session peer id of the owner, only for runtime following.
+var owner_peer := 0
+## Persistent data once tamed (stable owner id, uid, access...).
+var record: DinoRecord
+
+var _target: Node2D
+var _wander_dir := Vector2.ZERO
+var _wander_t := 0.0
+var _attack_cd := 0.0
+var _hurt_flash := 0.0
+
+
+func setup(node_name: String, sid: StringName) -> Dino:
+	name = node_name
+	species_id = sid
+	return self
+
+
+func _ready() -> void:
+	add_to_group("dinos")
+	species = load("res://data/species/%s.tres" % species_id)
+	collision_layer = 2
+	collision_mask = 1 | 2
+	health = HealthComponent.new()
+	health.name = "Health"
+	health.max_health = species.max_health
+	add_child(health)
+	health.knocked_out.connect(_on_down)
+	health.health_changed.connect(func(_c, _m): queue_redraw())
+	capture = CaptureComponent.new()
+	capture.name = "Capture"
+	capture.species = species
+	capture.health = health
+	add_child(capture)
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = species.placeholder_size * Vector2(0.8, 0.6)
+	shape.shape = rect
+	add_child(shape)
+	var sync := MultiplayerSynchronizer.new()
+	sync.name = "Sync"
+	var cfg := SceneReplicationConfig.new()
+	for p in [".:position", "Health:current_health", ".:owner_peer"]:
+		cfg.add_property(NodePath(p))
+		cfg.property_set_replication_mode(NodePath(p), SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
+	sync.replication_config = cfg
+	add_child(sync)
+
+
+func is_tamed() -> bool:
+	return owner_peer != 0
+
+
+func take_hit(amount: float, from: Node2D) -> void:
+	if not multiplayer.is_server():
+		return
+	if species.aggressive or randf() < 0.5:
+		_target = from       # herbivores sometimes flee instead (see _physics_process)
+	health.apply_damage(amount, (from as Player).peer_id if from is Player else 0)
+	_hit_flash.rpc()
+
+
+func become_tamed(peer: int, rec: DinoRecord) -> void:
+	owner_peer = peer
+	record = rec
+	_target = null
+	health.knocked_out.disconnect(_on_down)
+	health.knock_out_instead_of_death = true
+	health.knocked_out.connect(_on_down)
+	health.heal(health.max_health * 0.3)
+
+
+func _on_down(_source: int) -> void:
+	if not multiplayer.is_server():
+		return
+	if is_tamed():
+		# design: tamed dinos never die, they go back to the ship (stasis). Prototype: removed from the field.
+		var world := get_tree().get_first_node_in_group("world")
+		if world:
+			world.notify.rpc("%s est K.O. et retourne au vaisseau" % species.display_name)
+			world.store_in_ship(record)
+	queue_free()
+
+
+func _physics_process(delta: float) -> void:
+	_hurt_flash = maxf(0.0, _hurt_flash - delta)
+	queue_redraw()
+	if not multiplayer.is_server():
+		return
+	_attack_cd = maxf(0.0, _attack_cd - delta)
+	var speed := species.move_speed
+	var dir := Vector2.ZERO
+	if is_tamed():
+		var owner_node := _find_player(owner_peer)
+		if owner_node:
+			var to := owner_node.global_position - global_position
+			if to.length() > FOLLOW_DISTANCE:
+				dir = to.normalized()
+				speed = maxf(speed, Player.SPEED * 1.1)
+	else:
+		if species.aggressive and _target == null:
+			_target = _nearest_player(AGGRO_RANGE)
+		if _target and is_instance_valid(_target):
+			var to := _target.global_position - global_position
+			if to.length() > AGGRO_RANGE * 1.6:
+				_target = null
+			elif species.aggressive:
+				dir = to.normalized() if to.length() > HIT_RANGE * 0.7 else Vector2.ZERO
+				if to.length() <= HIT_RANGE and _attack_cd <= 0.0:
+					_attack_cd = ATTACK_COOLDOWN
+					(_target as Player).health.apply_damage(species.attack_damage, 0)
+			else:
+				dir = -to.normalized()   # herbivore flees
+		else:
+			_wander_t -= delta
+			if _wander_t <= 0.0:
+				_wander_t = randf_range(1.0, 3.0)
+				_wander_dir = Vector2.ZERO if randf() < 0.4 else Vector2.from_angle(randf() * TAU)
+			dir = _wander_dir
+			speed *= 0.4
+	velocity = dir * speed
+	move_and_slide()
+
+
+func _find_player(peer: int) -> Player:
+	for p in get_tree().get_nodes_in_group("players"):
+		if (p as Player).peer_id == peer:
+			return p
+	return null
+
+
+func _nearest_player(max_dist: float) -> Player:
+	var best: Player = null
+	var best_d := max_dist
+	for p in get_tree().get_nodes_in_group("players"):
+		var d := (p as Node2D).global_position.distance_to(global_position)
+		if d < best_d:
+			best = p
+			best_d = d
+	return best
+
+
+@rpc("authority", "call_local", "unreliable")
+func _hit_flash() -> void:
+	_hurt_flash = 0.12
+
+
+func _draw() -> void:
+	if species == null:
+		return
+	var s := species.placeholder_size
+	var col := species.placeholder_color
+	if _hurt_flash > 0.0:
+		col = Color.WHITE
+	draw_rect(Rect2(-s / 2.0, s), col)
+	draw_rect(Rect2(-s / 2.0, s), Color.BLACK, false, 1.0)
+	if is_tamed():
+		draw_circle(Vector2(0, -s.y / 2.0 - 4), 2.0, Color(0.3, 1, 0.3))
+	if health and health.ratio() < 1.0:
+		var w := s.x
+		draw_rect(Rect2(-w / 2.0, -s.y / 2.0 - 3, w, 2), Color(0.2, 0, 0))
+		draw_rect(Rect2(-w / 2.0, -s.y / 2.0 - 3, w * health.ratio(), 2), Color(1, 0.3, 0.2))
