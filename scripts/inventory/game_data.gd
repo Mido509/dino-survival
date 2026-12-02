@@ -34,3 +34,12 @@ static func recipe_for_key(key: int) -> String:
 		if int(recipes()[id].get("key", -1)) == key:
 			return id
 	return ""
+
+
+## Weapon stats for an item id ("poing" when unarmed). Empty dict if not a weapon.
+static func weapon(id: String) -> Dictionary:
+	return items().get(id, {}).get("weapon", {})
+
+
+static func is_weapon(id: String) -> bool:
+	return not weapon(id).is_empty()

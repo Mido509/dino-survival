@@ -21,6 +21,11 @@ var assist_target: Node2D
 ## Host-side inventory; inv_view is the copy the owning client displays.
 var inventory := Inventory.new()
 var inv_view := {}
+## Equipped weapon item id ("poing" = unarmed). Synced to everyone for display.
+var equipped := "poing"
+## Aim direction (mouse for humans). Sent with the input, used for attacks.
+var aim := Vector2.DOWN
+var _shot_counter := 0
 var ally_order: Dino.Order = Dino.Order.FOLLOW
 
 
@@ -49,7 +54,7 @@ func _ready() -> void:
 	var sync := MultiplayerSynchronizer.new()
 	sync.name = "Sync"
 	var cfg := SceneReplicationConfig.new()
-	for p in [".:position", ".:facing", "Health:current_health"]:
+	for p in [".:position", ".:facing", "Health:current_health", ".:equipped"]:
 		cfg.add_property(NodePath(p))
 		cfg.property_set_replication_mode(NodePath(p), SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
 	sync.replication_config = cfg
@@ -76,16 +81,27 @@ func _physics_process(delta: float) -> void:
 	if is_local():
 		var bot := get_tree().get_first_node_in_group("bot")
 		var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		var want_aim := aim
 		if bot:
 			dir = bot.wanted_dir
-		_send_input(dir)
+			if dir != Vector2.ZERO:
+				want_aim = dir.normalized()
+		elif DisplayServer.get_name() != "headless":
+			var to_mouse := get_global_mouse_position() - global_position
+			if to_mouse.length() > 2.0:
+				want_aim = to_mouse.normalized()
+		elif dir != Vector2.ZERO:
+			want_aim = dir.normalized()
+		_send_input(dir, want_aim)
+		if Input.is_action_just_pressed("weapon_next"):
+			request_next_weapon()
 		if Input.is_action_just_pressed("attack"):
 			request_attack()
 		if Input.is_action_just_pressed("capture"):
 			request_capture()
 		if Input.is_action_just_pressed("order"):
 			request_next_order()
-		for k in [1, 2, 3]:
+		for k in range(1, 9):
 			if Input.is_action_just_pressed("craft_%d" % k):
 				request_craft(k)
 	if multiplayer.is_server():
@@ -97,18 +113,19 @@ func _physics_process(delta: float) -> void:
 			return
 		_attack_cd = maxf(0.0, _attack_cd - delta)
 		velocity = input_dir * SPEED
-		if input_dir != Vector2.ZERO:
-			facing = input_dir.normalized()
+		facing = aim
 		move_and_slide()
 	_flash = maxf(0.0, _flash - delta)
 	queue_redraw()
 
 
-func _send_input(dir: Vector2) -> void:
+func _send_input(dir: Vector2, want_aim: Vector2) -> void:
 	if multiplayer.is_server():
 		input_dir = dir
+		aim = want_aim
 	else:
-		_server_input.rpc_id(1, dir)
+		aim = want_aim
+		_server_input.rpc_id(1, dir, want_aim)
 
 
 func request_attack() -> void:
@@ -154,9 +171,11 @@ func _sync_order(o: int) -> void:
 
 
 @rpc("any_peer", "unreliable_ordered")
-func _server_input(dir: Vector2) -> void:
+func _server_input(dir: Vector2, want_aim: Vector2) -> void:
 	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
 		input_dir = dir.limit_length(1.0)
+		if want_aim.length() > 0.1:
+			aim = want_aim.normalized()
 
 
 @rpc("any_peer", "reliable")
@@ -178,18 +197,63 @@ func is_down() -> bool:
 func _do_attack() -> void:
 	if _attack_cd > 0.0 or is_down():
 		return
-	_attack_cd = ATTACK_COOLDOWN
-	_show_attack.rpc()
+	var w := GameData.weapon(equipped)
+	if w.is_empty():
+		equipped = "poing"
+		w = GameData.weapon("poing")
+	_attack_cd = float(w.get("cooldown", 0.4))
+	if w.has("projectile_speed"):
+		_shoot(w)
+		return
+	_show_attack.rpc(float(w["range"]), float(w.get("arc", 90)))
+	var hit_any := false
 	for d in get_tree().get_nodes_in_group("dinos"):
 		var dino := d as Dino
 		if dino.is_tamed():
 			continue
-		var to := dino.global_position - global_position
-		if to.length() <= ATTACK_RANGE and (to.length() < 6.0 or facing.dot(to.normalized()) > 0.3):
-			dino.take_hit(ATTACK_DAMAGE, self)
-			assist_target = dino
-			return
-	_harvest_in_front()
+		if Combat.in_melee_arc(global_position, facing, dino.global_position, dino.species.placeholder_size.x * 0.4, w):
+			var dmg := Combat.damage_for(w, dino.health.current_health)
+			var kb := (dino.global_position - global_position).normalized() * float(w.get("knockback", 0))
+			dino.take_hit(dmg, self, kb)
+			if not hit_any:
+				assist_target = dino
+			hit_any = true
+	if not hit_any:
+		_harvest_in_front()
+
+
+func _shoot(w: Dictionary) -> void:
+	var ammo: String = w.get("ammo", "")
+	if ammo != "" and not inventory.remove(ammo):
+		get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "Plus de " + GameData.item_name(StringName(ammo)) + "s")
+		return
+	_push_inventory()
+	_shot_counter += 1
+	var world := get_tree().get_first_node_in_group("world")
+	world.projectile_spawner.spawn(["A%d_%d" % [peer_id, _shot_counter], global_position + facing * 6.0, facing,
+		float(w["projectile_speed"]), float(w["range"]), float(w["damage"]), peer_id])
+
+
+func request_next_weapon() -> void:
+	if multiplayer.is_server():
+		_do_next_weapon()
+	else:
+		_server_next_weapon.rpc_id(1)
+
+
+@rpc("any_peer", "reliable")
+func _server_next_weapon() -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
+		_do_next_weapon()
+
+
+func _do_next_weapon() -> void:
+	var owned: Array[String] = ["poing"]
+	for id in ["gourdin", "lance", "epee", "arc"]:
+		if inventory.count(id) > 0:
+			owned.append(id)
+	equipped = owned[(owned.find(equipped) + 1) % owned.size()]
+	get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "En main : " + GameData.item_name(StringName(equipped)))
 
 
 func _harvest_in_front() -> void:
@@ -298,9 +362,15 @@ func _receive_inventory(d: Dictionary) -> void:
 	inv_view = d
 
 
+var _swing_range := 18.0
+var _swing_arc := 100.0
+
+
 @rpc("authority", "call_local", "reliable")
-func _show_attack() -> void:
+func _show_attack(rng: float, arc_deg: float) -> void:
 	_flash = 0.15
+	_swing_range = rng
+	_swing_arc = arc_deg
 
 
 func _draw() -> void:
@@ -309,7 +379,8 @@ func _draw() -> void:
 	draw_rect(Rect2(-5, -8, 10, 14), Color.BLACK, false, 1.0)
 	draw_line(Vector2.ZERO, facing * 9.0, Color.WHITE, 1.0)
 	if _flash > 0.0:
-		draw_arc(Vector2.ZERO, ATTACK_RANGE, facing.angle() - 0.9, facing.angle() + 0.9, 8, Color(1, 1, 1, 0.8), 1.0)
+		var half := deg_to_rad(_swing_arc / 2.0)
+		draw_arc(Vector2.ZERO, _swing_range, facing.angle() - half, facing.angle() + half, 10, Color(1, 1, 1, 0.8), 1.0)
 	if health:
 		draw_rect(Rect2(-8, -13, 16, 2), Color(0.2, 0, 0))
 		draw_rect(Rect2(-8, -13, 16 * health.ratio(), 2), Color(0.3, 1, 0.3))

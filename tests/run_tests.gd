@@ -14,6 +14,7 @@ func _init() -> void:
 	_test_record_roundtrip()
 	_test_access_rules()
 	_test_inventory()
+	_test_weapons()
 	print("\n%d checks, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -140,3 +141,22 @@ func _test_inventory() -> void:
 	inv.add("fougere", 2); inv.add("prele", 1)
 	check(inv.craft("breuvage_herbivore") and inv.count("fougere") == 0, "herb brew crafted")
 	check(GameData.recipe_for_key(3) == "breuvage_carnivore", "key 3 crafts the meat brew")
+
+
+func _test_weapons() -> void:
+	print("weapons")
+	for id in ["poing", "gourdin", "lance", "epee", "arc"]:
+		check(GameData.is_weapon(id), "%s is a weapon" % id)
+	for id in ["gourdin", "lance", "epee", "arc", "fleche"]:
+		check(GameData.recipes().has(id), "%s can be crafted" % id)
+	var lance := GameData.weapon("lance")
+	var gourdin := GameData.weapon("gourdin")
+	var o := Vector2.ZERO
+	check(Combat.in_melee_arc(o, Vector2.RIGHT, Vector2(30, 0), 4, lance), "spear reaches 30 px ahead")
+	check(not Combat.in_melee_arc(o, Vector2.RIGHT, Vector2(20, 14), 4, lance), "spear thrust is narrow")
+	check(Combat.in_melee_arc(o, Vector2.RIGHT, Vector2(12, 12), 4, gourdin), "club sweeps wide")
+	check(not Combat.in_melee_arc(o, Vector2.RIGHT, Vector2(-15, 0), 4, gourdin), "nothing hit behind")
+	check(not Combat.in_melee_arc(o, Vector2.RIGHT, Vector2(30, 0), 4, gourdin), "club is short")
+	check(is_equal_approx(Combat.damage_for(gourdin, 5.0), 4.0), "club leaves the target at 1 HP")
+	check(is_equal_approx(Combat.damage_for(gourdin, 1.0), 0.0), "club cannot kill")
+	check(is_equal_approx(Combat.damage_for(lance, 5.0), 11.0), "spear is lethal")

@@ -1,0 +1,101 @@
+extends Node
+## Weapons scenario for headless tests (--bot=weapons, use with --give=...).
+## 1. club an aggressive carnivore down to low health (never kills it)
+## 2. craft the meat brew and tame it
+## 3. switch to the bow and shoot another wild dino
+
+var wanted_dir := Vector2.ZERO
+var phase := 0
+var _cool := 0.0
+var _victim: Dino
+var arrows_fired := 0
+var club_kills := 0
+
+
+func _ready() -> void:
+	add_to_group("bot")
+
+
+func _physics_process(delta: float) -> void:
+	var me: Player = get_tree().get_first_node_in_group("world").local_player()
+	if me == null:
+		return
+	_cool -= delta
+	match phase:
+		0:   # equip the club
+			if me.equipped != "gourdin":
+				if _cool <= 0.0:
+					_cool = 0.2
+					me.request_next_weapon()
+			else:
+				phase = 1
+		1:   # club a carnivore down
+			if _victim == null or not is_instance_valid(_victim):
+				if _victim != null:
+					club_kills += 1   # it died: the club failed its promise
+				_victim = _nearest(me, true)
+			if _victim == null:
+				return
+			if _victim.health.ratio() <= 0.25:
+				phase = 2
+				return
+			_go_and(me, _victim, 14.0, func(): me.request_attack())
+		2:   # brew + tame
+			if not is_instance_valid(_victim):
+				phase = 1
+				_victim = null
+				return
+			if _victim.is_tamed():
+				phase = 3
+				return
+			if int(me.inv_view.get("breuvage_carnivore", 0)) == 0:
+				if _cool <= 0.0:
+					_cool = 0.3
+					me.request_craft(3)
+				return
+			_go_and(me, _victim, 14.0, func(): me.request_capture())
+		3:   # bow
+			if me.equipped != "arc":
+				if _cool <= 0.0:
+					_cool = 0.2
+					me.request_next_weapon()
+				return
+			var t := _nearest(me, false)
+			if t == null:
+				t = _nearest(me, true)
+			if t == null:
+				return
+			var to := t.global_position - me.global_position
+			if to.length() > 90.0:
+				wanted_dir = to.normalized()
+			else:
+				wanted_dir = to.normalized() * 0.01
+				if _cool <= 0.0:
+					_cool = 0.7
+					arrows_fired += 1
+					me.request_attack()
+
+
+func _go_and(me: Player, t: Node2D, reach: float, action: Callable) -> void:
+	var to := t.global_position - me.global_position
+	if to.length() > reach:
+		wanted_dir = to.normalized()
+		return
+	wanted_dir = to.normalized() * 0.01
+	if _cool <= 0.0:
+		_cool = 0.75
+		action.call()
+
+
+func _nearest(me: Player, aggressive: bool) -> Dino:
+	var best: Dino = null
+	var best_d := INF
+	for d in get_tree().get_nodes_in_group("dinos"):
+		var dino := d as Dino
+		if dino.is_tamed() or dino.species.aggressive != aggressive:
+			continue
+		var dist := dino.global_position.distance_to(me.global_position)
+		if dist < best_d:
+			best = dino
+			best_d = dist
+	return best

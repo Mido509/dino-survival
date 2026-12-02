@@ -8,8 +8,9 @@ Ouvrir le projet dans Godot 4.7.1, lancer la scène principale.
 - **Jouer seul / Héberger** : démarre une partie (port 24680).
 - **Rejoindre** : entrer l'IP de l'hôte.
 
-Touches : ZQSD / WASD / flèches pour bouger, Espace pour frapper ou récolter, E pour donner un breuvage,
-R pour changer l'ordre des alliés, 1 / 2 / 3 pour fabriquer hache / breuvage d'herbes / breuvage de chair.
+Touches : ZQSD / WASD / flèches pour bouger, souris pour viser, Espace pour frapper ou récolter, Tab pour changer d'arme,
+E pour donner un breuvage, R pour l'ordre des alliés, F5 pour sauvegarder.
+Fabrication : 1 hache, 2 breuvage d'herbes, 3 breuvage de chair, 4 gourdin, 5 lance, 6 épée, 7 arc, 8 cinq flèches.
 
 Règles du prototype :
 - Apprivoisement par breuvage (une recette par régime, recette spéciale possible par espèce via `special_brew`) :
@@ -24,6 +25,13 @@ Règles du prototype :
 - Un allié mis K.O. retourne au vaisseau (stockage en mémoire pour l'instant).
 - Un joueur à 0 PV réapparaît au vaisseau (centre de la carte) après 3 secondes.
 - Un herbivore blessé fuit 3 secondes puis s'arrête.
+- Armes (stats dans `data/items.json`) :
+  - gourdin : large balayage, lent, repousse, **non létal** (laisse au moins 1 PV) : l'outil pour affaiblir un carnivore à apprivoiser
+  - lance : longue portée, coup étroit
+  - épée en silex : rapide, large balayage, la plus chère (pierre)
+  - arc : tire des flèches (à fabriquer), s'arrêtent sur arbres et rochers
+- Zone sûre autour du vaisseau : les carnivores n'y entrent pas, les dinos apprivoisés y regagnent de la vie.
+- Un allié sous 25 % de PV arrête de se battre et revient vers son propriétaire.
 
 ## Sauvegarde
 - Une sauvegarde par monde, chez l'hôte : `user://saves/<monde>.json` (sous Windows : `%APPDATA%\Godot\app_userdata\Dino Survival (titre provisoire)\saves\`).
@@ -40,6 +48,9 @@ GODOT=godot tests/run_all.sh    # tout
 - `net_test.sh` : coop hôte + client (boucle complète jouée par un robot)
 - `save_test.sh` : sauvegarde puis rechargement d'un monde
 - `rejoin_test.sh` : un joueur part puis revient, ses dinos ressortent du vaisseau
+- `weapons_test.sh` : gourdin sans tuer, apprivoisement d'un carnivore, tir à l'arc
+
+Option de test (build debug seulement) : `--give=objet:nombre,...` donne des objets aux joueurs à leur arrivée.
 
 ## Structure
 - `data/species/` : une espèce = un fichier `.tres` (aucun code à écrire)

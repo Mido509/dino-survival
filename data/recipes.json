@@ -1,5 +1,70 @@
 {
-  "hache":              {"inputs": {"bois": 3, "pierre": 2, "fibre": 2}, "count": 1, "key": 1},
-  "breuvage_herbivore": {"inputs": {"fougere": 2, "prele": 1},             "count": 1, "key": 2},
-  "breuvage_carnivore": {"inputs": {"viande": 2, "cycas": 1},              "count": 1, "key": 3}
+  "hache": {
+    "inputs": {
+      "bois": 3,
+      "pierre": 2,
+      "fibre": 2
+    },
+    "count": 1,
+    "key": 1
+  },
+  "breuvage_herbivore": {
+    "inputs": {
+      "fougere": 2,
+      "prele": 1
+    },
+    "count": 1,
+    "key": 2
+  },
+  "breuvage_carnivore": {
+    "inputs": {
+      "viande": 2,
+      "cycas": 1
+    },
+    "count": 1,
+    "key": 3
+  },
+  "gourdin": {
+    "inputs": {
+      "bois": 4,
+      "fibre": 1
+    },
+    "count": 1,
+    "key": 4
+  },
+  "lance": {
+    "inputs": {
+      "bois": 3,
+      "pierre": 1,
+      "fibre": 2
+    },
+    "count": 1,
+    "key": 5
+  },
+  "epee": {
+    "inputs": {
+      "bois": 2,
+      "pierre": 4,
+      "fibre": 2
+    },
+    "count": 1,
+    "key": 6
+  },
+  "arc": {
+    "inputs": {
+      "bois": 3,
+      "fibre": 4
+    },
+    "count": 1,
+    "key": 7
+  },
+  "fleche": {
+    "inputs": {
+      "bois": 1,
+      "pierre": 1,
+      "fibre": 1
+    },
+    "count": 5,
+    "key": 8
+  }
 }

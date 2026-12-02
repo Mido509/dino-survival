@@ -3,13 +3,15 @@ extends Node2D
 ## Command line (after "--"):  --host | --join=IP | --solo | --profile=NAME | --bot | --seed=N | --quit-after=SECONDS
 
 const WORLD_SIZE := Vector2(900, 600)
-const WILD_COUNT := {&"coelophysis": 6, &"plateosaurus": 4, &"herrerasaurus": 2}
+const WILD_COUNT := {&"coelophysis": 4, &"plateosaurus": 4, &"herrerasaurus": 2}
 const NODE_COUNT := {"arbre": 25, "rocher": 15, "buisson": 20, "fougere": 14, "prele": 10, "cycas": 8}
 
 var players_root: Node2D
 var dinos_root: Node2D
 var nodes_root: Node2D
 var node_spawner: MultiplayerSpawner
+var projectiles_root: Node2D
+var projectile_spawner: MultiplayerSpawner
 var player_spawner: MultiplayerSpawner
 var dino_spawner: MultiplayerSpawner
 var camera: Camera2D
@@ -22,6 +24,7 @@ var _node_counter := 0
 var known_players := {}
 var world_name := "monde"
 var _fresh := false
+var _debug_give := {}
 const AUTOSAVE_EVERY := 60.0
 var _messages: Array[String] = []
 ## Prototype stand-in for the ship storage: records of knocked-out tamed dinos.
@@ -44,7 +47,9 @@ func _setup_input() -> void:
 		"move_up": [KEY_W, KEY_Z, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_Q, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"attack": [KEY_SPACE], "capture": [KEY_E], "order": [KEY_R],
-		"craft_1": [KEY_1], "craft_2": [KEY_2], "craft_3": [KEY_3], "save": [KEY_F5],
+		"craft_1": [KEY_1], "craft_2": [KEY_2], "craft_3": [KEY_3], "craft_4": [KEY_4],
+		"craft_5": [KEY_5], "craft_6": [KEY_6], "craft_7": [KEY_7], "craft_8": [KEY_8],
+		"save": [KEY_F5], "weapon_next": [KEY_TAB],
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -60,6 +65,9 @@ func _build_scene() -> void:
 	ground.color = Color(0.35, 0.48, 0.23)
 	ground.size = WORLD_SIZE
 	add_child(ground)
+	var ship := ShipMarker.new()
+	ship.position = WORLD_SIZE / 2.0
+	add_child(ship)
 	# world bounds
 	var walls := StaticBody2D.new()
 	walls.collision_layer = 1
@@ -105,6 +113,15 @@ func _build_scene() -> void:
 		d.position = data[2]
 		return d
 	add_child(dino_spawner)
+	projectiles_root = Node2D.new()
+	projectiles_root.name = "Projectiles"
+	add_child(projectiles_root)
+	projectile_spawner = MultiplayerSpawner.new()
+	projectile_spawner.name = "ProjectileSpawner"
+	projectile_spawner.spawn_path = NodePath("../Projectiles")
+	projectile_spawner.spawn_function = func(d: Array) -> Node:
+		return Projectile.new().setup(d[0], d[1], d[2], d[3], d[4], d[5], d[6])
+	add_child(projectile_spawner)
 	camera = Camera2D.new()
 	add_child(camera)
 	var ui := CanvasLayer.new()
@@ -156,8 +173,17 @@ func _handle_cmdline() -> void:
 		elif a.begins_with("--join="):
 			Net.join(a.get_slice("=", 1))
 		elif a == "--bot":
-			var bot := preload("res://scripts/world/test_bot.gd").new()
-			add_child(bot)
+			add_child(preload("res://scripts/world/test_bot.gd").new())
+		elif a == "--bot=peaceful":
+			var pb := preload("res://scripts/world/test_bot.gd").new()
+			pb.peaceful = true
+			add_child(pb)
+		elif a == "--bot=weapons":
+			add_child(preload("res://scripts/world/test_bot_weapons.gd").new())
+		elif a.begins_with("--give=") and OS.is_debug_build():
+			# test/debug only: items given to every player on arrival, e.g. --give=gourdin:1,fleche:10
+			for pair in a.get_slice("=", 1).split(","):
+				_debug_give[pair.get_slice(":", 0)] = int(pair.get_slice(":", 1))
 		elif a.begins_with("--world="):
 			world_name = a.get_slice("=", 1)
 		elif a == "--fresh":
@@ -200,8 +226,14 @@ func _on_player_registered(peer_id: int, sid: String) -> void:
 		for id in saved.get("inventory", {}):
 			p.inventory.add(id, int(saved["inventory"][id]))
 		p.ally_order = int(saved.get("order", 0)) as Dino.Order
+		var eq: String = saved.get("equipped", "poing")
+		p.equipped = eq if eq == "poing" or p.inventory.count(eq) > 0 else "poing"
 		p._push_inventory()
 		known_players.erase(sid)
+	for id in _debug_give:
+		p.inventory.add(id, _debug_give[id])
+	if not _debug_give.is_empty():
+		p._push_inventory()
 	# dinos that went to the ship because this player left come back out
 	var back := 0
 	for rec in ship_storage.duplicate():
@@ -296,14 +328,22 @@ func _spawn_wildlife() -> void:
 		for i in WILD_COUNT[sid]:
 			_dino_counter += 1
 			var pos := Vector2(randf_range(40, WORLD_SIZE.x - 40), randf_range(40, WORLD_SIZE.y - 40))
-			if pos.distance_to(WORLD_SIZE / 2.0) < 80:
-				pos += Vector2(120, 0)
+			while pos.distance_to(WORLD_SIZE / 2.0) < SAFE_RADIUS + 30:
+				pos = Vector2(randf_range(40, WORLD_SIZE.x - 40), randf_range(40, WORLD_SIZE.y - 40))
 			dino_spawner.spawn(["D%d" % _dino_counter, String(sid), pos])
 
 
 ## Prototype: the ship sits in the middle of the map.
 func ship_position() -> Vector2:
 	return WORLD_SIZE / 2.0
+
+
+## Wild aggressive dinos never enter this radius around the ship (respawn point).
+const SAFE_RADIUS := 90.0
+
+
+func in_safe_zone(pos: Vector2) -> bool:
+	return pos.distance_to(ship_position()) < SAFE_RADIUS
 
 
 func store_in_ship(rec: DinoRecord) -> void:
@@ -354,8 +394,11 @@ func _process(_delta: float) -> void:
 		var inv := []
 		for id in me.inv_view:
 			inv.append("%s %d" % [GameData.item_name(StringName(id)), me.inv_view[id]])
-		hud_label.text = "PV %d   Dinos %d (ordre : %s)\n%s\n[ZQSD] bouger  [Espace] frapper/récolter  [E] breuvage  [R] ordre  [1] hache  [2] br. herbes  [3] br. chair" % [
-			me.health.current_health, tamed, orders[me.ally_order], "  ".join(inv) if inv else "Inventaire vide"]
+		var w_name := GameData.item_name(StringName(me.equipped))
+		if me.equipped == "arc":
+			w_name += " (%d flèches)" % int(me.inv_view.get("fleche", 0))
+		hud_label.text = "PV %d   En main : %s   Dinos %d (ordre : %s)\n%s\n[ZQSD] bouger  [souris] viser  [Espace] frapper/récolter  [Tab] arme  [E] breuvage  [R] ordre\nFabriquer : [1] hache [2] br. herbes [3] br. chair [4] gourdin [5] lance [6] épée [7] arc [8] 5 flèches" % [
+			me.health.current_health, w_name, tamed, orders[me.ally_order], "  ".join(inv) if inv else "Inventaire vide"]
 
 
 func _quit_with_report() -> void:
@@ -373,6 +416,9 @@ func _quit_with_report() -> void:
 	if me:
 		for id in me.inv_view:
 			items += int(me.inv_view[id])
+	var wb := get_tree().get_first_node_in_group("bot")
+	if wb and "arrows_fired" in wb:
+		print("WEAPONS arrows_fired=%d club_kills=%d phase=%d" % [wb.arrows_fired, wb.club_kills, wb.phase])
 	print("REPORT role=%s players=%d wild=%d tamed=%d ship=%d ally_hits=%d my_items=%d nodes_depleted=%d" % [
 		"host" if multiplayer.is_server() else "client", players_root.get_child_count(), wild, tamed,
 		ship_storage.size(), Dino.ally_hits, items, nodes_root.get_children().filter(func(n): return n.depleted).size()])

@@ -1,12 +1,89 @@
 {
-  "bois":               {"name": "Bois"},
-  "pierre":             {"name": "Pierre"},
-  "fibre":              {"name": "Fibre"},
-  "fougere":            {"name": "Fougère"},
-  "prele":              {"name": "Prêle"},
-  "cycas":              {"name": "Feuille de cycas"},
-  "viande":             {"name": "Viande"},
-  "hache":              {"name": "Hache en silex", "tool": "hache"},
-  "breuvage_herbivore": {"name": "Breuvage d'herbes", "brew": true},
-  "breuvage_carnivore": {"name": "Breuvage de chair", "brew": true}
+  "bois": {
+    "name": "Bois"
+  },
+  "pierre": {
+    "name": "Pierre"
+  },
+  "fibre": {
+    "name": "Fibre"
+  },
+  "fougere": {
+    "name": "Fougère"
+  },
+  "prele": {
+    "name": "Prêle"
+  },
+  "cycas": {
+    "name": "Feuille de cycas"
+  },
+  "viande": {
+    "name": "Viande"
+  },
+  "hache": {
+    "name": "Hache en silex",
+    "tool": "hache"
+  },
+  "breuvage_herbivore": {
+    "name": "Breuvage d'herbes",
+    "brew": true
+  },
+  "breuvage_carnivore": {
+    "name": "Breuvage de chair",
+    "brew": true
+  },
+  "poing": {
+    "name": "Poings",
+    "weapon": {
+      "damage": 5,
+      "range": 18,
+      "arc": 100,
+      "cooldown": 0.4,
+      "knockback": 0
+    }
+  },
+  "gourdin": {
+    "name": "Gourdin",
+    "weapon": {
+      "damage": 9,
+      "range": 20,
+      "arc": 140,
+      "cooldown": 0.7,
+      "knockback": 60,
+      "nonlethal": true
+    }
+  },
+  "lance": {
+    "name": "Lance",
+    "weapon": {
+      "damage": 11,
+      "range": 34,
+      "arc": 30,
+      "cooldown": 0.6,
+      "knockback": 15
+    }
+  },
+  "epee": {
+    "name": "Épée en silex",
+    "weapon": {
+      "damage": 10,
+      "range": 24,
+      "arc": 120,
+      "cooldown": 0.35,
+      "knockback": 10
+    }
+  },
+  "arc": {
+    "name": "Arc",
+    "weapon": {
+      "damage": 7,
+      "range": 160,
+      "cooldown": 0.6,
+      "projectile_speed": 220,
+      "ammo": "fleche"
+    }
+  },
+  "fleche": {
+    "name": "Flèche"
+  }
 }

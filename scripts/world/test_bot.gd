@@ -8,6 +8,8 @@ var wanted_dir := Vector2.ZERO
 var phase := 0
 var _cool := 0.0
 var _ordered := false
+## Peaceful: stop after taming (no fight), for tests that must not depend on combat luck.
+var peaceful := false
 
 
 func _ready() -> void:
@@ -46,6 +48,11 @@ func _physics_process(delta: float) -> void:
 			elif d:
 				wanted_dir = (d.global_position - me.global_position).normalized()
 		2:
+			if peaceful:
+				# go home and wait in the ship's safe zone
+				var home: Vector2 = world.ship_position() - me.global_position
+				wanted_dir = home.normalized() if home.length() > 20.0 else Vector2.ZERO
+				return
 			if not _ordered:
 				me.request_next_order()   # FOLLOW -> ATTACK
 				_ordered = true

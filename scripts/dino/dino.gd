@@ -4,7 +4,11 @@ extends CharacterBody2D
 ## Wild: dies at 0 health (design decision 2026-12-02). Tamed: knocked out, sent back to the ship.
 
 const FOLLOW_DISTANCE := 20.0
-const AGGRO_RANGE := 70.0
+const AGGRO_RANGE := 55.0
+## Allies below this health ratio stop fighting and fall back to their owner.
+const ALLY_RETREAT := 0.25
+## Health regained per second by tamed dinos inside the ship's safe zone.
+const SAFE_REGEN := 4.0
 const HIT_RANGE := 14.0
 const ATTACK_COOLDOWN := 1.0
 const DEFEND_RANGE := 70.0
@@ -79,12 +83,18 @@ func is_tamed() -> bool:
 	return owner_peer != 0
 
 
-func take_hit(amount: float, from: Node2D) -> void:
+var _knock := Vector2.ZERO
+
+
+func take_hit(amount: float, from: Node2D, knockback: Vector2 = Vector2.ZERO) -> void:
 	if not multiplayer.is_server():
 		return
+	if from is Projectile:
+		from = null   # arrow with no known shooter
 	if species.aggressive:
-		_target = from
-	elif randf() < 0.5:
+		if from:
+			_target = from
+	elif from and randf() < 0.5:
 		_target = from       # herbivores sometimes flee (see _physics_process)
 		_flee_t = FLEE_TIME
 	var src := 0
@@ -92,6 +102,7 @@ func take_hit(amount: float, from: Node2D) -> void:
 		src = (from as Player).peer_id
 	elif from is Dino:
 		src = (from as Dino).owner_peer
+	_knock += knockback
 	health.apply_damage(amount, src)
 	_hit_flash.rpc()
 
@@ -136,8 +147,12 @@ func _physics_process(delta: float) -> void:
 		dir = _tamed_behaviour()
 		speed = maxf(speed, Player.SPEED * 1.1)
 	else:
+		var world := get_tree().get_first_node_in_group("world")
 		if species.aggressive and _target == null:
 			_target = _nearest_player(AGGRO_RANGE)
+		# aggressive wild dinos stay out of the ship's safe zone
+		if species.aggressive and world and _target and world.in_safe_zone(_target.global_position):
+			_target = null
 		if _target is Player and (_target as Player).is_down():
 			_target = null
 		if _target and is_instance_valid(_target):
@@ -171,7 +186,12 @@ func _physics_process(delta: float) -> void:
 				_wander_dir = Vector2.ZERO if randf() < 0.4 else Vector2.from_angle(randf() * TAU)
 			dir = _wander_dir
 			speed *= 0.4
-	velocity = dir * speed
+	if not is_tamed() and species.aggressive:
+		var w := get_tree().get_first_node_in_group("world")
+		if w and w.in_safe_zone(global_position + dir * 8.0):
+			dir = (global_position - w.ship_position()).normalized()   # turn back at the edge
+	velocity = dir * speed + _knock
+	_knock = _knock.move_toward(Vector2.ZERO, 400.0 * delta)
 	move_and_slide()
 
 
@@ -179,7 +199,10 @@ func _tamed_behaviour() -> Vector2:
 	var owner_node := _find_player(owner_peer)
 	if owner_node == null:
 		return Vector2.ZERO
-	var enemy := _pick_enemy(owner_node)
+	var world := get_tree().get_first_node_in_group("world")
+	if world and world.in_safe_zone(global_position):
+		health.heal(SAFE_REGEN * get_physics_process_delta_time())
+	var enemy: Dino = null if health.ratio() < ALLY_RETREAT else _pick_enemy(owner_node)
 	if enemy:
 		var to := enemy.global_position - global_position
 		if to.length() <= HIT_RANGE:
@@ -212,9 +235,9 @@ func _pick_enemy(owner_node: Player) -> Dino:
 				best_d = dist
 	if best:
 		return best
-	if order == Order.ATTACK:
+	if order == Order.ATTACK and is_instance_valid(owner_node.assist_target):
 		var t := owner_node.assist_target as Dino
-		if t and is_instance_valid(t) and not t.is_tamed() and t.health.ratio() > ALLY_RESTRAINT:
+		if t and not t.is_queued_for_deletion() and not t.is_tamed() and t.health.ratio() > ALLY_RESTRAINT:
 			return t
 	return null
 
