@@ -6,7 +6,7 @@
 set -u
 G="${GODOT:-godot}"
 cd "$(dirname "$0")/.."
-"$G" --headless --path . -- --seed=${SEED:-7} --world=nettest --fresh --host --profile=host --give=table_alchimie:1 --quit-after=65 > /tmp/host.log 2>&1 &
+"$G" --headless --path . -- --seed=${SEED:-7} --world=nettest --fresh --host --profile=host --godmode --give=table_alchimie:1 --quit-after=65 > /tmp/host.log 2>&1 &
 sleep 3
 "$G" --headless --path . -- --join=127.0.0.1 --profile=client --bot --quit-after=60 > /tmp/client.log 2>&1
 wait

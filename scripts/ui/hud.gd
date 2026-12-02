@@ -9,6 +9,8 @@ signal craft_requested(recipe_key: int)
 signal place_requested(item_id: String)
 signal ship_deposit_requested
 signal ship_level_requested(level: int)
+signal jump_requested(era: String)
+signal vote_cast(yes: bool)
 signal resume_requested
 signal save_requested
 signal quit_requested
@@ -41,6 +43,12 @@ var ship_panel: PanelContainer
 var ship_info: Label
 var ship_bar: ProgressBar
 var field_label: Label
+var era_row: HBoxContainer
+var _era_hash := -1
+var vote_panel: PanelContainer
+var vote_label: Label
+var _vote_t := 0.0
+var _vote_name := ""
 var _last_inv_hash := -1
 ## Which stations are in range right now ("" = by hand).
 var _near := {"": true}
@@ -111,6 +119,7 @@ func _ready() -> void:
 	_build_inventory_panel()
 	_build_pause_panel()
 	_build_ship_panel()
+	_build_vote_panel()
 
 
 # ---------------------------------------------------------------- per-frame update
@@ -153,6 +162,7 @@ func refresh(me: Player, world: Node) -> void:
 		else:
 			ship_bar.max_value = f.max_energy()
 			ship_bar.value = f.energy
+			_refresh_eras(world)
 			ship_info.text = "Niveau %d / %d   rayon %d px   %s\nCharbon porté : %d" % [f.level, f.max_level(), f.radius(),
 				"consommation %d/min" % int(f.data["levels"][f.level]["per_minute"]) if f.level > 0 else "éteint", int(me.inv_view.get("charbon", 0))]
 	# hotbar
@@ -188,6 +198,9 @@ func refresh(me: Player, world: Node) -> void:
 
 
 func _process(delta: float) -> void:
+	if vote_panel and vote_panel.visible:
+		_vote_t -= delta
+		(vote_panel.get_meta("body") as VBoxContainer).get_child(0).text = "Vote de saut vers le %s  (%d s)" % [_vote_name, maxf(0.0, _vote_t)]
 	for m in _msgs.duplicate():
 		m[1] -= delta
 		var lbl: Label = m[0]
@@ -245,7 +258,7 @@ func toggle_ship() -> void:
 
 
 func _build_ship_panel() -> void:
-	ship_panel = _panel(Vector2(220, 100), "Vaisseau : champ de force  [F]")
+	ship_panel = _panel(Vector2(240, 130), "Vaisseau  [F]")
 	var body: VBoxContainer = ship_panel.get_meta("body")
 	ship_bar = _bar(Vector2(200, 7), Color(0.4, 0.75, 1.0))
 	body.add_child(ship_bar)
@@ -267,6 +280,65 @@ func _build_ship_panel() -> void:
 		var delta: int = spec[1]
 		b.pressed.connect(func(): ship_level_requested.emit(delta))
 		row.add_child(b)
+	var t := _label("Voyager (saut : %d énergie, vote du groupe)" % 20)
+	t.modulate = Color(1, 0.85, 0.4)
+	body.add_child(t)
+	ship_panel.set_meta("jump_title", t)
+	era_row = HBoxContainer.new()
+	body.add_child(era_row)
+
+
+func _refresh_eras(world: Node) -> void:
+	var cost := int(world.field.data["jump_cost"])
+	(ship_panel.get_meta("jump_title") as Label).text = "Voyager (saut : %d énergie, vote du groupe)" % cost
+	var avail: Array = world.available_eras()
+	var h := [avail, world.era_id, world.field.energy >= cost].hash()
+	if h == _era_hash:
+		return
+	_era_hash = h
+	for c in era_row.get_children():
+		c.queue_free()
+	for e in GameData.eras_index()["order"]:
+		var b := Button.new()
+		var locked: bool = not avail.has(e)
+		b.text = GameData.era_name(e) + (" (ici)" if e == world.era_id else (" (verrouillé)" if locked else ""))
+		b.add_theme_font_size_override("font_size", FONT)
+		b.focus_mode = Control.FOCUS_NONE
+		b.disabled = locked or e == world.era_id or world.field.energy < cost
+		var era: String = e
+		b.pressed.connect(func(): jump_requested.emit(era))
+		era_row.add_child(b)
+
+
+func _build_vote_panel() -> void:
+	vote_panel = _panel(Vector2(220, 60), "Vote de saut")
+	vote_panel.position = Vector2(210, 40)
+	var body: VBoxContainer = vote_panel.get_meta("body")
+	vote_label = _label("")
+	body.add_child(vote_label)
+	var row := HBoxContainer.new()
+	body.add_child(row)
+	for spec in [["Oui", true], ["Non", false]]:
+		var b := Button.new()
+		b.text = spec[0]
+		b.add_theme_font_size_override("font_size", FONT)
+		b.focus_mode = Control.FOCUS_NONE
+		var yes: bool = spec[1]
+		b.pressed.connect(func():
+			vote_cast.emit(yes)
+			vote_label.text = "Vote envoyé, en attente des autres...")
+		row.add_child(b)
+
+
+func open_vote(_target: String, name: String, initiator: int, seconds: float) -> void:
+	_vote_name = name
+	_vote_t = seconds
+	vote_label.text = "J%d propose de partir vers le %s." % [initiator, name]
+	vote_panel.show()
+
+
+func close_vote() -> void:
+	vote_panel.hide()
 
 
 func _build_craft_panel() -> void:

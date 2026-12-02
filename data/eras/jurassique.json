@@ -1,0 +1,83 @@
+{
+  "name": "Jurassique",
+  "size": [
+    1800,
+    1300
+  ],
+  "noise_frequency": 0.0012,
+  "wild_count": 24,
+  "node_count": 260,
+  "biomes": {
+    "cote": {
+      "name": "Côte sableuse",
+      "moisture_max": -0.2,
+      "ground": [
+        0.78,
+        0.7,
+        0.5
+      ],
+      "ground_alt": [
+        0.74,
+        0.66,
+        0.46
+      ],
+      "resources": {
+        "rocher": 4,
+        "buisson": 2,
+        "prele": 2
+      },
+      "species": {
+        "allosaurus": 2,
+        "dilophosaurus": 2
+      }
+    },
+    "plaine_fluviale": {
+      "name": "Plaine fluviale",
+      "moisture_min": -0.2,
+      "moisture_max": 0.2,
+      "ground": [
+        0.45,
+        0.58,
+        0.28
+      ],
+      "ground_alt": [
+        0.42,
+        0.55,
+        0.26
+      ],
+      "resources": {
+        "arbre": 3,
+        "buisson": 3,
+        "prele": 3,
+        "fougere": 2
+      },
+      "species": {
+        "brachiosaurus": 3,
+        "allosaurus": 1
+      }
+    },
+    "foret_dense": {
+      "name": "Forêt dense",
+      "moisture_min": 0.2,
+      "ground": [
+        0.17,
+        0.33,
+        0.16
+      ],
+      "ground_alt": [
+        0.15,
+        0.3,
+        0.15
+      ],
+      "resources": {
+        "arbre": 7,
+        "fougere": 4,
+        "cycas": 2
+      },
+      "species": {
+        "stegosaurus": 3,
+        "dilophosaurus": 2
+      }
+    }
+  }
+}

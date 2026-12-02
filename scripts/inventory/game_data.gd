@@ -56,3 +56,14 @@ static func recipe_station(recipe_id: String) -> String:
 
 static func station_name(station: String) -> String:
 	return "À la main" if station == "" else structures().get(station, {}).get("name", station)
+
+
+
+static func eras_index() -> Dictionary:
+	var f := FileAccess.open("res://data/eras/index.json", FileAccess.READ)
+	return JSON.parse_string(f.get_as_text())
+
+
+static func era_name(id: String) -> String:
+	var f := FileAccess.open("res://data/eras/%s.json" % id, FileAccess.READ)
+	return JSON.parse_string(f.get_as_text())["name"] if f else id

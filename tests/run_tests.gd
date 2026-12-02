@@ -19,6 +19,7 @@ func _init() -> void:
 	_test_boss()
 	_test_stations()
 	_test_force_field()
+	_test_save_migration()
 	print("\n%d checks, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -256,3 +257,24 @@ func _test_force_field() -> void:
 	f.energy = 50.0
 	f.repel(6.0)
 	check(is_equal_approx(f.energy, 48.8), "repel cost scales with attack damage")
+
+
+func _test_save_migration() -> void:
+	print("save format")
+	var v1 := {"version": 1, "era": "trias", "seed": 42, "counters": {"dino": 3, "node": 9},
+		"nodes": [{"name": "N1", "kind": "arbre", "pos": [10, 10], "depleted": false, "hits_left": 4, "respawn_t": 0.0}],
+		"wild": [{"name": "D1", "species": "eoraptor", "pos": [50, 50], "hp": 30.0}],
+		"structures": [{"kind": "etabli", "pos": [100, 100]}],
+		"ship": [], "tamed": [], "players": {"local:x": {"pos": [1, 2]}}, "bosses_defeated": []}
+	var v2 := SaveGame.migrate(v1)
+	check(v2["version"] == 2 and v2["current_era"] == "trias", "v1 save migrated to v2")
+	check(v2["eras"]["trias"]["seed"] == 42 and v2["eras"]["trias"]["structures"].size() == 1, "era part keeps seed and structures")
+	check(v2["eras"]["trias"]["wild"][0]["species"] == "eoraptor", "era part keeps wildlife")
+	check(v2["players"].has("local:x"), "common part keeps players")
+	var idx := GameData.eras_index()
+	check(idx["order"][0] == "trias" and idx["unlock"]["jurassique"] == "postosuchus", "Jurassic unlocked by the Postosuchus")
+	var j := BiomeMap.new("jurassique", 3)
+	check(j.biome_ids().size() == 3, "Jurassic has 3 biomes")
+	for id in j.biome_ids():
+		for sp in j.biome(id).get("species", {}):
+			check(ResourceLoader.exists("res://data/species/%s.tres" % sp), "jurassique/%s: %s exists" % [id, sp])

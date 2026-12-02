@@ -45,6 +45,9 @@ func _physics_process(delta: float) -> void:
 			if _count_mine(me) >= 1:
 				phase = 2
 				return
+			if int(inv.get("breuvage_herbivore", 0)) == 0:
+				phase = 0   # the brew was spat out (10 %): make another one
+				return
 			var d := _nearest_dino(me, false)
 			if d and d.global_position.distance_to(me.global_position) <= 20.0:
 				wanted_dir = Vector2.ZERO

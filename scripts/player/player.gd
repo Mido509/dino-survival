@@ -358,6 +358,38 @@ func _do_ship_level(level: int) -> void:
 	world.notify.rpc("J%d règle le champ de force au niveau %d" % [peer_id, world.field.level])
 
 
+func request_jump(target: String) -> void:
+	if multiplayer.is_server():
+		_do_jump(target)
+	else:
+		_server_jump.rpc_id(1, target)
+
+
+@rpc("any_peer", "reliable")
+func _server_jump(target: String) -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
+		_do_jump(target)
+
+
+func _do_jump(target: String) -> void:
+	var world := get_tree().get_first_node_in_group("world")
+	if world.near_ship(global_position):
+		world.request_jump(target, peer_id)
+
+
+func request_vote(yes: bool) -> void:
+	if multiplayer.is_server():
+		get_tree().get_first_node_in_group("world").cast_vote(peer_id, yes)
+	else:
+		_server_vote.rpc_id(1, yes)
+
+
+@rpc("any_peer", "reliable")
+func _server_vote(yes: bool) -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
+		get_tree().get_first_node_in_group("world").cast_vote(peer_id, yes)
+
+
 func request_equip(id: String) -> void:
 	if multiplayer.is_server():
 		_do_equip(id)

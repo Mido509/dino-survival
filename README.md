@@ -82,7 +82,16 @@ Option `--seed=N` pour reproduire une carte.
 
 La faune se renouvelle toutes les 20 s, loin des joueurs et hors de la zone sûre.
 
+## Ères et saut temporel
+- Ères : `data/eras/index.json` (ordre et déblocage). Trias toujours accessible, Jurassique débloqué par le Postosuchus.
+- Jurassique (1800 × 1300, provisoire) : côte sableuse (Allosaurus, Dilophosaurus), plaine fluviale (Brachiosaurus, Allosaurus), forêt dense (Stegosaurus, Dilophosaurus). Pas encore de ressources ni de boss propres.
+- Saut depuis la console du vaisseau (F) : coûte 20 d'énergie, se décide par vote (majorité ; égalité : l'hôte tranche ; seul : immédiat ; 20 s pour voter), puis compte à rebours de 5 s.
+- Une seule ère chargée à la fois. L'ère quittée est sauvegardée telle quelle (ressources, faune, constructions, heure de départ) et retrouvée au retour.
+- Les dinos apprivoisés sur le terrain montent dans le vaisseau et ressortent à l'arrivée à côté de leur propriétaire.
+- Option de test : `--defeated=postosuchus` (debug) débloque le Jurassique.
+
 ## Sauvegarde
+- Format v2 : une partie commune (vaisseau, champ, joueurs, stase, boss vaincus) et une partie par ère. Les sauvegardes v1 sont converties automatiquement.
 - Une sauvegarde par monde, chez l'hôte : `user://saves/<monde>.json` (sous Windows : `%APPDATA%\Godot\app_userdata\Dino Survival (titre provisoire)\saves\`).
 - Automatique toutes les 60 s et à la fermeture, manuelle avec F5. Écriture via un fichier temporaire, pour ne jamais laisser une sauvegarde à moitié écrite.
 - Joueurs retrouvés par leur identifiant stable (plus tard le Steam ID) : position, vie, inventaire, ordre des alliés.
@@ -100,6 +109,7 @@ GODOT=godot tests/run_all.sh    # tout
 - `weapons_test.sh` : gourdin sans tuer, apprivoisement d'un carnivore, tir à l'arc, combat des alliés
 - `boss_test.sh` : invocation, phase 2, victoire, récompense, victoire conservée après rechargement
 - `field_test.sh` : four, charbon, recharge du vaisseau, niveau 3, consommation et rayon
+- `jump_test.sh` : vote et saut Trias -> Jurassique -> Trias avec un client, constructions propres à chaque ère, sauvegarde v2
 
 Outil de capture (rendu logiciel, écran virtuel) : `GODOT=godot tests/shot.sh /tmp/capture.png 5 -- --fresh --host --ui=craft`.
 

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SpeciesData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/species_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"brachiosaurus"
+display_name = "Brachiosaurus"
+era = 1
+diet = 0
+roles = Array[int]([0, 4])
+acquisition = 0
+max_health = 320.0
+move_speed = 26.0
+attack_damage = 6.0
+aggressive = false
+flee_chance = 0.0
+retaliates = false
+capture_base = 0.5
+placeholder_color = Color(0.5, 0.55, 0.5, 1)
+placeholder_size = Vector2(40, 22)

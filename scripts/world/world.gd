@@ -8,6 +8,13 @@ var world_seed := 0
 var biomes: BiomeMap
 var world_size := Vector2(1600, 1200)
 var _map_built := false
+## Serialized state of the eras that are NOT loaded right now (era id -> dict, see SaveGame.capture_era).
+var era_states := {}
+var _ground: Sprite2D
+var _walls: StaticBody2D
+var _jumping := false
+## Jump vote in progress (host): {target, votes: {peer: bool}, t_left}
+var _vote := {}
 const GROUND_CELL := 8
 
 var players_root: Node2D
@@ -150,6 +157,14 @@ func _build_scene() -> void:
 		var me := local_player()
 		if me:
 			me.request_ship_level(field.level + delta))
+	hud.jump_requested.connect(func(target):
+		var me := local_player()
+		if me:
+			me.request_jump(target))
+	hud.vote_cast.connect(func(yes):
+		var me := local_player()
+		if me:
+			me.request_vote(yes))
 	hud.resume_requested.connect(func(): hud.close_panels())
 	hud.save_requested.connect(func():
 		save_world()
@@ -173,14 +188,17 @@ func _build_scene() -> void:
 
 ## Builds ground, bounds and ship for an era map. Same seed -> same map on every peer.
 func build_map(p_era: String, p_seed: int) -> void:
-	if _map_built:
+	if _map_built and p_era == era_id and p_seed == world_seed:
 		return
+	if _map_built:
+		_clear_map_visuals()
 	_map_built = true
 	era_id = p_era
 	world_seed = p_seed
 	biomes = BiomeMap.new(era_id, world_seed)
 	world_size = biomes.size
 	var ground := Sprite2D.new()
+	_ground = ground
 	ground.name = "Ground"
 	ground.centered = false
 	ground.texture = ImageTexture.create_from_image(biomes.ground_image(GROUND_CELL))
@@ -194,6 +212,7 @@ func build_map(p_era: String, p_seed: int) -> void:
 	add_child(ship_marker)
 	move_child(ship_marker, 1)
 	var walls := StaticBody2D.new()
+	_walls = walls
 	walls.collision_layer = 1
 	for r in [Rect2(-20, -20, world_size.x + 40, 20), Rect2(-20, world_size.y, world_size.x + 40, 20),
 			Rect2(-20, 0, 20, world_size.y), Rect2(world_size.x, 0, 20, world_size.y)]:
@@ -206,9 +225,18 @@ func build_map(p_era: String, p_seed: int) -> void:
 	add_child(walls)
 
 
+func _clear_map_visuals() -> void:
+	for n in [_ground, ship_marker, _walls]:
+		if is_instance_valid(n):
+			n.free()
+	_map_built = false
+
+
 @rpc("authority", "reliable")
 func _receive_map(p_era: String, p_seed: int) -> void:
 	build_map(p_era, p_seed)
+	if biomes:
+		_log("Arrivée : %s" % biomes.era["name"])
 
 
 func _handle_cmdline() -> void:
@@ -257,6 +285,15 @@ func _handle_cmdline() -> void:
 					hud.toggle_pause(true)
 				elif which == "ship":
 					hud.toggle_ship())
+		elif a.begins_with("--defeated=") and OS.is_debug_build():
+			for b in a.get_slice("=", 1).split(","):
+				bosses_defeated.append(b)
+		elif a == "--bot=jump":
+			add_child(preload("res://scripts/world/test_bot_jump.gd").new())
+		elif a == "--bot=voter":
+			var vb := Node.new()
+			vb.set_script(preload("res://scripts/world/test_bot_voter.gd"))
+			add_child(vb)
 		elif a == "--godmode" and OS.is_debug_build():
 			_godmode = true
 		elif a == "--bot=field":
@@ -290,11 +327,7 @@ func _on_session_started(is_host: bool) -> void:
 		if not _fresh and SaveGame.exists(world_name) and load_world():
 			_log("Monde « %s » chargé" % world_name)
 		else:
-			if world_seed == 0:
-				world_seed = randi() % 1000000 + 1
-			build_map(era_id, world_seed)
-			_spawn_resources()
-			_spawn_wildlife()
+			_load_era(era_id, {})
 			_log("Nouveau monde « %s » (%s, graine %d)" % [world_name, biomes.era["name"], world_seed])
 		var rt := Timer.new()
 		rt.wait_time = WILD_RESPAWN_EVERY
@@ -313,6 +346,7 @@ func _on_player_registered(peer_id: int, sid: String) -> void:
 		return
 	if peer_id != 1:
 		_receive_map.rpc_id(peer_id, era_id, world_seed)
+		_sync_progress.rpc_id(peer_id, bosses_defeated)
 	var saved: Dictionary = known_players.get(sid, {})
 	var pos := SaveGame.a2v(saved["pos"]) if saved.has("pos") else ship_position() + Vector2(players_root.get_child_count() * 20, 0)
 	var p: Player = player_spawner.spawn([peer_id, sid, pos])
@@ -386,23 +420,17 @@ func load_world() -> bool:
 	var data := SaveGame.read(world_name)
 	if data.is_empty():
 		return false
-	build_map(data.get("era", "trias"), int(data.get("seed", 1)))
+	_dino_counter = int(data["counters"].get("dino", 0))
+	_node_counter = int(data["counters"].get("node", 0))
+	_structure_counter = int(data["counters"].get("structure", 0))
 	bosses_defeated.assign(data.get("bosses_defeated", []))
-	if data.has("field"):
-		field.level = int(data["field"]["level"])
-		field.energy = float(data["field"]["energy"])
-	for st in data.get("structures", []):
-		place_structure(st["kind"], SaveGame.a2v(st["pos"]))
-	_dino_counter = int(data["counters"]["dino"])
-	_node_counter = int(data["counters"]["node"])
-	for n in data["nodes"]:
-		var node: ResourceNode = node_spawner.spawn([n["name"], n["kind"], SaveGame.a2v(n["pos"])])
-		node.hits_left = int(n["hits_left"])
-		node._respawn_t = float(n["respawn_t"])
-		node.depleted = bool(n["depleted"])
-	for w in data["wild"]:
-		var d: Dino = dino_spawner.spawn([w["name"], w["species"], SaveGame.a2v(w["pos"])])
-		d.health.current_health = float(w["hp"])
+	field.level = int(data["field"]["level"])
+	field.energy = float(data["field"]["energy"])
+	era_states = data["eras"].duplicate(true)
+	var current: String = data["current_era"]
+	var state: Dictionary = era_states.get(current, {})
+	era_states.erase(current)
+	_load_era(current, state)
 	ship_storage.clear()
 	for r in data["ship"]:
 		ship_storage.append(DinoRecord.from_dict(r))
@@ -415,6 +443,149 @@ func load_world() -> bool:
 		ship_storage.append(rec)
 	known_players = data["players"]
 	return true
+
+
+## Host only. Loads an era map: from its saved state if we have been there, else a new map.
+func _load_era(target: String, state: Dictionary) -> void:
+	if state.is_empty():
+		var s := world_seed if world_seed != 0 and target == "trias" and era_states.is_empty() else randi() % 1000000 + 1
+		build_map(target, s)
+		_spawn_resources()
+		_spawn_wildlife()
+		return
+	build_map(target, int(state["seed"]))
+	for st in state.get("structures", []):
+		place_structure(st["kind"], SaveGame.a2v(st["pos"]))
+	for n in state.get("nodes", []):
+		_node_counter += 1
+		var node: ResourceNode = node_spawner.spawn(["N%d" % _node_counter, n["kind"], SaveGame.a2v(n["pos"])])
+		node.hits_left = int(n["hits_left"])
+		node._respawn_t = float(n["respawn_t"])
+		node.depleted = bool(n["depleted"])
+	for w in state.get("wild", []):
+		var d := spawn_wild(StringName(w["species"]), SaveGame.a2v(w["pos"]))
+		d.health.current_health = float(w["hp"])
+
+
+## Eras the group may travel to (unlocked by bosses), in order.
+func available_eras() -> Array[String]:
+	var idx: Dictionary = GameData.eras_index()
+	var out: Array[String] = []
+	for e in idx["order"]:
+		var need: String = idx["unlock"].get(e, "")
+		if need == "" or bosses_defeated.has(need):
+			out.append(e)
+	return out
+
+
+## Host only. Starts a jump vote (or jumps right away when playing alone).
+func request_jump(target: String, from_peer: int) -> void:
+	var cost := float(field.data["jump_cost"])
+	if _jumping or not _vote.is_empty():
+		notify.rpc_id(from_peer, "Un saut est déjà en préparation")
+		return
+	if target == era_id or not available_eras().has(target):
+		notify.rpc_id(from_peer, "Destination indisponible")
+		return
+	if field.energy < cost:
+		notify.rpc_id(from_peer, "Énergie insuffisante pour le saut (%d requis)" % cost)
+		return
+	_vote = {"target": target, "votes": {from_peer: true}, "t_left": float(field.data["vote_seconds"])}
+	var name := GameData.era_name(target)
+	if players_root.get_child_count() <= 1:
+		_resolve_vote()
+		return
+	notify.rpc("J%d propose de sauter vers le %s : votez !" % [from_peer, name])
+	_vote_open.rpc(target, name, from_peer, _vote["t_left"])
+
+
+## Host only.
+func cast_vote(peer: int, yes: bool) -> void:
+	if _vote.is_empty():
+		return
+	_vote["votes"][peer] = yes
+	if _vote["votes"].size() >= players_root.get_child_count():
+		_resolve_vote()
+
+
+## Majority of the votes cast; on a tie the host decides (design 2026-12-01).
+func _resolve_vote() -> void:
+	var yes := 0
+	var no := 0
+	for v in _vote["votes"].values():
+		if v:
+			yes += 1
+		else:
+			no += 1
+	var passed: bool = yes > no or (yes == no and bool(_vote["votes"].get(1, false)))
+	var target: String = _vote["target"]
+	_vote = {}
+	_vote_closed.rpc()
+	if not passed:
+		notify.rpc("Saut refusé (%d pour, %d contre)" % [yes, no])
+		return
+	_jumping = true
+	var secs := float(field.data["jump_countdown"])
+	notify.rpc("Saut vers le %s dans %d secondes : tout le monde à bord !" % [GameData.era_name(target), secs])
+	get_tree().create_timer(secs).timeout.connect(func(): jump_to(target))
+
+
+@rpc("authority", "call_local", "reliable")
+func _vote_open(target: String, name: String, initiator: int, seconds: float) -> void:
+	hud.open_vote(target, name, initiator, seconds)
+	var bot := get_tree().get_first_node_in_group("bot")
+	if bot and "auto_vote" in bot and bot.auto_vote:
+		var me := local_player()
+		if me:
+			me.request_vote(true)
+
+
+@rpc("authority", "call_local", "reliable")
+func _vote_closed() -> void:
+	hud.close_vote()
+
+
+## Host only. Leaves the current era (saved as it is) and loads the target era.
+func jump_to(target: String) -> void:
+	field.energy = maxf(0.0, field.energy - float(field.data["jump_cost"]))
+	# 1. freeze the era we leave
+	era_states[era_id] = SaveGame.capture_era(self)
+	# 2. tamed dinos in the field board the ship
+	for d in dinos_root.get_children():
+		var dino := d as Dino
+		if dino.is_tamed():
+			dino.record.stasis = "jump"
+			dino.record.health = dino.health.current_health
+			store_in_ship(dino.record)
+	# 3. unload the map (spawners remove these nodes on every client too)
+	for root in [dinos_root, nodes_root, structures_root, projectiles_root]:
+		for n in root.get_children():
+			n.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	# 4. load the target era
+	var state: Dictionary = era_states.get(target, {})
+	era_states.erase(target)
+	_load_era(target, state)
+	_receive_map.rpc(era_id, world_seed)
+	# 5. everyone lands at the ship; their dinos come out next to them
+	var i := 0
+	for p in players_root.get_children():
+		var pl := p as Player
+		pl.position = ship_position() + Vector2(-30 + i * 20, 24)
+		i += 1
+		for rec in ship_storage.duplicate():
+			if rec.stasis == "jump" and rec.owner_stable_id == pl.stable_id:
+				ship_storage.erase(rec)
+				rec.stasis = ""
+				_spawn_tamed(rec, pl.position + Vector2(randf_range(-15, 15), 14), pl.ally_order, rec.health, pl.peer_id)
+	for rec in ship_storage:
+		if rec.stasis == "jump":
+			rec.stasis = "owner_away"
+	_sync_field.rpc(field.level, field.energy)
+	_jumping = false
+	notify.rpc("Arrivée au %s" % biomes.era["name"])
+	save_world()
 
 
 ## Resources: random positions, the kind is drawn from the local biome's weights.
@@ -517,13 +688,19 @@ func summon_boss(sid: StringName, pos: Vector2) -> void:
 
 
 ## Host only. Rewards every connected player and records the victory.
+@rpc("authority", "reliable")
+func _sync_progress(defeated: Array) -> void:
+	bosses_defeated.assign(defeated)
+
+
 func on_boss_defeated(sid: String) -> void:
 	if not bosses_defeated.has(sid):
 		bosses_defeated.append(sid)
+	_sync_progress.rpc(bosses_defeated)
 	var reward := "coeur_" + sid
 	for p in players_root.get_children():
 		(p as Player).give(reward, 1)
-	notify.rpc("Boss vaincu ! Le vaisseau capte une énergie nouvelle... (saut vers le Jurassique bientôt possible)")
+	notify.rpc("Boss vaincu ! Le vaisseau capte une énergie nouvelle : une nouvelle ère est accessible depuis la console.")
 	save_world()
 
 
@@ -572,6 +749,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if field.tick(delta):
 		_field_down()
+	if not _vote.is_empty():
+		_vote["t_left"] -= delta
+		if _vote["t_left"] <= 0.0:
+			_resolve_vote()
 	_field_sync_t -= delta
 	if _field_sync_t <= 0.0:
 		_field_sync_t = 0.5
@@ -647,10 +828,12 @@ func _quit_with_report() -> void:
 			items += int(me.inv_view[id])
 	var fb := get_tree().get_first_node_in_group("bot")
 	if fb and "log_lines" in fb:
-		print("FIELD ", " ".join(fb.log_lines))
+		print("FIELD " if fb.has_method("_mark") else "JUMP ", " ".join(fb.log_lines))
 	var wb := get_tree().get_first_node_in_group("bot")
 	if wb and "arrows_fired" in wb:
 		print("WEAPONS arrows_fired=%d club_kills=%d phase=%d" % [wb.arrows_fired, wb.club_kills, wb.phase])
+	print("ERA current=%s saved_eras=%s structures=%d species=%s" % [era_id, ",".join(era_states.keys()), structures_root.get_child_count(),
+		",".join(dinos_root.get_children().map(func(d): return String(d.species_id)).reduce(func(acc, x): return acc if acc.has(x) else acc + [x], []))])
 	print("BOSSES defeated=%s alive=%d charge_hits=%d bite_hits=%d" % [",".join(bosses_defeated), get_tree().get_nodes_in_group("bosses").size(), Boss.hits_landed["charge"], Boss.hits_landed["bite"]])
 	print("REPORT role=%s players=%d wild=%d tamed=%d ship=%d ally_hits=%d my_items=%d nodes_depleted=%d" % [
 		"host" if multiplayer.is_server() else "client", players_root.get_child_count(), wild, tamed,

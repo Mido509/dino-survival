@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SpeciesData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/species_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"allosaurus"
+display_name = "Allosaurus"
+era = 1
+diet = 1
+roles = Array[int]([0, 2])
+acquisition = 0
+max_health = 130.0
+move_speed = 72.0
+attack_damage = 12.0
+aggressive = true
+flee_chance = 0.5
+retaliates = false
+capture_base = 0.35
+placeholder_color = Color(0.55, 0.4, 0.3, 1)
+placeholder_size = Vector2(28, 16)
