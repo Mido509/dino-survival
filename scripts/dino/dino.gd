@@ -7,6 +7,14 @@ const FOLLOW_DISTANCE := 20.0
 const AGGRO_RANGE := 70.0
 const HIT_RANGE := 14.0
 const ATTACK_COOLDOWN := 1.0
+const DEFEND_RANGE := 70.0
+## Allies stop hitting a wild dino below this health ratio, so the player can capture it.
+const ALLY_RESTRAINT := 0.3
+
+enum Order { FOLLOW, ATTACK, STAY }
+
+## Number of hits dealt by allies (debug / tests).
+static var ally_hits := 0
 
 var species_id: StringName
 var species: SpeciesData
@@ -17,12 +25,17 @@ var capture: CaptureComponent
 var owner_peer := 0
 ## Persistent data once tamed (stable owner id, uid, access...).
 var record: DinoRecord
+var order: Order = Order.FOLLOW
+var _stay_pos := Vector2.ZERO
 
 var _target: Node2D
 var _wander_dir := Vector2.ZERO
 var _wander_t := 0.0
 var _attack_cd := 0.0
 var _hurt_flash := 0.0
+## Herbivores flee for a limited time, then stop (out of breath).
+const FLEE_TIME := 3.0
+var _flee_t := 0.0
 
 
 func setup(node_name: String, sid: StringName) -> Dino:
@@ -69,9 +82,17 @@ func is_tamed() -> bool:
 func take_hit(amount: float, from: Node2D) -> void:
 	if not multiplayer.is_server():
 		return
-	if species.aggressive or randf() < 0.5:
-		_target = from       # herbivores sometimes flee instead (see _physics_process)
-	health.apply_damage(amount, (from as Player).peer_id if from is Player else 0)
+	if species.aggressive:
+		_target = from
+	elif randf() < 0.5:
+		_target = from       # herbivores sometimes flee (see _physics_process)
+		_flee_t = FLEE_TIME
+	var src := 0
+	if from is Player:
+		src = (from as Player).peer_id
+	elif from is Dino:
+		src = (from as Dino).owner_peer
+	health.apply_damage(amount, src)
 	_hit_flash.rpc()
 
 
@@ -106,15 +127,13 @@ func _physics_process(delta: float) -> void:
 	var speed := species.move_speed
 	var dir := Vector2.ZERO
 	if is_tamed():
-		var owner_node := _find_player(owner_peer)
-		if owner_node:
-			var to := owner_node.global_position - global_position
-			if to.length() > FOLLOW_DISTANCE:
-				dir = to.normalized()
-				speed = maxf(speed, Player.SPEED * 1.1)
+		dir = _tamed_behaviour()
+		speed = maxf(speed, Player.SPEED * 1.1)
 	else:
 		if species.aggressive and _target == null:
 			_target = _nearest_player(AGGRO_RANGE)
+		if _target is Player and (_target as Player).is_down():
+			_target = null
 		if _target and is_instance_valid(_target):
 			var to := _target.global_position - global_position
 			if to.length() > AGGRO_RANGE * 1.6:
@@ -123,9 +142,17 @@ func _physics_process(delta: float) -> void:
 				dir = to.normalized() if to.length() > HIT_RANGE * 0.7 else Vector2.ZERO
 				if to.length() <= HIT_RANGE and _attack_cd <= 0.0:
 					_attack_cd = ATTACK_COOLDOWN
-					(_target as Player).health.apply_damage(species.attack_damage, 0)
+					var h: HealthComponent = _target.get("health")
+					if h:
+						h.apply_damage(species.attack_damage, 0)
+						if _target is Dino:
+							(_target as Dino)._hit_flash.rpc()
 			else:
-				dir = -to.normalized()   # herbivore flees
+				_flee_t -= delta
+				if _flee_t <= 0.0:
+					_target = null       # out of breath
+				else:
+					dir = -to.normalized()   # herbivore flees
 		else:
 			_wander_t -= delta
 			if _wander_t <= 0.0:
@@ -135,6 +162,55 @@ func _physics_process(delta: float) -> void:
 			speed *= 0.4
 	velocity = dir * speed
 	move_and_slide()
+
+
+func _tamed_behaviour() -> Vector2:
+	var owner_node := _find_player(owner_peer)
+	if owner_node == null:
+		return Vector2.ZERO
+	var enemy := _pick_enemy(owner_node)
+	if enemy:
+		var to := enemy.global_position - global_position
+		if to.length() <= HIT_RANGE:
+			if _attack_cd <= 0.0:
+				_attack_cd = ATTACK_COOLDOWN
+				enemy.take_hit(species.attack_damage, self)
+				ally_hits += 1
+			return Vector2.ZERO
+		return to.normalized()
+	var anchor := _stay_pos if order == Order.STAY else owner_node.global_position
+	var to_anchor := anchor - global_position
+	if to_anchor.length() > (4.0 if order == Order.STAY else FOLLOW_DISTANCE):
+		return to_anchor.normalized()
+	return Vector2.ZERO
+
+
+## Enemy choice for an ally: defend first, then the owner's target when ordered to attack.
+func _pick_enemy(owner_node: Player) -> Dino:
+	var best: Dino = null
+	var best_d := DEFEND_RANGE
+	for d in get_tree().get_nodes_in_group("dinos"):
+		var w := d as Dino
+		if w.is_tamed() or w.health.ratio() <= ALLY_RESTRAINT:
+			continue
+		var threat: bool = w._target == owner_node or w._target == self
+		if threat:
+			var dist := w.global_position.distance_to(global_position)
+			if dist < best_d:
+				best = w
+				best_d = dist
+	if best:
+		return best
+	if order == Order.ATTACK:
+		var t := owner_node.assist_target as Dino
+		if t and is_instance_valid(t) and not t.is_tamed() and t.health.ratio() > ALLY_RESTRAINT:
+			return t
+	return null
+
+
+func set_order(o: Order) -> void:
+	order = o
+	_stay_pos = global_position
 
 
 func _find_player(peer: int) -> Player:
@@ -148,6 +224,8 @@ func _nearest_player(max_dist: float) -> Player:
 	var best: Player = null
 	var best_d := max_dist
 	for p in get_tree().get_nodes_in_group("players"):
+		if (p as Player).is_down():
+			continue
 		var d := (p as Node2D).global_position.distance_to(global_position)
 		if d < best_d:
 			best = p

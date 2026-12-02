@@ -34,7 +34,7 @@ func _setup_input() -> void:
 	var keys := {
 		"move_up": [KEY_W, KEY_Z, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_Q, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-		"attack": [KEY_SPACE], "capture": [KEY_E],
+		"attack": [KEY_SPACE], "capture": [KEY_E], "order": [KEY_R],
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -50,6 +50,18 @@ func _build_scene() -> void:
 	ground.color = Color(0.35, 0.48, 0.23)
 	ground.size = WORLD_SIZE
 	add_child(ground)
+	# world bounds
+	var walls := StaticBody2D.new()
+	walls.collision_layer = 1
+	for r in [Rect2(-20, -20, WORLD_SIZE.x + 40, 20), Rect2(-20, WORLD_SIZE.y, WORLD_SIZE.x + 40, 20),
+			Rect2(-20, 0, 20, WORLD_SIZE.y), Rect2(WORLD_SIZE.x, 0, 20, WORLD_SIZE.y)]:
+		var cs := CollisionShape2D.new()
+		var rs := RectangleShape2D.new()
+		rs.size = r.size
+		cs.shape = rs
+		cs.position = r.position + r.size / 2.0
+		walls.add_child(cs)
+	add_child(walls)
 	players_root = Node2D.new()
 	players_root.name = "Players"
 	add_child(players_root)
@@ -154,6 +166,11 @@ func _spawn_wildlife() -> void:
 			dino_spawner.spawn(["D%d" % _dino_counter, String(sid), pos])
 
 
+## Prototype: the ship sits in the middle of the map.
+func ship_position() -> Vector2:
+	return WORLD_SIZE / 2.0
+
+
 func store_in_ship(rec: DinoRecord) -> void:
 	if rec:
 		ship_storage.append(rec)
@@ -187,7 +204,8 @@ func _process(_delta: float) -> void:
 		for d in dinos_root.get_children():
 			if (d as Dino).owner_peer == me.peer_id:
 				tamed += 1
-		hud_label.text = "PV %d   Dinos capturés %d   [ZQSD] bouger  [Espace] frapper  [E] capturer" % [me.health.current_health, tamed]
+		var orders := ["suivre", "attaquer", "rester"]
+		hud_label.text = "PV %d   Dinos %d (ordre : %s)   [ZQSD] bouger  [Espace] frapper  [E] capturer  [R] ordre" % [me.health.current_health, tamed, orders[me.ally_order]]
 
 
 func _quit_with_report() -> void:
@@ -198,5 +216,5 @@ func _quit_with_report() -> void:
 			tamed += 1
 		else:
 			wild += 1
-	print("REPORT role=%s players=%d wild=%d tamed=%d" % ["host" if multiplayer.is_server() else "client", players_root.get_child_count(), wild, tamed])
+	print("REPORT role=%s players=%d wild=%d tamed=%d ship=%d ally_hits=%d" % ["host" if multiplayer.is_server() else "client", players_root.get_child_count(), wild, tamed, ship_storage.size(), Dino.ally_hits])
 	get_tree().quit()

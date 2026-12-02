@@ -16,6 +16,9 @@ var input_dir := Vector2.ZERO
 var health: HealthComponent
 var _attack_cd := 0.0
 var _flash := 0.0
+## Last wild dino hit by this player: allies with the ATTACK order go for it.
+var assist_target: Node2D
+var ally_order: Dino.Order = Dino.Order.FOLLOW
 
 
 func setup(pid: int, sid: String) -> Player:
@@ -34,6 +37,7 @@ func _ready() -> void:
 	health.max_health = 100.0
 	add_child(health)
 	health.health_changed.connect(func(_c, _m): queue_redraw())
+	health.knocked_out.connect(_on_down)
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
 	circle.radius = 5.0
@@ -47,6 +51,18 @@ func _ready() -> void:
 		cfg.property_set_replication_mode(NodePath(p), SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
 	sync.replication_config = cfg
 	add_child(sync)
+
+
+const RESPAWN_DELAY := 3.0
+var _down_t := 0.0
+
+
+func _on_down(_source: int) -> void:
+	if not multiplayer.is_server():
+		return
+	_down_t = RESPAWN_DELAY
+	input_dir = Vector2.ZERO
+	get_tree().get_first_node_in_group("world").notify.rpc("J%d est à terre, retour au vaisseau" % peer_id)
 
 
 func is_local() -> bool:
@@ -64,7 +80,15 @@ func _physics_process(delta: float) -> void:
 			request_attack()
 		if Input.is_action_just_pressed("capture"):
 			request_capture()
+		if Input.is_action_just_pressed("order"):
+			request_next_order()
 	if multiplayer.is_server():
+		if _down_t > 0.0:
+			_down_t -= delta
+			if _down_t <= 0.0:
+				position = get_tree().get_first_node_in_group("world").ship_position()
+				health.current_health = health.max_health
+			return
 		_attack_cd = maxf(0.0, _attack_cd - delta)
 		velocity = input_dir * SPEED
 		if input_dir != Vector2.ZERO:
@@ -95,6 +119,34 @@ func request_capture() -> void:
 		_server_capture.rpc_id(1)
 
 
+func request_next_order() -> void:
+	if multiplayer.is_server():
+		_do_next_order()
+	else:
+		_server_order.rpc_id(1)
+
+
+@rpc("any_peer", "reliable")
+func _server_order() -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
+		_do_next_order()
+
+
+func _do_next_order() -> void:
+	ally_order = ((ally_order + 1) % 3) as Dino.Order
+	for d in get_tree().get_nodes_in_group("dinos"):
+		if (d as Dino).owner_peer == peer_id:
+			(d as Dino).set_order(ally_order)
+	var names := ["suivre", "attaquer ma cible", "rester ici"]
+	get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "Ordre : " + names[ally_order])
+	_sync_order.rpc(ally_order)
+
+
+@rpc("authority", "call_local", "reliable")
+func _sync_order(o: int) -> void:
+	ally_order = o as Dino.Order
+
+
 @rpc("any_peer", "unreliable_ordered")
 func _server_input(dir: Vector2) -> void:
 	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
@@ -113,8 +165,12 @@ func _server_capture() -> void:
 		_do_capture()
 
 
+func is_down() -> bool:
+	return health != null and health.is_down()
+
+
 func _do_attack() -> void:
-	if _attack_cd > 0.0:
+	if _attack_cd > 0.0 or is_down():
 		return
 	_attack_cd = ATTACK_COOLDOWN
 	_show_attack.rpc()
@@ -125,17 +181,24 @@ func _do_attack() -> void:
 		var to := dino.global_position - global_position
 		if to.length() <= ATTACK_RANGE and (to.length() < 6.0 or facing.dot(to.normalized()) > 0.3):
 			dino.take_hit(ATTACK_DAMAGE, self)
+			assist_target = dino
 
 
 func _do_capture() -> void:
+	if is_down():
+		return
+	# target the dino in range with the best capture chance (ties: the nearest)
 	var best: Dino = null
-	var best_d := CAPTURE_RANGE
+	var best_score := -1.0
 	for d in get_tree().get_nodes_in_group("dinos"):
 		var dino := d as Dino
 		var dist := dino.global_position.distance_to(global_position)
-		if not dino.is_tamed() and dist <= best_d:
+		if dino.is_tamed() or dist > CAPTURE_RANGE:
+			continue
+		var score := dino.capture.chance_with(&"lasso", 1.0) * 1000.0 - dist
+		if score > best_score:
 			best = dino
-			best_d = dist
+			best_score = score
 	var world := get_tree().get_first_node_in_group("world")
 	if best == null:
 		world.notify.rpc_id(peer_id, "Aucun dino à portée")

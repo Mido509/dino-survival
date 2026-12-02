@@ -1,17 +1,25 @@
 #!/usr/bin/env bash
-# Headless co-op test: one host + one scripted client that captures dinos.
+# Headless co-op test: one host + one scripted client (--bot).
+# The bot captures a peaceful dino, orders its allies to attack, then fights an aggressive dino.
+# Pass criteria: at least one capture (in the field or stored in the ship after a K.O.),
+# at least one ally hit, host and client agree on the field state, no error in the logs.
 # Usage: GODOT=/path/to/godot tests/net_test.sh
 set -u
 G="${GODOT:-godot}"
 cd "$(dirname "$0")/.."
-"$G" --headless --path . -- --host --profile=host --quit-after=30 > /tmp/host.log 2>&1 &
+"$G" --headless --path . -- --host --profile=host --quit-after=45 > /tmp/host.log 2>&1 &
 sleep 3
-"$G" --headless --path . -- --join=127.0.0.1 --profile=client --bot --quit-after=25 > /tmp/client.log 2>&1
+"$G" --headless --path . -- --join=127.0.0.1 --profile=client --bot --quit-after=40 > /tmp/client.log 2>&1
 wait
 host=$(grep REPORT /tmp/host.log); client=$(grep REPORT /tmp/client.log)
 echo "$host"; echo "$client"
-ht=$(echo "$host" | sed -n 's/.*tamed=\([0-9]*\).*/\1/p'); ct=$(echo "$client" | sed -n 's/.*tamed=\([0-9]*\).*/\1/p')
-if [ -n "$ht" ] && [ "$ht" -ge 1 ] && [ "$ht" = "$ct" ] && ! grep -qi "error" /tmp/host.log /tmp/client.log; then
+val() { echo "$1" | sed -n "s/.*$2=\([0-9]*\).*/\1/p"; }
+captures=$(grep -c "capturé par" /tmp/host.log)
+hits=$(val "$host" ally_hits)
+same_field=$([ "$(val "$host" wild)/$(val "$host" tamed)" = "$(val "$client" wild)/$(val "$client" tamed)" ] && echo 1 || echo 0)
+errors=$(grep -ci "error" /tmp/host.log /tmp/client.log | awk -F: '{s+=$2} END {print s}')
+echo "captures=$captures ally_hits=$hits same_field=$same_field errors=$errors"
+if [ "$captures" -ge 1 ] && [ "${hits:-0}" -ge 1 ] && [ "$same_field" = 1 ] && [ "$errors" = 0 ]; then
   echo "NET TEST OK"; exit 0
 fi
 echo "NET TEST FAILED"; exit 1
