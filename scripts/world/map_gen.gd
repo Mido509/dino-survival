@@ -133,6 +133,7 @@ func _relief() -> void:
 						best = l
 				if cnt[best] >= 5:
 					level[idx(Vector2i(x, y))] = best
+	_basins()
 	# cliff cells: the upper side of a level change
 	for y in cells.y:
 		for x in cells.x:
@@ -142,6 +143,51 @@ func _relief() -> void:
 				if inside(cc) and level[idx(cc)] < level[idx(c)]:
 					cliff[idx(c)] = 1
 					break
+
+
+## Low basins away from the river: half become ponds (water in the middle, banks around), half are filled in.
+func _basins() -> void:
+	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var comp := PackedInt32Array()
+	comp.resize(cells.x * cells.y)
+	comp.fill(-1)
+	var n_comp := 0
+	for y in cells.y:
+		for x in cells.x:
+			var start := Vector2i(x, y)
+			if level[idx(start)] != 0 or comp[idx(start)] != -1:
+				continue
+			var members: Array[Vector2i] = [start]
+			comp[idx(start)] = n_comp
+			var has_river := false
+			var head := 0
+			while head < members.size():
+				var c := members[head]
+				head += 1
+				if river[idx(c)] != 0:
+					has_river = true
+				for d in dirs:
+					var nb: Vector2i = c + d
+					if inside(nb) and level[idx(nb)] == 0 and comp[idx(nb)] == -1:
+						comp[idx(nb)] = n_comp
+						members.append(nb)
+			n_comp += 1
+			if has_river:
+				continue
+			if members.size() < 40 or rng.randf() < 0.5:
+				for c in members:
+					level[idx(c)] = 1
+				continue
+			# pond: cells at least 2 away from the basin edge are water
+			for c in members:
+				var edge := false
+				for dy in range(-2, 3):
+					for dx in range(-2, 3):
+						var nb := c + Vector2i(dx, dy)
+						if not inside(nb) or level[idx(nb)] != 0:
+							edge = true
+				if not edge:
+					river[idx(c)] = 1
 
 
 ## Distance (in cells) from every cell to the river, breadth-first.
