@@ -91,11 +91,11 @@ func take_hit(amount: float, from: Node2D, knockback: Vector2 = Vector2.ZERO) ->
 		return
 	if from is Projectile:
 		from = null   # arrow with no known shooter
-	if species.aggressive:
+	if species.aggressive or species.retaliates:
 		if from:
 			_target = from
-	elif from and randf() < 0.5:
-		_target = from       # herbivores sometimes flee (see _physics_process)
+	elif from and randf() < species.flee_chance:
+		_target = from       # herbivores may flee (see _physics_process)
 		_flee_t = FLEE_TIME
 	var src := 0
 	if from is Player:
@@ -148,6 +148,8 @@ func _physics_process(delta: float) -> void:
 		speed = maxf(speed, Player.SPEED * 1.1)
 	else:
 		var world := get_tree().get_first_node_in_group("world")
+		if not is_instance_valid(_target) or _target.is_queued_for_deletion():
+			_target = null   # no target, or it was freed (killed, knocked out, left the game)
 		if species.aggressive and _target == null:
 			_target = _nearest_player(AGGRO_RANGE)
 		# aggressive wild dinos stay out of the ship's safe zone
@@ -159,7 +161,7 @@ func _physics_process(delta: float) -> void:
 			var to := _target.global_position - global_position
 			if to.length() > AGGRO_RANGE * 1.6:
 				_target = null
-			elif species.aggressive:
+			elif species.aggressive or species.retaliates:
 				dir = to.normalized() if to.length() > HIT_RANGE * 0.7 else Vector2.ZERO
 				if to.length() <= HIT_RANGE and _attack_cd <= 0.0:
 					_attack_cd = ATTACK_COOLDOWN

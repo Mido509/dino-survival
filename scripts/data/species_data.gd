@@ -19,6 +19,10 @@ enum Acquisition { CAPTURE, OEUF }
 @export var move_speed: float = 60.0  ## pixels / second
 @export var attack_damage: float = 5.0
 @export var aggressive: bool = false
+## Herbivores: chance to flee when hit (Eoraptor 1.0 = always, Desmatosuchus 0.0 = never).
+@export_range(0.0, 1.0) var flee_chance: float = 0.5
+## Herbivores: fight back when hit instead of fleeing (armored species).
+@export var retaliates: bool = false
 
 @export_group("Taming")
 ## Carnivores: base taming chance once weakened (0..1). Herbivores are tamed peacefully.

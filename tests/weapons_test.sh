@@ -13,5 +13,6 @@ ok=1
 grep -qE "(Coelophysis|Herrerasaurus) apprivoisé" /tmp/weapons.log || { echo "aucun carnivore apprivoisé"; ok=0; }
 [ "$(val "$w" club_kills)" = 0 ] || { echo "le gourdin a tué un dino"; ok=0; }
 [ "$(val "$w" phase)" = 3 ] && [ "$(val "$w" arrows_fired)" -ge 1 ] || { echo "l'arc n'a pas été utilisé"; ok=0; }
+[ "$(val "$r" ally_hits)" -ge 1 ] || { echo "l'allié n'a pas combattu"; ok=0; }
 grep -qi "error" /tmp/weapons.log && { echo "erreurs dans le journal"; ok=0; }
 [ $ok = 1 ] && { echo "WEAPONS TEST OK"; exit 0; } || { echo "WEAPONS TEST FAILED"; exit 1; }

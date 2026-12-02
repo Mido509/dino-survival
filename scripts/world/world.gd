@@ -2,9 +2,13 @@ extends Node2D
 ## Prototype world: menu, spawning, camera, HUD. Built in code, no art yet.
 ## Command line (after "--"):  --host | --join=IP | --solo | --profile=NAME | --bot | --seed=N | --quit-after=SECONDS
 
-const WORLD_SIZE := Vector2(900, 600)
-const WILD_COUNT := {&"coelophysis": 4, &"plateosaurus": 4, &"herrerasaurus": 2}
-const NODE_COUNT := {"arbre": 25, "rocher": 15, "buisson": 20, "fougere": 14, "prele": 10, "cycas": 8}
+## Current era map. Biomes and wildlife come from data/eras/<era>.json.
+var era_id := "trias"
+var world_seed := 0
+var biomes: BiomeMap
+var world_size := Vector2(1600, 1200)
+var _map_built := false
+const GROUND_CELL := 8
 
 var players_root: Node2D
 var dinos_root: Node2D
@@ -61,25 +65,6 @@ func _setup_input() -> void:
 
 
 func _build_scene() -> void:
-	var ground := ColorRect.new()
-	ground.color = Color(0.35, 0.48, 0.23)
-	ground.size = WORLD_SIZE
-	add_child(ground)
-	var ship := ShipMarker.new()
-	ship.position = WORLD_SIZE / 2.0
-	add_child(ship)
-	# world bounds
-	var walls := StaticBody2D.new()
-	walls.collision_layer = 1
-	for r in [Rect2(-20, -20, WORLD_SIZE.x + 40, 20), Rect2(-20, WORLD_SIZE.y, WORLD_SIZE.x + 40, 20),
-			Rect2(-20, 0, 20, WORLD_SIZE.y), Rect2(WORLD_SIZE.x, 0, 20, WORLD_SIZE.y)]:
-		var cs := CollisionShape2D.new()
-		var rs := RectangleShape2D.new()
-		rs.size = r.size
-		cs.shape = rs
-		cs.position = r.position + r.size / 2.0
-		walls.add_child(cs)
-	add_child(walls)
 	nodes_root = Node2D.new()
 	nodes_root.name = "Nodes"
 	add_child(nodes_root)
@@ -138,6 +123,45 @@ func _build_scene() -> void:
 	ui.add_child(menu)
 
 
+## Builds ground, bounds and ship for an era map. Same seed -> same map on every peer.
+func build_map(p_era: String, p_seed: int) -> void:
+	if _map_built:
+		return
+	_map_built = true
+	era_id = p_era
+	world_seed = p_seed
+	biomes = BiomeMap.new(era_id, world_seed)
+	world_size = biomes.size
+	var ground := Sprite2D.new()
+	ground.name = "Ground"
+	ground.centered = false
+	ground.texture = ImageTexture.create_from_image(biomes.ground_image(GROUND_CELL))
+	ground.scale = Vector2(GROUND_CELL, GROUND_CELL)
+	ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(ground)
+	move_child(ground, 0)
+	var ship := ShipMarker.new()
+	ship.position = world_size / 2.0
+	add_child(ship)
+	move_child(ship, 1)
+	var walls := StaticBody2D.new()
+	walls.collision_layer = 1
+	for r in [Rect2(-20, -20, world_size.x + 40, 20), Rect2(-20, world_size.y, world_size.x + 40, 20),
+			Rect2(-20, 0, 20, world_size.y), Rect2(world_size.x, 0, 20, world_size.y)]:
+		var cs := CollisionShape2D.new()
+		var rs := RectangleShape2D.new()
+		rs.size = r.size
+		cs.shape = rs
+		cs.position = r.position + r.size / 2.0
+		walls.add_child(cs)
+	add_child(walls)
+
+
+@rpc("authority", "reliable")
+func _receive_map(p_era: String, p_seed: int) -> void:
+	build_map(p_era, p_seed)
+
+
 func _build_menu() -> Control:
 	var box := VBoxContainer.new()
 	box.position = Vector2(240, 120)
@@ -189,7 +213,8 @@ func _handle_cmdline() -> void:
 		elif a == "--fresh":
 			_fresh = true
 		elif a.begins_with("--seed="):
-			seed(int(a.get_slice("=", 1)))
+			world_seed = int(a.get_slice("=", 1))
+			seed(world_seed)
 		elif a.begins_with("--quit-after="):
 			get_tree().create_timer(float(a.get_slice("=", 1))).timeout.connect(_quit_with_report)
 
@@ -205,9 +230,12 @@ func _on_session_started(is_host: bool) -> void:
 		if not _fresh and SaveGame.exists(world_name) and load_world():
 			_log("Monde « %s » chargé" % world_name)
 		else:
+			if world_seed == 0:
+				world_seed = randi() % 1000000 + 1
+			build_map(era_id, world_seed)
 			_spawn_resources()
 			_spawn_wildlife()
-			_log("Nouveau monde « %s »" % world_name)
+			_log("Nouveau monde « %s » (%s, graine %d)" % [world_name, biomes.era["name"], world_seed])
 		var t := Timer.new()
 		t.wait_time = AUTOSAVE_EVERY
 		t.autostart = true
@@ -218,6 +246,8 @@ func _on_session_started(is_host: bool) -> void:
 func _on_player_registered(peer_id: int, sid: String) -> void:
 	if not multiplayer.is_server():
 		return
+	if peer_id != 1:
+		_receive_map.rpc_id(peer_id, era_id, world_seed)
 	var saved: Dictionary = known_players.get(sid, {})
 	var pos := SaveGame.a2v(saved["pos"]) if saved.has("pos") else ship_position() + Vector2(players_root.get_child_count() * 20, 0)
 	var p: Player = player_spawner.spawn([peer_id, sid, pos])
@@ -288,6 +318,7 @@ func load_world() -> bool:
 	var data := SaveGame.read(world_name)
 	if data.is_empty():
 		return false
+	build_map(data.get("era", "trias"), int(data.get("seed", 1)))
 	_dino_counter = int(data["counters"]["dino"])
 	_node_counter = int(data["counters"]["node"])
 	for n in data["nodes"]:
@@ -312,30 +343,41 @@ func load_world() -> bool:
 	return true
 
 
+## Resources: random positions, the kind is drawn from the local biome's weights.
 func _spawn_resources() -> void:
-	for kind in NODE_COUNT:
-		for k in NODE_COUNT[kind]:
-			_node_counter += 1
-			var i := _node_counter
-			var pos := Vector2(randf_range(20, WORLD_SIZE.x - 20), randf_range(20, WORLD_SIZE.y - 20))
-			if pos.distance_to(WORLD_SIZE / 2.0) < 30:
-				pos += Vector2(0, 60)
-			node_spawner.spawn(["N%d" % i, kind, pos])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world_seed + 1
+	for i in int(biomes.era["node_count"]):
+		var pos := Vector2(rng.randf_range(20, world_size.x - 20), rng.randf_range(20, world_size.y - 20))
+		if pos.distance_to(ship_position()) < 30:
+			continue
+		var weights: Dictionary = biomes.biome(biomes.biome_at(pos))["resources"]
+		_node_counter += 1
+		node_spawner.spawn(["N%d" % _node_counter, BiomeMap.weighted_pick(weights, rng), pos])
 
 
+## Wildlife: each creature spawns in a biome that lists its species, outside the safe zone.
 func _spawn_wildlife() -> void:
-	for sid in WILD_COUNT:
-		for i in WILD_COUNT[sid]:
-			_dino_counter += 1
-			var pos := Vector2(randf_range(40, WORLD_SIZE.x - 40), randf_range(40, WORLD_SIZE.y - 40))
-			while pos.distance_to(WORLD_SIZE / 2.0) < SAFE_RADIUS + 30:
-				pos = Vector2(randf_range(40, WORLD_SIZE.x - 40), randf_range(40, WORLD_SIZE.y - 40))
-			dino_spawner.spawn(["D%d" % _dino_counter, String(sid), pos])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world_seed + 2
+	var placed := 0
+	var tries := 0
+	while placed < int(biomes.era["wild_count"]) and tries < 5000:
+		tries += 1
+		var pos := Vector2(rng.randf_range(40, world_size.x - 40), rng.randf_range(40, world_size.y - 40))
+		if pos.distance_to(ship_position()) < SAFE_RADIUS + 40:
+			continue
+		var weights: Dictionary = biomes.biome(biomes.biome_at(pos)).get("species", {})
+		if weights.is_empty():
+			continue
+		_dino_counter += 1
+		placed += 1
+		dino_spawner.spawn(["D%d" % _dino_counter, BiomeMap.weighted_pick(weights, rng), pos])
 
 
 ## Prototype: the ship sits in the middle of the map.
 func ship_position() -> Vector2:
-	return WORLD_SIZE / 2.0
+	return world_size / 2.0
 
 
 ## Wild aggressive dinos never enter this radius around the ship (respawn point).
@@ -397,7 +439,10 @@ func _process(_delta: float) -> void:
 		var w_name := GameData.item_name(StringName(me.equipped))
 		if me.equipped == "arc":
 			w_name += " (%d flèches)" % int(me.inv_view.get("fleche", 0))
-		hud_label.text = "PV %d   En main : %s   Dinos %d (ordre : %s)\n%s\n[ZQSD] bouger  [souris] viser  [Espace] frapper/récolter  [Tab] arme  [E] breuvage  [R] ordre\nFabriquer : [1] hache [2] br. herbes [3] br. chair [4] gourdin [5] lance [6] épée [7] arc [8] 5 flèches" % [
+		var biome_name := ""
+		if biomes:
+			biome_name = biomes.biome(biomes.biome_at(me.position))["name"] + "   "
+		hud_label.text = biome_name + "PV %d   En main : %s   Dinos %d (ordre : %s)\n%s\n[ZQSD] bouger  [souris] viser  [Espace] frapper/récolter  [Tab] arme  [E] breuvage  [R] ordre\nFabriquer : [1] hache [2] br. herbes [3] br. chair [4] gourdin [5] lance [6] épée [7] arc [8] 5 flèches" % [
 			me.health.current_health, w_name, tamed, orders[me.ally_order], "  ".join(inv) if inv else "Inventaire vide"]
 
 

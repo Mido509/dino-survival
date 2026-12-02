@@ -33,6 +33,21 @@ Règles du prototype :
 - Zone sûre autour du vaisseau : les carnivores n'y entrent pas, les dinos apprivoisés y regagnent de la vie.
 - Un allié sous 25 % de PV arrête de se battre et revient vers son propriétaire.
 
+## Cartes et biomes
+Une carte par ère, décrite dans `data/eras/<ere>.json` : taille, biomes, ressources et espèces par biome.
+La carte est générée à partir d'une graine : l'hôte envoie seulement la graine, chaque joueur reconstruit la même carte.
+Ajouter une ère ou un biome = éditer un JSON.
+
+Trias (1600 × 1200) :
+| Biome | Créatures | Ressources dominantes |
+| --- | --- | --- |
+| Plaine aride | Coelophysis, Desmatosuchus | pierre, cycas |
+| Forêt de fougères | Plateosaurus, Eoraptor | bois, fougère, fibre |
+| Berges | Herrerasaurus, Plateosaurus | prêle, fibre |
+
+Tempéraments : Eoraptor fuit toujours, Desmatosuchus (cuirassé) ne fuit jamais et riposte.
+Option `--seed=N` pour reproduire une carte.
+
 ## Sauvegarde
 - Une sauvegarde par monde, chez l'hôte : `user://saves/<monde>.json` (sous Windows : `%APPDATA%\Godot\app_userdata\Dino Survival (titre provisoire)\saves\`).
 - Automatique toutes les 60 s et à la fermeture, manuelle avec F5. Écriture via un fichier temporaire, pour ne jamais laisser une sauvegarde à moitié écrite.

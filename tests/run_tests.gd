@@ -15,6 +15,7 @@ func _init() -> void:
 	_test_access_rules()
 	_test_inventory()
 	_test_weapons()
+	_test_biomes()
 	print("\n%d checks, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -30,7 +31,7 @@ func check(cond: bool, label: String) -> void:
 
 func _test_species_load() -> void:
 	print("species")
-	for id in ["coelophysis", "plateosaurus", "herrerasaurus"]:
+	for id in ["coelophysis", "plateosaurus", "herrerasaurus", "eoraptor", "desmatosuchus"]:
 		var s: SpeciesData = load("res://data/species/%s.tres" % id)
 		check(s != null and s.id == StringName(id), "%s loads with its id" % id)
 	var c: SpeciesData = load("res://data/species/coelophysis.tres")
@@ -160,3 +161,36 @@ func _test_weapons() -> void:
 	check(is_equal_approx(Combat.damage_for(gourdin, 5.0), 4.0), "club leaves the target at 1 HP")
 	check(is_equal_approx(Combat.damage_for(gourdin, 1.0), 0.0), "club cannot kill")
 	check(is_equal_approx(Combat.damage_for(lance, 5.0), 11.0), "spear is lethal")
+
+
+func _test_biomes() -> void:
+	print("biomes")
+	var a := BiomeMap.new("trias", 1234)
+	var b := BiomeMap.new("trias", 1234)
+	var c := BiomeMap.new("trias", 99)
+	var same := true
+	var differs := false
+	var seen := {}
+	for i in 400:
+		var p := Vector2((i * 37) % 1600, (i * 53) % 1200)
+		if a.biome_at(p) != b.biome_at(p):
+			same = false
+		if a.biome_at(p) != c.biome_at(p):
+			differs = true
+		seen[a.biome_at(p)] = seen.get(a.biome_at(p), 0) + 1
+	check(same, "same seed gives the same map (host and clients agree)")
+	check(differs, "another seed gives another map")
+	check(seen.size() == a.biome_ids().size(), "every Trias biome appears (%s)" % str(seen))
+	for id in a.biome_ids():
+		var bi := a.biome(id)
+		for sp in bi.get("species", {}):
+			check(ResourceLoader.exists("res://data/species/%s.tres" % sp), "%s: species %s exists" % [id, sp])
+		for r in bi["resources"]:
+			check(GameData.resource_nodes().has(r), "%s: resource %s exists" % [id, r])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var counts := {}
+	for i in 1000:
+		var k := BiomeMap.weighted_pick({"x": 3, "y": 1}, rng)
+		counts[k] = counts.get(k, 0) + 1
+	check(counts["x"] > counts["y"] * 2, "weighted pick follows the weights")

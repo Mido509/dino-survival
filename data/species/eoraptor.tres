@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SpeciesData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/species_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"eoraptor"
+display_name = "Eoraptor"
+era = 0
+diet = 0
+roles = Array[int]([3])
+acquisition = 0
+max_health = 30.0
+move_speed = 95.0
+attack_damage = 2.0
+aggressive = false
+flee_chance = 1.0
+retaliates = false
+capture_base = 0.6
+placeholder_color = Color(0.75, 0.7, 0.45, 1)
+placeholder_size = Vector2(10, 8)

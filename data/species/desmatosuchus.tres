@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SpeciesData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/species_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"desmatosuchus"
+display_name = "Desmatosuchus"
+era = 0
+diet = 0
+roles = Array[int]([1, 4])
+acquisition = 0
+max_health = 160.0
+move_speed = 30.0
+attack_damage = 6.0
+aggressive = false
+flee_chance = 0.0
+retaliates = true
+capture_base = 0.5
+placeholder_color = Color(0.5, 0.45, 0.35, 1)
+placeholder_size = Vector2(24, 14)

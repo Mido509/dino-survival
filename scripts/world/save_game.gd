@@ -29,6 +29,8 @@ static func capture(world: Node) -> Dictionary:
 	var data := {
 		"version": VERSION,
 		"saved_at": Time.get_datetime_string_from_system(true),
+		"era": world.era_id,
+		"seed": world.world_seed,
 		"counters": {"dino": world._dino_counter, "node": world._node_counter},
 		"nodes": [],
 		"wild": [],
