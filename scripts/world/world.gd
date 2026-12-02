@@ -17,6 +17,12 @@ var hud_label: Label
 var log_label: Label
 var menu: Control
 var _dino_counter := 0
+var _node_counter := 0
+## Saved state of players who are not connected right now, by stable id.
+var known_players := {}
+var world_name := "monde"
+var _fresh := false
+const AUTOSAVE_EVERY := 60.0
 var _messages: Array[String] = []
 ## Prototype stand-in for the ship storage: records of knocked-out tamed dinos.
 var ship_storage: Array[DinoRecord] = []
@@ -38,7 +44,7 @@ func _setup_input() -> void:
 		"move_up": [KEY_W, KEY_Z, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_Q, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"attack": [KEY_SPACE], "capture": [KEY_E], "order": [KEY_R],
-		"craft_1": [KEY_1], "craft_2": [KEY_2], "craft_3": [KEY_3],
+		"craft_1": [KEY_1], "craft_2": [KEY_2], "craft_3": [KEY_3], "save": [KEY_F5],
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -136,7 +142,14 @@ func _build_menu() -> Control:
 
 
 func _handle_cmdline() -> void:
-	var args := OS.get_cmdline_user_args()
+	# options first, actions (--host, --join) after
+	var args: Array[String] = []
+	for a in OS.get_cmdline_user_args():
+		if not _is_action_arg(a):
+			args.append(a)
+	for a in OS.get_cmdline_user_args():
+		if _is_action_arg(a):
+			args.append(a)
 	for a in args:
 		if a == "--host" or a == "--solo":
 			Net.host()
@@ -145,40 +158,133 @@ func _handle_cmdline() -> void:
 		elif a == "--bot":
 			var bot := preload("res://scripts/world/test_bot.gd").new()
 			add_child(bot)
+		elif a.begins_with("--world="):
+			world_name = a.get_slice("=", 1)
+		elif a == "--fresh":
+			_fresh = true
 		elif a.begins_with("--seed="):
 			seed(int(a.get_slice("=", 1)))
 		elif a.begins_with("--quit-after="):
 			get_tree().create_timer(float(a.get_slice("=", 1))).timeout.connect(_quit_with_report)
 
 
+func _is_action_arg(a: String) -> bool:
+	return a == "--host" or a == "--solo" or a.begins_with("--join=")
+
+
 func _on_session_started(is_host: bool) -> void:
 	menu.hide()
 	_log("Session %s (id %d)" % ["hôte" if is_host else "client", multiplayer.get_unique_id()])
 	if is_host:
-		_spawn_resources()
-		_spawn_wildlife()
+		if not _fresh and SaveGame.exists(world_name) and load_world():
+			_log("Monde « %s » chargé" % world_name)
+		else:
+			_spawn_resources()
+			_spawn_wildlife()
+			_log("Nouveau monde « %s »" % world_name)
+		var t := Timer.new()
+		t.wait_time = AUTOSAVE_EVERY
+		t.autostart = true
+		t.timeout.connect(save_world)
+		add_child(t)
 
 
 func _on_player_registered(peer_id: int, sid: String) -> void:
 	if not multiplayer.is_server():
 		return
-	var pos := WORLD_SIZE / 2.0 + Vector2(players_root.get_child_count() * 20, 0)
-	player_spawner.spawn([peer_id, sid, pos])
-	_log("Joueur %d arrivé" % peer_id)
+	var saved: Dictionary = known_players.get(sid, {})
+	var pos := SaveGame.a2v(saved["pos"]) if saved.has("pos") else ship_position() + Vector2(players_root.get_child_count() * 20, 0)
+	var p: Player = player_spawner.spawn([peer_id, sid, pos])
+	if not saved.is_empty():
+		p.health.current_health = float(saved.get("hp", p.health.max_health))
+		for id in saved.get("inventory", {}):
+			p.inventory.add(id, int(saved["inventory"][id]))
+		p.ally_order = int(saved.get("order", 0)) as Dino.Order
+		p._push_inventory()
+		known_players.erase(sid)
+	# dinos that went to the ship because this player left come back out
+	var back := 0
+	for rec in ship_storage.duplicate():
+		if rec.owner_stable_id == sid and rec.stasis == "owner_away":
+			ship_storage.erase(rec)
+			rec.stasis = ""
+			_spawn_tamed(rec, pos + Vector2(randf_range(-20, 20), randf_range(10, 25)), p.ally_order, rec.health, peer_id)
+			back += 1
+	_log("Joueur %d arrivé%s" % [peer_id, " (%d dinos sortis du vaisseau)" % back if back else ""])
 
 
 func _on_player_left(peer_id: int) -> void:
-	var p := players_root.get_node_or_null("P%d" % peer_id)
+	var p := players_root.get_node_or_null("P%d" % peer_id) as Player
+	if p and multiplayer.is_server():
+		known_players[p.stable_id] = SaveGame.player_state(p)
+		# their dinos go into stasis in the ship until they come back
+		for d in dinos_root.get_children():
+			var dino := d as Dino
+			if dino.owner_peer == peer_id and not dino.is_queued_for_deletion():
+				dino.record.stasis = "owner_away"
+				dino.record.health = dino.health.current_health
+				store_in_ship(dino.record)
+				dino.queue_free()
 	if p:
 		p.queue_free()
 	_log("Joueur %d parti" % peer_id)
 
 
+## Host only. Spawns a tamed dino from its record.
+func _spawn_tamed(rec: DinoRecord, pos: Vector2, order: int, hp: float, peer_id: int) -> Dino:
+	_dino_counter += 1
+	var d: Dino = dino_spawner.spawn(["D%d" % _dino_counter, String(rec.species_id), pos])
+	d.become_tamed(peer_id, rec)
+	if hp > 0.0:
+		d.health.current_health = hp
+	d.set_order(order as Dino.Order)
+	return d
+
+
+func save_world() -> void:
+	if not multiplayer.is_server():
+		return
+	var err := SaveGame.write(world_name, SaveGame.capture(self))
+	if err == OK:
+		print("[hôte] sauvegarde « %s »" % world_name)
+	else:
+		_log("Échec de la sauvegarde (%s)" % error_string(err))
+
+
+## Host only. Rebuilds the world from the save file. Players are restored when they register.
+func load_world() -> bool:
+	var data := SaveGame.read(world_name)
+	if data.is_empty():
+		return false
+	_dino_counter = int(data["counters"]["dino"])
+	_node_counter = int(data["counters"]["node"])
+	for n in data["nodes"]:
+		var node: ResourceNode = node_spawner.spawn([n["name"], n["kind"], SaveGame.a2v(n["pos"])])
+		node.hits_left = int(n["hits_left"])
+		node._respawn_t = float(n["respawn_t"])
+		node.depleted = bool(n["depleted"])
+	for w in data["wild"]:
+		var d: Dino = dino_spawner.spawn([w["name"], w["species"], SaveGame.a2v(w["pos"])])
+		d.health.current_health = float(w["hp"])
+	ship_storage.clear()
+	for r in data["ship"]:
+		ship_storage.append(DinoRecord.from_dict(r))
+	# tamed dinos that were in the field: their owners are not connected yet,
+	# so they wait in the ship and come out when the owner joins
+	for t in data["tamed"]:
+		var rec := DinoRecord.from_dict(t["record"])
+		rec.stasis = "owner_away"
+		rec.health = float(t["hp"])
+		ship_storage.append(rec)
+	known_players = data["players"]
+	return true
+
+
 func _spawn_resources() -> void:
-	var i := 0
 	for kind in NODE_COUNT:
 		for k in NODE_COUNT[kind]:
-			i += 1
+			_node_counter += 1
+			var i := _node_counter
 			var pos := Vector2(randf_range(20, WORLD_SIZE.x - 20), randf_range(20, WORLD_SIZE.y - 20))
 			if pos.distance_to(WORLD_SIZE / 2.0) < 30:
 				pos += Vector2(0, 60)
@@ -225,6 +331,17 @@ func local_player() -> Player:
 	return players_root.get_node_or_null("P%d" % multiplayer.get_unique_id())
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("save") and multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+		save_world()
+		_log("Partie sauvegardée")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+		save_world()
+
+
 func _process(_delta: float) -> void:
 	var me := local_player()
 	if me:
@@ -242,6 +359,8 @@ func _process(_delta: float) -> void:
 
 
 func _quit_with_report() -> void:
+	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+		save_world()
 	var wild := 0
 	var tamed := 0
 	for d in dinos_root.get_children():
@@ -249,5 +368,12 @@ func _quit_with_report() -> void:
 			tamed += 1
 		else:
 			wild += 1
-	print("REPORT role=%s players=%d wild=%d tamed=%d ship=%d ally_hits=%d" % ["host" if multiplayer.is_server() else "client", players_root.get_child_count(), wild, tamed, ship_storage.size(), Dino.ally_hits])
+	var me := local_player()
+	var items := 0
+	if me:
+		for id in me.inv_view:
+			items += int(me.inv_view[id])
+	print("REPORT role=%s players=%d wild=%d tamed=%d ship=%d ally_hits=%d my_items=%d nodes_depleted=%d" % [
+		"host" if multiplayer.is_server() else "client", players_root.get_child_count(), wild, tamed,
+		ship_storage.size(), Dino.ally_hits, items, nodes_root.get_children().filter(func(n): return n.depleted).size()])
 	get_tree().quit()

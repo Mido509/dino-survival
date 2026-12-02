@@ -25,11 +25,21 @@ Règles du prototype :
 - Un joueur à 0 PV réapparaît au vaisseau (centre de la carte) après 3 secondes.
 - Un herbivore blessé fuit 3 secondes puis s'arrête.
 
+## Sauvegarde
+- Une sauvegarde par monde, chez l'hôte : `user://saves/<monde>.json` (sous Windows : `%APPDATA%\Godot\app_userdata\Dino Survival (titre provisoire)\saves\`).
+- Automatique toutes les 60 s et à la fermeture, manuelle avec F5. Écriture via un fichier temporaire, pour ne jamais laisser une sauvegarde à moitié écrite.
+- Joueurs retrouvés par leur identifiant stable (plus tard le Steam ID) : position, vie, inventaire, ordre des alliés.
+- Un joueur qui quitte : ses dinos passent en stase dans le vaisseau, et ressortent quand il revient.
+- Ligne de commande : `--world=NOM` (monde à charger, « monde » par défaut), `--fresh` (repartir de zéro).
+
 ## Tests (sans écran)
 ```
-godot --headless --path . --script res://tests/run_tests.gd   # tests unitaires
-GODOT=godot tests/net_test.sh                                  # test coop hôte + client
+GODOT=godot tests/run_all.sh    # tout
 ```
+- `run_tests.gd` : tests unitaires
+- `net_test.sh` : coop hôte + client (boucle complète jouée par un robot)
+- `save_test.sh` : sauvegarde puis rechargement d'un monde
+- `rejoin_test.sh` : un joueur part puis revient, ses dinos ressortent du vaisseau
 
 ## Structure
 - `data/species/` : une espèce = un fichier `.tres` (aucun code à écrire)

@@ -15,6 +15,8 @@ enum Access { TEAM, PRIVATE }
 @export var traits: Array[StringName] = []
 @export var access: Access = Access.TEAM
 @export var health: float = -1.0           ## -1 = full
+## Why the dino is in the ship: "" (in the field), "ko" (knocked out), "owner_away" (owner left).
+@export var stasis: String = ""
 
 
 static func create(species: StringName, owner: String) -> DinoRecord:
@@ -46,6 +48,7 @@ func to_dict() -> Dictionary:
 		"traits": traits.map(func(t): return String(t)),
 		"access": "team" if access == Access.TEAM else "private",
 		"health": health,
+		"stasis": stasis,
 	}
 
 
@@ -62,4 +65,5 @@ static func from_dict(d: Dictionary) -> DinoRecord:
 	r.traits = t
 	r.access = Access.PRIVATE if d.get("access", "team") == "private" else Access.TEAM
 	r.health = float(d.get("health", -1.0))
+	r.stasis = d.get("stasis", "")
 	return r

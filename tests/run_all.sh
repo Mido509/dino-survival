@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Runs every test. Usage: GODOT=/path/to/godot tests/run_all.sh
+set -u
+G="${GODOT:-godot}"
+cd "$(dirname "$0")/.."
+fail=0
+"$G" --headless --path . --script res://tests/run_tests.gd | tail -1 | grep -q " 0 failures" && echo "unit OK" || { echo "unit FAILED"; fail=1; }
+for t in net_test save_test rejoin_test; do
+  GODOT="$G" "tests/$t.sh" > "/tmp/$t.out" 2>&1 && echo "$t OK" || { echo "$t FAILED (voir /tmp/$t.out)"; fail=1; }
+done
+exit $fail

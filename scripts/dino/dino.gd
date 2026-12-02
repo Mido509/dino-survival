@@ -119,6 +119,7 @@ func _on_down(source: int) -> void:
 		var world := get_tree().get_first_node_in_group("world")
 		if world:
 			world.notify.rpc("%s est K.O. et retourne au vaisseau" % species.display_name)
+			record.stasis = "ko"
 			world.store_in_ship(record)
 	queue_free()
 

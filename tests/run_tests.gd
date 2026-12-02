@@ -109,12 +109,14 @@ func _test_record_roundtrip() -> void:
 	r.level = 3
 	r.traits = [&"robuste"]
 	r.access = DinoRecord.Access.PRIVATE
+	r.stasis = "owner_away"
 	var json := JSON.stringify(r.to_dict())
 	var back := DinoRecord.from_dict(JSON.parse_string(json))
 	check(back.uid == r.uid, "uid survives")
 	check(back.species_id == &"plateosaurus" and back.level == 3, "species and level survive")
 	check(back.traits == r.traits and back.nickname == "Gros Pierre", "traits and nickname survive")
 	check(back.access == DinoRecord.Access.PRIVATE, "access survives")
+	check(back.stasis == "owner_away", "stasis reason survives")
 
 
 func _test_access_rules() -> void:
