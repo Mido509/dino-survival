@@ -31,6 +31,7 @@ static func capture(world: Node) -> Dictionary:
 		"saved_at": Time.get_datetime_string_from_system(true),
 		"era": world.era_id,
 		"seed": world.world_seed,
+		"bosses_defeated": world.bosses_defeated,
 		"counters": {"dino": world._dino_counter, "node": world._node_counter},
 		"nodes": [],
 		"wild": [],
@@ -46,8 +47,8 @@ static func capture(world: Node) -> Dictionary:
 		})
 	for d in world.dinos_root.get_children():
 		var dino := d as Dino
-		if dino.is_queued_for_deletion():
-			continue
+		if dino.is_queued_for_deletion() or dino.is_boss():
+			continue   # a boss fight is not saved: the offering is lost if you quit mid-fight
 		if dino.is_tamed():
 			data["tamed"].append({
 				"name": String(dino.name), "pos": v2a(dino.position), "order": dino.order,

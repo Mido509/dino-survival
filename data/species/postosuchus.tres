@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SpeciesData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/species_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"postosuchus"
+display_name = "Postosuchus géant"
+era = 0
+diet = 1
+roles = Array[int]([2, 4])
+acquisition = 0
+max_health = 400.0
+move_speed = 55.0
+attack_damage = 18.0
+aggressive = true
+special_brew = &"aucun"
+capture_base = 0.7
+placeholder_color = Color(0.45, 0.2, 0.15, 1)
+placeholder_size = Vector2(40, 22)

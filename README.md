@@ -10,7 +10,8 @@ Ouvrir le projet dans Godot 4.7.1, lancer la scène principale.
 
 Touches : ZQSD / WASD / flèches pour bouger, souris pour viser, Espace pour frapper ou récolter, Tab pour changer d'arme,
 E pour donner un breuvage, R pour l'ordre des alliés, F5 pour sauvegarder.
-Fabrication : 1 hache, 2 breuvage d'herbes, 3 breuvage de chair, 4 gourdin, 5 lance, 6 épée, 7 arc, 8 cinq flèches.
+Fabrication : 1 hache, 2 breuvage d'herbes, 3 breuvage de chair, 4 gourdin, 5 lance, 6 épée, 7 arc, 8 cinq flèches, 9 offrande au Postosuchus.
+F : utiliser un objet (poser une offrande).
 
 Règles du prototype :
 - Apprivoisement par breuvage (une recette par régime, recette spéciale possible par espèce via `special_brew`) :
@@ -48,6 +49,17 @@ Trias (1600 × 1200) :
 Tempéraments : Eoraptor fuit toujours, Desmatosuchus (cuirassé) ne fuit jamais et riposte.
 Option `--seed=N` pour reproduire une carte.
 
+## Boss du Trias : Postosuchus géant
+- Invocation : offrande (4 viandes, 2 cycas, 3 pierres), à poser en plaine aride avec F.
+- Attaques annoncées au sol : charge (ligne rouge), morsure (cône rouge), temps de récupération après chaque attaque.
+- Phase 2 sous 50 % : appelle 2 Coelophysis, attaques annoncées plus tard.
+- PV multipliés selon le nombre de joueurs (+60 % par joueur supplémentaire, sans plafond).
+- Impossible à apprivoiser ; les alliés le combattent sans retenue.
+- Repart si personne n'est à portée pendant 15 s (offrande perdue). Un combat en cours n'est pas sauvegardé.
+- Victoire : un Cœur de Postosuchus par joueur connecté, victoire enregistrée dans le monde (clé du futur saut vers le Jurassique).
+
+La faune se renouvelle toutes les 20 s, loin des joueurs et hors de la zone sûre.
+
 ## Sauvegarde
 - Une sauvegarde par monde, chez l'hôte : `user://saves/<monde>.json` (sous Windows : `%APPDATA%\Godot\app_userdata\Dino Survival (titre provisoire)\saves\`).
 - Automatique toutes les 60 s et à la fermeture, manuelle avec F5. Écriture via un fichier temporaire, pour ne jamais laisser une sauvegarde à moitié écrite.
@@ -63,9 +75,10 @@ GODOT=godot tests/run_all.sh    # tout
 - `net_test.sh` : coop hôte + client (boucle complète jouée par un robot)
 - `save_test.sh` : sauvegarde puis rechargement d'un monde
 - `rejoin_test.sh` : un joueur part puis revient, ses dinos ressortent du vaisseau
-- `weapons_test.sh` : gourdin sans tuer, apprivoisement d'un carnivore, tir à l'arc
+- `weapons_test.sh` : gourdin sans tuer, apprivoisement d'un carnivore, tir à l'arc, combat des alliés
+- `boss_test.sh` : invocation, phase 2, victoire, récompense, victoire conservée après rechargement
 
-Option de test (build debug seulement) : `--give=objet:nombre,...` donne des objets aux joueurs à leur arrivée.
+Options de test (build debug seulement) : `--give=objet:nombre,...` donne des objets aux joueurs à leur arrivée, `--godmode` rend les joueurs quasi invincibles.
 
 ## Structure
 - `data/species/` : une espèce = un fichier `.tres` (aucun code à écrire)

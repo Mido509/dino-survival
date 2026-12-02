@@ -72,7 +72,7 @@ func _ready() -> void:
 	var sync := MultiplayerSynchronizer.new()
 	sync.name = "Sync"
 	var cfg := SceneReplicationConfig.new()
-	for p in [".:position", "Health:current_health", ".:owner_peer"]:
+	for p in [".:position", "Health:max_health", "Health:current_health", ".:owner_peer"]:
 		cfg.add_property(NodePath(p))
 		cfg.property_set_replication_mode(NodePath(p), SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
 	sync.replication_config = cfg
@@ -81,6 +81,10 @@ func _ready() -> void:
 
 func is_tamed() -> bool:
 	return owner_peer != 0
+
+
+func is_boss() -> bool:
+	return false
 
 
 var _knock := Vector2.ZERO
@@ -227,7 +231,7 @@ func _pick_enemy(owner_node: Player) -> Dino:
 	var best_d := DEFEND_RANGE
 	for d in get_tree().get_nodes_in_group("dinos"):
 		var w := d as Dino
-		if w.is_tamed() or w.health.ratio() <= ALLY_RESTRAINT:
+		if w.is_tamed() or (w.health.ratio() <= ALLY_RESTRAINT and not w.is_boss()):
 			continue
 		var threat: bool = w._target == owner_node or w._target == self
 		if threat:
@@ -239,7 +243,7 @@ func _pick_enemy(owner_node: Player) -> Dino:
 		return best
 	if order == Order.ATTACK and is_instance_valid(owner_node.assist_target):
 		var t := owner_node.assist_target as Dino
-		if t and not t.is_queued_for_deletion() and not t.is_tamed() and t.health.ratio() > ALLY_RESTRAINT:
+		if t and not t.is_queued_for_deletion() and not t.is_tamed() and (t.health.ratio() > ALLY_RESTRAINT or t.is_boss()):
 			return t
 	return null
 

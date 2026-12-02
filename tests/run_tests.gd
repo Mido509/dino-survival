@@ -16,6 +16,7 @@ func _init() -> void:
 	_test_inventory()
 	_test_weapons()
 	_test_biomes()
+	_test_boss()
 	print("\n%d checks, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -194,3 +195,14 @@ func _test_biomes() -> void:
 		var k := BiomeMap.weighted_pick({"x": 3, "y": 1}, rng)
 		counts[k] = counts.get(k, 0) + 1
 	check(counts["x"] > counts["y"] * 2, "weighted pick follows the weights")
+
+
+func _test_boss() -> void:
+	print("boss")
+	var post: SpeciesData = load("res://data/species/postosuchus.tres")
+	check(post != null and post.aggressive, "postosuchus data loads")
+	check(is_equal_approx(Boss.scaled_health(400, 1), 400.0), "solo: base health")
+	check(Boss.scaled_health(400, 4) > Boss.scaled_health(400, 2), "more players, more health")
+	check(Boss.scaled_health(400, 8) > Boss.scaled_health(400, 4), "scales past 4 players (no hard-coded cap)")
+	check(GameData.items()["offrande_postosuchus"]["summons"] == "postosuchus", "offering summons the boss")
+	check(GameData.recipe_for_key(9) == "offrande_postosuchus", "key 9 crafts the offering")

@@ -95,13 +95,15 @@ func _physics_process(delta: float) -> void:
 		_send_input(dir, want_aim)
 		if Input.is_action_just_pressed("weapon_next"):
 			request_next_weapon()
+		if Input.is_action_just_pressed("use_item"):
+			request_use()
 		if Input.is_action_just_pressed("attack"):
 			request_attack()
 		if Input.is_action_just_pressed("capture"):
 			request_capture()
 		if Input.is_action_just_pressed("order"):
 			request_next_order()
-		for k in range(1, 9):
+		for k in range(1, 10):
 			if Input.is_action_just_pressed("craft_%d" % k):
 				request_craft(k)
 	if multiplayer.is_server():
@@ -234,6 +236,42 @@ func _shoot(w: Dictionary) -> void:
 		float(w["projectile_speed"]), float(w["range"]), float(w["damage"]), peer_id])
 
 
+func request_use() -> void:
+	if multiplayer.is_server():
+		_do_use()
+	else:
+		_server_use.rpc_id(1)
+
+
+@rpc("any_peer", "reliable")
+func _server_use() -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
+		_do_use()
+
+
+## Uses a summoning item from the inventory, if any.
+func _do_use() -> void:
+	if is_down():
+		return
+	var world := get_tree().get_first_node_in_group("world")
+	for id in inventory.items.keys():
+		var def: Dictionary = GameData.items().get(id, {})
+		if not def.has("summons"):
+			continue
+		var biome_needed: String = def.get("biome", "")
+		if biome_needed != "" and world.biomes.biome_at(global_position) != biome_needed:
+			world.notify.rpc_id(peer_id, "Il faut poser l'offrande en %s" % world.biomes.biome(biome_needed)["name"].to_lower())
+			return
+		if not get_tree().get_nodes_in_group("bosses").is_empty():
+			world.notify.rpc_id(peer_id, "Un boss est déjà là")
+			return
+		inventory.remove(id)
+		_push_inventory()
+		world.summon_boss(StringName(def["summons"]), global_position + facing * 110.0)
+		return
+	world.notify.rpc_id(peer_id, "Rien à utiliser")
+
+
 func request_next_weapon() -> void:
 	if multiplayer.is_server():
 		_do_next_weapon()
@@ -285,7 +323,7 @@ func _do_capture() -> void:
 	for d in get_tree().get_nodes_in_group("dinos"):
 		var dino := d as Dino
 		var dist := dino.global_position.distance_to(global_position)
-		if dino.is_tamed() or dist > CAPTURE_RANGE:
+		if dino.is_tamed() or dino.is_boss() or dist > CAPTURE_RANGE:
 			continue
 		var brew := String(dino.species.brew_id())
 		if inventory.count(brew) == 0:

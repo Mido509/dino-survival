@@ -85,5 +85,13 @@
   },
   "fleche": {
     "name": "Flèche"
+  },
+  "offrande_postosuchus": {
+    "name": "Offrande au Postosuchus",
+    "summons": "postosuchus",
+    "biome": "plaine_aride"
+  },
+  "coeur_postosuchus": {
+    "name": "Cœur de Postosuchus"
   }
 }

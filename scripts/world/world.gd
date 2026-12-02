@@ -29,6 +29,10 @@ var known_players := {}
 var world_name := "monde"
 var _fresh := false
 var _debug_give := {}
+var _godmode := false
+## Bosses defeated in this world (unlocks the next era).
+var bosses_defeated: Array[String] = []
+const WILD_RESPAWN_EVERY := 20.0
 const AUTOSAVE_EVERY := 60.0
 var _messages: Array[String] = []
 ## Prototype stand-in for the ship storage: records of knocked-out tamed dinos.
@@ -53,6 +57,7 @@ func _setup_input() -> void:
 		"attack": [KEY_SPACE], "capture": [KEY_E], "order": [KEY_R],
 		"craft_1": [KEY_1], "craft_2": [KEY_2], "craft_3": [KEY_3], "craft_4": [KEY_4],
 		"craft_5": [KEY_5], "craft_6": [KEY_6], "craft_7": [KEY_7], "craft_8": [KEY_8],
+		"craft_9": [KEY_9], "use_item": [KEY_F],
 		"save": [KEY_F5], "weapon_next": [KEY_TAB],
 	}
 	for action in keys:
@@ -94,7 +99,7 @@ func _build_scene() -> void:
 	dino_spawner.name = "DinoSpawner"
 	dino_spawner.spawn_path = NodePath("../Dinos")
 	dino_spawner.spawn_function = func(data: Array) -> Node:
-		var d := Dino.new().setup(data[0], StringName(data[1]))
+		var d: Dino = (Boss.new() if data.size() > 3 and data[3] == "boss" else Dino.new()).setup(data[0], StringName(data[1]))
 		d.position = data[2]
 		return d
 	add_child(dino_spawner)
@@ -202,6 +207,10 @@ func _handle_cmdline() -> void:
 			var pb := preload("res://scripts/world/test_bot.gd").new()
 			pb.peaceful = true
 			add_child(pb)
+		elif a == "--bot=boss":
+			add_child(preload("res://scripts/world/test_bot_boss.gd").new())
+		elif a == "--godmode" and OS.is_debug_build():
+			_godmode = true
 		elif a == "--bot=weapons":
 			add_child(preload("res://scripts/world/test_bot_weapons.gd").new())
 		elif a.begins_with("--give=") and OS.is_debug_build():
@@ -236,6 +245,11 @@ func _on_session_started(is_host: bool) -> void:
 			_spawn_resources()
 			_spawn_wildlife()
 			_log("Nouveau monde « %s » (%s, graine %d)" % [world_name, biomes.era["name"], world_seed])
+		var rt := Timer.new()
+		rt.wait_time = WILD_RESPAWN_EVERY
+		rt.autostart = true
+		rt.timeout.connect(_respawn_wildlife)
+		add_child(rt)
 		var t := Timer.new()
 		t.wait_time = AUTOSAVE_EVERY
 		t.autostart = true
@@ -260,6 +274,9 @@ func _on_player_registered(peer_id: int, sid: String) -> void:
 		p.equipped = eq if eq == "poing" or p.inventory.count(eq) > 0 else "poing"
 		p._push_inventory()
 		known_players.erase(sid)
+	if _godmode:
+		p.health.max_health = 100000.0
+		p.health.current_health = 100000.0
 	for id in _debug_give:
 		p.inventory.add(id, _debug_give[id])
 	if not _debug_give.is_empty():
@@ -319,6 +336,7 @@ func load_world() -> bool:
 	if data.is_empty():
 		return false
 	build_map(data.get("era", "trias"), int(data.get("seed", 1)))
+	bosses_defeated.assign(data.get("bosses_defeated", []))
 	_dino_counter = int(data["counters"]["dino"])
 	_node_counter = int(data["counters"]["node"])
 	for n in data["nodes"]:
@@ -373,6 +391,56 @@ func _spawn_wildlife() -> void:
 		_dino_counter += 1
 		placed += 1
 		dino_spawner.spawn(["D%d" % _dino_counter, BiomeMap.weighted_pick(weights, rng), pos])
+
+
+## Host only. Spawns one wild creature.
+func spawn_wild(sid: StringName, pos: Vector2) -> Dino:
+	_dino_counter += 1
+	return dino_spawner.spawn(["D%d" % _dino_counter, String(sid), pos.clamp(Vector2(20, 20), world_size - Vector2(20, 20))])
+
+
+## Host only. Keeps the wildlife population up: spawns far from every player, outside the safe zone.
+func _respawn_wildlife() -> void:
+	var wild := 0
+	for d in dinos_root.get_children():
+		if not (d as Dino).is_tamed() and not (d as Dino).is_boss():
+			wild += 1
+	var missing := int(biomes.era["wild_count"]) - wild
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var tries := 0
+	while missing > 0 and tries < 300:
+		tries += 1
+		var pos := Vector2(rng.randf_range(40, world_size.x - 40), rng.randf_range(40, world_size.y - 40))
+		if pos.distance_to(ship_position()) < SAFE_RADIUS + 40:
+			continue
+		var near_player := false
+		for p in players_root.get_children():
+			if (p as Node2D).position.distance_to(pos) < 350.0:
+				near_player = true
+		var weights: Dictionary = biomes.biome(biomes.biome_at(pos)).get("species", {})
+		if near_player or weights.is_empty():
+			continue
+		spawn_wild(StringName(BiomeMap.weighted_pick(weights, rng)), pos)
+		missing -= 1
+
+
+## Host only.
+func summon_boss(sid: StringName, pos: Vector2) -> void:
+	_dino_counter += 1
+	var b: Dino = dino_spawner.spawn(["B%d" % _dino_counter, String(sid), pos.clamp(Vector2(30, 30), world_size - Vector2(30, 30)), "boss"])
+	notify.rpc("%s surgit !" % b.species.display_name)
+
+
+## Host only. Rewards every connected player and records the victory.
+func on_boss_defeated(sid: String) -> void:
+	if not bosses_defeated.has(sid):
+		bosses_defeated.append(sid)
+	var reward := "coeur_" + sid
+	for p in players_root.get_children():
+		(p as Player).give(reward, 1)
+	notify.rpc("Boss vaincu ! Le vaisseau capte une énergie nouvelle... (saut vers le Jurassique bientôt possible)")
+	save_world()
 
 
 ## Prototype: the ship sits in the middle of the map.
@@ -442,7 +510,12 @@ func _process(_delta: float) -> void:
 		var biome_name := ""
 		if biomes:
 			biome_name = biomes.biome(biomes.biome_at(me.position))["name"] + "   "
-		hud_label.text = biome_name + "PV %d   En main : %s   Dinos %d (ordre : %s)\n%s\n[ZQSD] bouger  [souris] viser  [Espace] frapper/récolter  [Tab] arme  [E] breuvage  [R] ordre\nFabriquer : [1] hache [2] br. herbes [3] br. chair [4] gourdin [5] lance [6] épée [7] arc [8] 5 flèches" % [
+		var boss_line := ""
+		for b in get_tree().get_nodes_in_group("bosses"):
+			var bd := b as Dino
+			var filled := roundi(20.0 * bd.health.ratio())
+			boss_line = "%s  [%s%s]\n" % [bd.species.display_name, "#".repeat(filled), "-".repeat(20 - filled)]
+		hud_label.text = boss_line + biome_name + "PV %d   En main : %s   Dinos %d (ordre : %s)\n%s\n[ZQSD] bouger  [souris] viser  [Espace] frapper/récolter  [Tab] arme  [E] breuvage  [R] ordre\nFabriquer : [1] hache [2] br. herbes [3] br. chair [4] gourdin [5] lance [6] épée [7] arc [8] 5 flèches [9] offrande   [F] utiliser" % [
 			me.health.current_health, w_name, tamed, orders[me.ally_order], "  ".join(inv) if inv else "Inventaire vide"]
 
 
@@ -464,6 +537,7 @@ func _quit_with_report() -> void:
 	var wb := get_tree().get_first_node_in_group("bot")
 	if wb and "arrows_fired" in wb:
 		print("WEAPONS arrows_fired=%d club_kills=%d phase=%d" % [wb.arrows_fired, wb.club_kills, wb.phase])
+	print("BOSSES defeated=%s alive=%d charge_hits=%d bite_hits=%d" % [",".join(bosses_defeated), get_tree().get_nodes_in_group("bosses").size(), Boss.hits_landed["charge"], Boss.hits_landed["bite"]])
 	print("REPORT role=%s players=%d wild=%d tamed=%d ship=%d ally_hits=%d my_items=%d nodes_depleted=%d" % [
 		"host" if multiplayer.is_server() else "client", players_root.get_child_count(), wild, tamed,
 		ship_storage.size(), Dino.ally_hits, items, nodes_root.get_children().filter(func(n): return n.depleted).size()])
