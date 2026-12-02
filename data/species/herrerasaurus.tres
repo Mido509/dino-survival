@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SpeciesData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/species_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"herrerasaurus"
+display_name = "Herrerasaurus"
+era = 0
+diet = 1
+roles = Array[int]([2])
+acquisition = 0
+max_health = 70.0
+move_speed = 75.0
+attack_damage = 10.0
+aggressive = true
+capture_base = 0.4
+accepted_tools = Array[StringName]([&"lasso", &"appat_viande"])
+placeholder_color = Color(0.6, 0.35, 0.25, 1)
+placeholder_size = Vector2(20, 14)
