@@ -103,9 +103,9 @@ func _physics_process(delta: float) -> void:
 			request_capture()
 		if Input.is_action_just_pressed("order"):
 			request_next_order()
-		for k in range(1, 10):
-			if Input.is_action_just_pressed("craft_%d" % k):
-				request_craft(k)
+		for k in range(1, 6):
+			if Input.is_action_just_pressed("equip_%d" % k):
+				request_equip(Hud.WEAPONS[k - 1])
 	if multiplayer.is_server():
 		if _down_t > 0.0:
 			_down_t -= delta
@@ -270,6 +270,24 @@ func _do_use() -> void:
 		world.summon_boss(StringName(def["summons"]), global_position + facing * 110.0)
 		return
 	world.notify.rpc_id(peer_id, "Rien à utiliser")
+
+
+func request_equip(id: String) -> void:
+	if multiplayer.is_server():
+		_do_equip(id)
+	else:
+		_server_equip.rpc_id(1, id)
+
+
+@rpc("any_peer", "reliable")
+func _server_equip(id: String) -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
+		_do_equip(id)
+
+
+func _do_equip(id: String) -> void:
+	if id == "poing" or (GameData.is_weapon(id) and inventory.count(id) > 0):
+		equipped = id
 
 
 func request_next_weapon() -> void:

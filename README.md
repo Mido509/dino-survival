@@ -8,10 +8,22 @@ Ouvrir le projet dans Godot 4.7.1, lancer la scène principale.
 - **Jouer seul / Héberger** : démarre une partie (port 24680).
 - **Rejoindre** : entrer l'IP de l'hôte.
 
-Touches : ZQSD / WASD / flèches pour bouger, souris pour viser, Espace pour frapper ou récolter, Tab pour changer d'arme,
-E pour donner un breuvage, R pour l'ordre des alliés, F5 pour sauvegarder.
-Fabrication : 1 hache, 2 breuvage d'herbes, 3 breuvage de chair, 4 gourdin, 5 lance, 6 épée, 7 arc, 8 cinq flèches, 9 offrande au Postosuchus.
-F : utiliser un objet (poser une offrande).
+Contrôles :
+| Touche | Action |
+| --- | --- |
+| ZQSD / WASD / flèches | bouger |
+| Souris | viser |
+| Espace | frapper / récolter |
+| 1 à 5 | arme : poings, gourdin, lance, épée, arc (Tab : arme suivante) |
+| E | donner un breuvage |
+| R | ordre des alliés (suivre / attaquer / rester) |
+| F | utiliser un objet (offrande) |
+| C | fabrication (cliquer une recette) |
+| I | inventaire |
+| Échap | menu (reprendre, sauvegarder, quitter) |
+| F5 | sauvegarde rapide (hôte) |
+
+Menu d'accueil : continuer un monde, nouvelle partie (ne remplace jamais une sauvegarde : « monde » devient « monde-2 »), rejoindre un ami.
 
 Règles du prototype :
 - Apprivoisement par breuvage (une recette par régime, recette spéciale possible par espèce via `special_brew`) :
@@ -77,6 +89,8 @@ GODOT=godot tests/run_all.sh    # tout
 - `rejoin_test.sh` : un joueur part puis revient, ses dinos ressortent du vaisseau
 - `weapons_test.sh` : gourdin sans tuer, apprivoisement d'un carnivore, tir à l'arc, combat des alliés
 - `boss_test.sh` : invocation, phase 2, victoire, récompense, victoire conservée après rechargement
+
+Outil de capture (rendu logiciel, écran virtuel) : `GODOT=godot tests/shot.sh /tmp/capture.png 5 -- --fresh --host --ui=craft`.
 
 Options de test (build debug seulement) : `--give=objet:nombre,...` donne des objets aux joueurs à leur arrivée, `--godmode` rend les joueurs quasi invincibles.
 

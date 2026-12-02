@@ -19,9 +19,8 @@ var projectile_spawner: MultiplayerSpawner
 var player_spawner: MultiplayerSpawner
 var dino_spawner: MultiplayerSpawner
 var camera: Camera2D
-var hud_label: Label
-var log_label: Label
-var menu: Control
+var hud: Hud
+var menu: MainMenu
 var _dino_counter := 0
 var _node_counter := 0
 ## Saved state of players who are not connected right now, by stable id.
@@ -46,7 +45,10 @@ func _ready() -> void:
 	Net.player_registered.connect(_on_player_registered)
 	Net.player_left.connect(_on_player_left)
 	Net.session_started.connect(_on_session_started)
-	Net.session_failed.connect(func(r): _log("Erreur réseau : " + r))
+	Net.session_failed.connect(func(r):
+		_log("Erreur réseau : " + r)
+		if menu and menu.visible:
+			menu.show_error("Erreur : " + r))
 	_handle_cmdline()
 
 
@@ -55,9 +57,8 @@ func _setup_input() -> void:
 		"move_up": [KEY_W, KEY_Z, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_Q, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"attack": [KEY_SPACE], "capture": [KEY_E], "order": [KEY_R],
-		"craft_1": [KEY_1], "craft_2": [KEY_2], "craft_3": [KEY_3], "craft_4": [KEY_4],
-		"craft_5": [KEY_5], "craft_6": [KEY_6], "craft_7": [KEY_7], "craft_8": [KEY_8],
-		"craft_9": [KEY_9], "use_item": [KEY_F],
+		"equip_1": [KEY_1], "equip_2": [KEY_2], "equip_3": [KEY_3], "equip_4": [KEY_4], "equip_5": [KEY_5],
+		"ui_craft": [KEY_C], "ui_inventory": [KEY_I], "ui_pause": [KEY_ESCAPE], "use_item": [KEY_F],
 		"save": [KEY_F5], "weapon_next": [KEY_TAB],
 	}
 	for action in keys:
@@ -116,16 +117,32 @@ func _build_scene() -> void:
 	add_child(camera)
 	var ui := CanvasLayer.new()
 	add_child(ui)
-	hud_label = Label.new()
-	hud_label.position = Vector2(4, 2)
-	hud_label.add_theme_font_size_override("font_size", 8)
-	ui.add_child(hud_label)
-	log_label = Label.new()
-	log_label.position = Vector2(4, 300)
-	log_label.add_theme_font_size_override("font_size", 8)
-	ui.add_child(log_label)
-	menu = _build_menu()
-	ui.add_child(menu)
+	hud = Hud.new()
+	add_child(hud)
+	hud.hide()
+	hud.craft_requested.connect(func(k):
+		var me := local_player()
+		if me:
+			me.request_craft(k))
+	hud.resume_requested.connect(func(): hud.close_panels())
+	hud.save_requested.connect(func():
+		save_world()
+		_log("Partie sauvegardée"))
+	hud.quit_requested.connect(func():
+		if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+			save_world()
+		get_tree().quit())
+	menu = MainMenu.new()
+	add_child(menu)
+	menu.continue_world.connect(func(w):
+		world_name = w
+		_fresh = false
+		Net.host())
+	menu.new_world.connect(func(w):
+		world_name = w
+		_fresh = true
+		Net.host())
+	menu.join.connect(func(ip): Net.join(ip))
 
 
 ## Builds ground, bounds and ship for an era map. Same seed -> same map on every peer.
@@ -167,26 +184,6 @@ func _receive_map(p_era: String, p_seed: int) -> void:
 	build_map(p_era, p_seed)
 
 
-func _build_menu() -> Control:
-	var box := VBoxContainer.new()
-	box.position = Vector2(240, 120)
-	var title := Label.new()
-	title.text = "Prototype : boucle de capture"
-	box.add_child(title)
-	var solo := Button.new()
-	solo.text = "Jouer seul / Héberger"
-	solo.pressed.connect(func(): Net.host())
-	box.add_child(solo)
-	var ip := LineEdit.new()
-	ip.text = "127.0.0.1"
-	box.add_child(ip)
-	var join := Button.new()
-	join.text = "Rejoindre"
-	join.pressed.connect(func(): Net.join(ip.text))
-	box.add_child(join)
-	return box
-
-
 func _handle_cmdline() -> void:
 	# options first, actions (--host, --join) after
 	var args: Array[String] = []
@@ -209,6 +206,28 @@ func _handle_cmdline() -> void:
 			add_child(pb)
 		elif a == "--bot=boss":
 			add_child(preload("res://scripts/world/test_bot_boss.gd").new())
+		elif a.begins_with("--screenshot="):
+			# debug: --screenshot=/path/file.png@seconds (needs a real renderer, not --headless)
+			var spec := a.get_slice("=", 1)
+			var path := spec.get_slice("@", 0)
+			var secs := float(spec.get_slice("@", 1)) if spec.contains("@") else 3.0
+			get_tree().create_timer(secs).timeout.connect(func():
+				var img := get_viewport().get_texture().get_image()
+				img.save_png(path)
+				print("SCREENSHOT ", path))
+		elif a.begins_with("--ui="):
+			# debug: open a panel once the game starts (craft, inventory, pause) for screenshots
+			var which := a.get_slice("=", 1)
+			Net.session_started.connect(func(_h):
+				await get_tree().create_timer(1.0).timeout
+				var me := local_player()
+				var inv: Dictionary = me.inv_view if me else {}
+				if which == "craft":
+					hud.toggle_craft(inv)
+				elif which == "inventory":
+					hud.toggle_inventory(inv)
+				elif which == "pause":
+					hud.toggle_pause(true))
 		elif a == "--godmode" and OS.is_debug_build():
 			_godmode = true
 		elif a == "--bot=weapons":
@@ -234,6 +253,7 @@ func _is_action_arg(a: String) -> bool:
 
 func _on_session_started(is_host: bool) -> void:
 	menu.hide()
+	hud.show()
 	_log("Session %s (id %d)" % ["hôte" if is_host else "client", multiplayer.get_unique_id()])
 	if is_host:
 		if not _fresh and SaveGame.exists(world_name) and load_world():
@@ -468,11 +488,8 @@ func notify(text: String) -> void:
 
 func _log(text: String) -> void:
 	print("[%s] %s" % ["hôte" if multiplayer.has_multiplayer_peer() and multiplayer.is_server() else "client", text])
-	_messages.append(text)
-	if _messages.size() > 6:
-		_messages.pop_front()
-	if log_label:
-		log_label.text = "\n".join(_messages)
+	if hud:
+		hud.message(text)
 
 
 func local_player() -> Player:
@@ -482,9 +499,21 @@ func local_player() -> Player:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not hud.visible:
+		return
+	var me := local_player()
 	if event.is_action_pressed("save") and multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 		save_world()
 		_log("Partie sauvegardée")
+	elif event.is_action_pressed("ui_craft") and me:
+		hud.toggle_craft(me.inv_view)
+	elif event.is_action_pressed("ui_inventory") and me:
+		hud.toggle_inventory(me.inv_view)
+	elif event.is_action_pressed("ui_pause"):
+		if hud.any_panel_open() and not hud.pause_panel.visible:
+			hud.close_panels()
+		else:
+			hud.toggle_pause(multiplayer.has_multiplayer_peer() and multiplayer.is_server())
 
 
 func _notification(what: int) -> void:
@@ -496,27 +525,7 @@ func _process(_delta: float) -> void:
 	var me := local_player()
 	if me:
 		camera.position = me.position
-		var tamed := 0
-		for d in dinos_root.get_children():
-			if (d as Dino).owner_peer == me.peer_id:
-				tamed += 1
-		var orders := ["suivre", "attaquer", "rester"]
-		var inv := []
-		for id in me.inv_view:
-			inv.append("%s %d" % [GameData.item_name(StringName(id)), me.inv_view[id]])
-		var w_name := GameData.item_name(StringName(me.equipped))
-		if me.equipped == "arc":
-			w_name += " (%d flèches)" % int(me.inv_view.get("fleche", 0))
-		var biome_name := ""
-		if biomes:
-			biome_name = biomes.biome(biomes.biome_at(me.position))["name"] + "   "
-		var boss_line := ""
-		for b in get_tree().get_nodes_in_group("bosses"):
-			var bd := b as Dino
-			var filled := roundi(20.0 * bd.health.ratio())
-			boss_line = "%s  [%s%s]\n" % [bd.species.display_name, "#".repeat(filled), "-".repeat(20 - filled)]
-		hud_label.text = boss_line + biome_name + "PV %d   En main : %s   Dinos %d (ordre : %s)\n%s\n[ZQSD] bouger  [souris] viser  [Espace] frapper/récolter  [Tab] arme  [E] breuvage  [R] ordre\nFabriquer : [1] hache [2] br. herbes [3] br. chair [4] gourdin [5] lance [6] épée [7] arc [8] 5 flèches [9] offrande   [F] utiliser" % [
-			me.health.current_health, w_name, tamed, orders[me.ally_order], "  ".join(inv) if inv else "Inventaire vide"]
+		hud.refresh(me, self)
 
 
 func _quit_with_report() -> void:

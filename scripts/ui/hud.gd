@@ -1,0 +1,366 @@
+class_name Hud
+extends CanvasLayer
+## In-game interface, built in code (no art yet). Viewport is 640x360, scaled up.
+## Top: health + biome (left), boss bar (center), allies (right).
+## Bottom: weapon/brew hotbar (center), messages (left), hints (right).
+## Panels: crafting [C], inventory [I], pause menu [Esc].
+
+signal craft_requested(recipe_key: int)
+signal resume_requested
+signal save_requested
+signal quit_requested
+
+const FONT := 8
+const WEAPONS := ["poing", "gourdin", "lance", "epee", "arc"]
+const BREWS := ["breuvage_herbivore", "breuvage_carnivore"]
+const MESSAGE_LIFE := 6.0
+const PANEL_BG := Color(0.08, 0.07, 0.06, 0.88)
+const OK := Color(0.55, 0.95, 0.5)
+const MISSING := Color(1.0, 0.45, 0.4)
+
+var health_bar: ProgressBar
+var health_text: Label
+var biome_label: Label
+var boss_box: VBoxContainer
+var boss_name: Label
+var boss_bar: ProgressBar
+var allies_label: Label
+var hotbar: HBoxContainer
+var _slots := {}
+var log_box: VBoxContainer
+var _msgs: Array = []   # [Label, time_left]
+var craft_panel: PanelContainer
+var craft_list: VBoxContainer
+var inv_panel: PanelContainer
+var inv_grid: GridContainer
+var pause_panel: PanelContainer
+var _last_inv_hash := -1
+
+
+func _ready() -> void:
+	layer = 5
+	var top_left := VBoxContainer.new()
+	top_left.position = Vector2(6, 5)
+	add_child(top_left)
+	var hb := HBoxContainer.new()
+	top_left.add_child(hb)
+	health_bar = _bar(Vector2(80, 7), Color(0.85, 0.2, 0.2))
+	hb.add_child(health_bar)
+	health_text = _label("")
+	hb.add_child(health_text)
+	biome_label = _label("")
+	biome_label.modulate = Color(1, 1, 0.8)
+	top_left.add_child(biome_label)
+
+	boss_box = VBoxContainer.new()
+	boss_box.position = Vector2(220, 4)
+	boss_box.custom_minimum_size = Vector2(200, 0)
+	boss_box.hide()
+	add_child(boss_box)
+	boss_name = _label("")
+	boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_box.add_child(boss_name)
+	boss_bar = _bar(Vector2(200, 6), Color(0.75, 0.15, 0.1))
+	boss_box.add_child(boss_bar)
+
+	allies_label = _label("")
+	allies_label.position = Vector2(440, 5)
+	allies_label.custom_minimum_size = Vector2(194, 0)
+	allies_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(allies_label)
+
+	hotbar = HBoxContainer.new()
+	hotbar.add_theme_constant_override("separation", 2)
+	add_child(hotbar)
+	var i := 1
+	for id in WEAPONS:
+		_slots[id] = _slot("%d" % i, GameData.item_name(StringName(id)))
+		i += 1
+	var sep := Control.new()
+	sep.custom_minimum_size = Vector2(6, 0)
+	hotbar.add_child(sep)
+	for id in BREWS:
+		_slots[id] = _slot("E", GameData.item_name(StringName(id)))
+
+	log_box = VBoxContainer.new()
+	log_box.position = Vector2(6, 250)
+	log_box.add_theme_constant_override("separation", 0)
+	add_child(log_box)
+
+	var hints := _label("[C] fabriquer  [I] inventaire  [R] ordre  [F] utiliser  [Échap] menu")
+	hints.modulate = Color(1, 1, 1, 0.6)
+	hints.position = Vector2(6, 348)
+	add_child(hints)
+
+	_build_craft_panel()
+	_build_inventory_panel()
+	_build_pause_panel()
+
+
+# ---------------------------------------------------------------- per-frame update
+
+func refresh(me: Player, world: Node) -> void:
+	if me == null:
+		return
+	health_bar.max_value = me.health.max_health
+	health_bar.value = me.health.current_health
+	health_text.text = " %d/%d" % [me.health.current_health, me.health.max_health]
+	if world.biomes:
+		biome_label.text = world.biomes.biome(world.biomes.biome_at(me.position))["name"]
+	# boss
+	var bosses := world.get_tree().get_nodes_in_group("bosses")
+	boss_box.visible = not bosses.is_empty()
+	if not bosses.is_empty():
+		var b := bosses[0] as Dino
+		boss_name.text = b.species.display_name
+		boss_bar.max_value = b.health.max_health
+		boss_bar.value = b.health.current_health
+	# allies
+	var tamed := 0
+	for d in world.dinos_root.get_children():
+		if (d as Dino).owner_peer == me.peer_id:
+			tamed += 1
+	var orders := ["suivre", "attaquer", "rester"]
+	allies_label.text = "Dinos : %d   Ordre : %s" % [tamed, orders[me.ally_order]] if tamed else "Aucun dino apprivoisé"
+	# hotbar
+	var inv: Dictionary = me.inv_view
+	for id in WEAPONS:
+		var owned: bool = id == "poing" or int(inv.get(id, 0)) > 0
+		var slot: PanelContainer = _slots[id]
+		slot.modulate = Color(1, 1, 1, 1.0 if owned else 0.3)
+		_set_slot_selected(slot, me.equipped == id)
+		var count: Label = slot.get_meta("count")
+		count.text = "%d fl." % int(inv.get("fleche", 0)) if id == "arc" and owned else ""
+	for id in BREWS:
+		var slot: PanelContainer = _slots[id]
+		var n := int(inv.get(id, 0))
+		slot.modulate = Color(1, 1, 1, 1.0 if n > 0 else 0.3)
+		(slot.get_meta("count") as Label).text = "x%d" % n if n > 0 else ""
+	hotbar.position = Vector2((640 - hotbar.size.x) / 2.0, 316)
+	# panels that depend on the inventory: rebuild only when it changed
+	var h := inv.hash()
+	if h != _last_inv_hash:
+		_last_inv_hash = h
+		if craft_panel.visible:
+			_fill_craft_list(inv)
+		if inv_panel.visible:
+			_fill_inventory(inv)
+
+
+func _process(delta: float) -> void:
+	for m in _msgs.duplicate():
+		m[1] -= delta
+		var lbl: Label = m[0]
+		lbl.modulate.a = clampf(m[1], 0.0, 1.0)
+		if m[1] <= 0.0:
+			lbl.queue_free()
+			_msgs.erase(m)
+
+
+func message(text: String) -> void:
+	var lbl := _label(text)
+	log_box.add_child(lbl)
+	_msgs.append([lbl, MESSAGE_LIFE])
+	while _msgs.size() > 6:
+		(_msgs[0][0] as Label).queue_free()
+		_msgs.pop_front()
+
+
+# ---------------------------------------------------------------- panels
+
+func toggle_craft(inv: Dictionary) -> void:
+	inv_panel.hide()
+	craft_panel.visible = not craft_panel.visible
+	if craft_panel.visible:
+		_fill_craft_list(inv)
+
+
+func toggle_inventory(inv: Dictionary) -> void:
+	craft_panel.hide()
+	inv_panel.visible = not inv_panel.visible
+	if inv_panel.visible:
+		_fill_inventory(inv)
+
+
+func toggle_pause(can_save: bool) -> void:
+	pause_panel.visible = not pause_panel.visible
+	(pause_panel.get_meta("save") as Button).visible = can_save
+
+
+func any_panel_open() -> bool:
+	return craft_panel.visible or inv_panel.visible or pause_panel.visible
+
+
+func close_panels() -> void:
+	craft_panel.hide()
+	inv_panel.hide()
+	pause_panel.hide()
+
+
+func _build_craft_panel() -> void:
+	craft_panel = _panel(Vector2(380, 230), "Fabrication  [C]")
+	craft_list = VBoxContainer.new()
+	craft_list.add_theme_constant_override("separation", 1)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(370, 205)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_child(craft_list)
+	(craft_panel.get_meta("body") as VBoxContainer).add_child(scroll)
+
+
+func _fill_craft_list(inv: Dictionary) -> void:
+	for c in craft_list.get_children():
+		c.queue_free()
+	var recipes := GameData.recipes()
+	var ids := recipes.keys()
+	ids.sort_custom(func(a, b): return int(recipes[a]["key"]) < int(recipes[b]["key"]))
+	for id in ids:
+		var r: Dictionary = recipes[id]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		var can := true
+		var parts := []
+		for input in r["inputs"]:
+			var need := int(r["inputs"][input])
+			var have := int(inv.get(input, 0))
+			if have < need:
+				can = false
+			parts.append("[color=%s]%s %d/%d[/color]" % [OK.to_html(false) if have >= need else MISSING.to_html(false),
+				GameData.item_name(StringName(input)), have, need])
+		var btn := Button.new()
+		var count := int(r.get("count", 1))
+		btn.text = GameData.item_name(StringName(id)) + (" x%d" % count if count > 1 else "")
+		btn.custom_minimum_size = Vector2(120, 0)
+		btn.add_theme_font_size_override("font_size", FONT)
+		btn.disabled = not can
+		btn.focus_mode = Control.FOCUS_NONE
+		var key := int(r["key"])
+		btn.pressed.connect(func(): craft_requested.emit(key))
+		row.add_child(btn)
+		var ing := RichTextLabel.new()
+		ing.bbcode_enabled = true
+		ing.fit_content = true
+		ing.scroll_active = false
+		ing.custom_minimum_size = Vector2(240, 0)
+		ing.add_theme_font_size_override("normal_font_size", FONT)
+		ing.text = "  ".join(parts)
+		row.add_child(ing)
+		craft_list.add_child(row)
+
+
+func _build_inventory_panel() -> void:
+	inv_panel = _panel(Vector2(300, 170), "Inventaire  [I]")
+	inv_grid = GridContainer.new()
+	inv_grid.columns = 3
+	inv_grid.add_theme_constant_override("h_separation", 10)
+	(inv_panel.get_meta("body") as VBoxContainer).add_child(inv_grid)
+
+
+func _fill_inventory(inv: Dictionary) -> void:
+	for c in inv_grid.get_children():
+		c.queue_free()
+	if inv.is_empty():
+		inv_grid.add_child(_label("Vide"))
+		return
+	var ids := inv.keys()
+	ids.sort()
+	for id in ids:
+		inv_grid.add_child(_label("%s  x%d" % [GameData.item_name(StringName(id)), int(inv[id])]))
+
+
+func _build_pause_panel() -> void:
+	pause_panel = _panel(Vector2(140, 90), "Pause")
+	var body: VBoxContainer = pause_panel.get_meta("body")
+	for spec in [["Reprendre", resume_requested], ["Sauvegarder", save_requested], ["Quitter", quit_requested]]:
+		var b := Button.new()
+		b.text = spec[0]
+		b.add_theme_font_size_override("font_size", FONT)
+		b.focus_mode = Control.FOCUS_NONE
+		var sig: Signal = spec[1]
+		b.pressed.connect(func(): sig.emit())
+		body.add_child(b)
+		if spec[0] == "Sauvegarder":
+			pause_panel.set_meta("save", b)
+
+
+# ---------------------------------------------------------------- widgets
+
+func _label(text: String) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", FONT)
+	l.add_theme_constant_override("outline_size", 3)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	return l
+
+
+func _bar(size: Vector2, col: Color) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.custom_minimum_size = size
+	b.show_percentage = false
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0, 0, 0, 0.6)
+	bg.border_color = Color(0, 0, 0)
+	bg.set_border_width_all(1)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = col
+	b.add_theme_stylebox_override("background", bg)
+	b.add_theme_stylebox_override("fill", fill)
+	return b
+
+
+func _slot(key: String, name: String) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.custom_minimum_size = Vector2(52, 26)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0, 0, 0, 0.55)
+	sb.border_color = Color(0.4, 0.4, 0.4)
+	sb.set_border_width_all(1)
+	p.add_theme_stylebox_override("panel", sb)
+	p.set_meta("style", sb)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", -2)
+	p.add_child(v)
+	var top := HBoxContainer.new()
+	var k := _label(key)
+	k.modulate = Color(1, 0.85, 0.4)
+	top.add_child(k)
+	var count := _label("")
+	count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	top.add_child(count)
+	v.add_child(top)
+	var n := _label(name.replace("Breuvage", "Br.").replace(" en silex", ""))
+	n.clip_text = true
+	n.custom_minimum_size = Vector2(48, 0)
+	v.add_child(n)
+	p.set_meta("count", count)
+	hotbar.add_child(p)
+	return p
+
+
+func _set_slot_selected(slot: PanelContainer, selected: bool) -> void:
+	var sb: StyleBoxFlat = slot.get_meta("style")
+	sb.border_color = Color(1, 0.85, 0.4) if selected else Color(0.4, 0.4, 0.4)
+	sb.set_border_width_all(2 if selected else 1)
+
+
+func _panel(size: Vector2, title: String) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.custom_minimum_size = size
+	p.position = (Vector2(640, 360) - size) / 2.0
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = PANEL_BG
+	sb.border_color = Color(0.7, 0.6, 0.4)
+	sb.set_border_width_all(1)
+	sb.set_content_margin_all(6)
+	p.add_theme_stylebox_override("panel", sb)
+	var body := VBoxContainer.new()
+	p.add_child(body)
+	var t := _label(title)
+	t.modulate = Color(1, 0.85, 0.4)
+	body.add_child(t)
+	p.set_meta("body", body)
+	p.hide()
+	add_child(p)
+	return p
