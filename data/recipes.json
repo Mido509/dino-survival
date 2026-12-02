@@ -101,5 +101,21 @@
     },
     "count": 1,
     "key": 11
+  },
+  "four": {
+    "inputs": {
+      "pierre": 8,
+      "bois": 2
+    },
+    "count": 1,
+    "key": 12
+  },
+  "charbon": {
+    "inputs": {
+      "bois": 3
+    },
+    "count": 2,
+    "key": 13,
+    "station": "four"
   }
 }

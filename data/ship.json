@@ -1,0 +1,14 @@
+{
+  "max_energy": 100,
+  "start_energy": 30,
+  "start_level": 1,
+  "energy_per_fuel": {"charbon": 10},
+  "levels": [
+    {"radius": 0,   "per_minute": 0},
+    {"radius": 70,  "per_minute": 3},
+    {"radius": 110, "per_minute": 6},
+    {"radius": 160, "per_minute": 12}
+  ],
+  "repel_cost_per_damage": 0.2,
+  "console_range": 40
+}

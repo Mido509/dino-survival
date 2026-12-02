@@ -18,6 +18,7 @@ func _init() -> void:
 	_test_biomes()
 	_test_boss()
 	_test_stations()
+	_test_force_field()
 	print("\n%d checks, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -223,3 +224,35 @@ func _test_stations() -> void:
 	for id in GameData.recipes():
 		keys[int(GameData.recipes()[id]["key"])] = true
 	check(keys.size() == GameData.recipes().size(), "recipe keys are unique")
+
+
+func _test_force_field() -> void:
+	print("force field")
+	var f := ForceField.new()
+	check(f.is_up() and f.radius() > 0.0, "starts up at level 1")
+	f.set_level(3)
+	var r3 := f.radius()
+	f.set_level(1)
+	check(r3 > f.radius(), "higher level, bigger radius")
+	var e := f.energy
+	f.tick(60.0)
+	check(is_equal_approx(f.energy, e - 3.0), "level 1 drains 3 energy per minute")
+	f.set_level(3)
+	e = f.energy
+	f.tick(60.0)
+	check(is_equal_approx(f.energy, e - 12.0), "level 3 drains 12 energy per minute")
+	f.set_level(0)
+	e = f.energy
+	f.tick(600.0)
+	check(is_equal_approx(f.energy, e) and f.radius() == 0.0, "level 0: off, no drain")
+	f.set_level(1)
+	f.energy = 95.0
+	check(f.deposit("charbon", 3) == 0 and is_equal_approx(f.energy, 95.0), "reserve capped: no room for a full charcoal")
+	f.energy = 50.0
+	check(f.deposit("charbon", 3) == 3 and is_equal_approx(f.energy, 80.0), "3 charcoal = +30 energy")
+	check(f.deposit("bois", 5) == 0, "wood is not fuel")
+	f.energy = 1.0
+	check(f.repel(18.0) and not f.is_up() and f.radius() == 0.0, "a strong attacker can break a weak field")
+	f.energy = 50.0
+	f.repel(6.0)
+	check(is_equal_approx(f.energy, 48.8), "repel cost scales with attack damage")

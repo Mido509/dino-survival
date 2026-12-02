@@ -32,6 +32,7 @@ static func capture(world: Node) -> Dictionary:
 		"era": world.era_id,
 		"seed": world.world_seed,
 		"bosses_defeated": world.bosses_defeated,
+		"field": {"level": world.field.level, "energy": world.field.energy},
 		"counters": {"dino": world._dino_counter, "node": world._node_counter},
 		"nodes": [],
 		"structures": [],

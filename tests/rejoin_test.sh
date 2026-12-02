@@ -5,7 +5,7 @@
 set -u
 G="${GODOT:-godot}"
 cd "$(dirname "$0")/.."
-"$G" --headless --path . -- --seed=7 --world=rejointest --fresh --profile=host --host --give=table_alchimie:1 --quit-after=95 > /tmp/rj_host.log 2>&1 &
+"$G" --headless --path . -- --seed=7 --world=rejointest --fresh --profile=host --host --godmode --give=table_alchimie:1 --quit-after=95 > /tmp/rj_host.log 2>&1 &
 sleep 3
 "$G" --headless --path . -- --join=127.0.0.1 --profile=rejoiner --bot=peaceful --quit-after=60 > /tmp/rj_c1.log 2>&1
 sleep 2

@@ -101,5 +101,12 @@
   "table_alchimie": {
     "name": "Table d'alchimie",
     "placeable": "alchimie"
+  },
+  "charbon": {
+    "name": "Charbon"
+  },
+  "four": {
+    "name": "Four à charbon",
+    "placeable": "four"
   }
 }

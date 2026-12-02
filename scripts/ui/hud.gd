@@ -7,6 +7,8 @@ extends CanvasLayer
 
 signal craft_requested(recipe_key: int)
 signal place_requested(item_id: String)
+signal ship_deposit_requested
+signal ship_level_requested(level: int)
 signal resume_requested
 signal save_requested
 signal quit_requested
@@ -35,6 +37,10 @@ var craft_list: VBoxContainer
 var inv_panel: PanelContainer
 var inv_grid: GridContainer
 var pause_panel: PanelContainer
+var ship_panel: PanelContainer
+var ship_info: Label
+var ship_bar: ProgressBar
+var field_label: Label
 var _last_inv_hash := -1
 ## Which stations are in range right now ("" = by hand).
 var _near := {"": true}
@@ -90,7 +96,13 @@ func _ready() -> void:
 	log_box.add_theme_constant_override("separation", 0)
 	add_child(log_box)
 
-	var hints := _label("[C] fabriquer  [I] inventaire  [R] ordre  [F] utiliser  [Échap] menu")
+	field_label = _label("")
+	field_label.position = Vector2(440, 16)
+	field_label.custom_minimum_size = Vector2(194, 0)
+	field_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(field_label)
+
+	var hints := _label("[C] fabriquer  [I] inventaire  [R] ordre  [F] utiliser / vaisseau  [Échap] menu")
 	hints.modulate = Color(1, 1, 1, 0.6)
 	hints.position = Vector2(6, 348)
 	add_child(hints)
@@ -98,6 +110,7 @@ func _ready() -> void:
 	_build_craft_panel()
 	_build_inventory_panel()
 	_build_pause_panel()
+	_build_ship_panel()
 
 
 # ---------------------------------------------------------------- per-frame update
@@ -125,6 +138,23 @@ func refresh(me: Player, world: Node) -> void:
 			tamed += 1
 	var orders := ["suivre", "attaquer", "rester"]
 	allies_label.text = "Dinos : %d   Ordre : %s" % [tamed, orders[me.ally_order]] if tamed else "Aucun dino apprivoisé"
+	# force field
+	var f: ForceField = world.field
+	if f.is_up():
+		var mins := f.minutes_left()
+		field_label.text = "Champ niv. %d   énergie %d/%d   (%s)" % [f.level, f.energy, f.max_energy(), "%d min" % mins if mins < 999 else "stable"]
+		field_label.modulate = Color(0.7, 0.9, 1.0) if f.energy > 15 else Color(1, 0.6, 0.4)
+	else:
+		field_label.text = "Champ de force ÉTEINT   énergie %d/%d" % [f.energy, f.max_energy()]
+		field_label.modulate = Color(1, 0.45, 0.4)
+	if ship_panel.visible:
+		if not world.near_ship(me.position):
+			ship_panel.hide()
+		else:
+			ship_bar.max_value = f.max_energy()
+			ship_bar.value = f.energy
+			ship_info.text = "Niveau %d / %d   rayon %d px   %s\nCharbon porté : %d" % [f.level, f.max_level(), f.radius(),
+				"consommation %d/min" % int(f.data["levels"][f.level]["per_minute"]) if f.level > 0 else "éteint", int(me.inv_view.get("charbon", 0))]
 	# hotbar
 	var inv: Dictionary = me.inv_view
 	for id in WEAPONS:
@@ -198,13 +228,45 @@ func toggle_pause(can_save: bool) -> void:
 
 
 func any_panel_open() -> bool:
-	return craft_panel.visible or inv_panel.visible or pause_panel.visible
+	return craft_panel.visible or inv_panel.visible or pause_panel.visible or ship_panel.visible
 
 
 func close_panels() -> void:
 	craft_panel.hide()
 	inv_panel.hide()
 	pause_panel.hide()
+	ship_panel.hide()
+
+
+func toggle_ship() -> void:
+	craft_panel.hide()
+	inv_panel.hide()
+	ship_panel.visible = not ship_panel.visible
+
+
+func _build_ship_panel() -> void:
+	ship_panel = _panel(Vector2(220, 100), "Vaisseau : champ de force  [F]")
+	var body: VBoxContainer = ship_panel.get_meta("body")
+	ship_bar = _bar(Vector2(200, 7), Color(0.4, 0.75, 1.0))
+	body.add_child(ship_bar)
+	ship_info = _label("")
+	body.add_child(ship_info)
+	var row := HBoxContainer.new()
+	body.add_child(row)
+	var dep := Button.new()
+	dep.text = "Déposer le charbon"
+	dep.add_theme_font_size_override("font_size", FONT)
+	dep.focus_mode = Control.FOCUS_NONE
+	dep.pressed.connect(func(): ship_deposit_requested.emit())
+	row.add_child(dep)
+	for spec in [["Niveau -", -1], ["Niveau +", 1]]:
+		var b := Button.new()
+		b.text = spec[0]
+		b.add_theme_font_size_override("font_size", FONT)
+		b.focus_mode = Control.FOCUS_NONE
+		var delta: int = spec[1]
+		b.pressed.connect(func(): ship_level_requested.emit(delta))
+		row.add_child(b)
 
 
 func _build_craft_panel() -> void:

@@ -47,7 +47,13 @@ Règles du prototype :
   - lance : longue portée, coup étroit
   - épée en silex : rapide, large balayage, la plus chère (pierre)
   - arc : tire des flèches (à fabriquer), s'arrêtent sur arbres et rochers
-- Zone sûre autour du vaisseau : les carnivores n'y entrent pas, les dinos apprivoisés y regagnent de la vie.
+- Champ de force du vaisseau (réglages dans `data/ship.json`) :
+  - bois → charbon au four à charbon (four : 8 pierres + 2 bois ; 3 bois = 2 charbons)
+  - charbon déposé au vaisseau (F près du vaisseau) : 1 charbon = 10 énergie, réserve max 100
+  - niveaux 0 à 3 : rayon 0 / 70 / 110 / 160 px, consommation 0 / 3 / 6 / 12 énergie par minute
+  - résistance : chaque carnivore repoussé coûte de l'énergie (0,2 × ses dégâts)
+  - à 0 énergie le champ s'éteint : plus de zone sûre ni de régénération des alliés
+  - départ : niveau 1, 30 d'énergie (environ 10 minutes)
 - Un allié sous 25 % de PV arrête de se battre et revient vers son propriétaire.
 
 ## Cartes et biomes
@@ -93,6 +99,7 @@ GODOT=godot tests/run_all.sh    # tout
 - `rejoin_test.sh` : un joueur part puis revient, ses dinos ressortent du vaisseau
 - `weapons_test.sh` : gourdin sans tuer, apprivoisement d'un carnivore, tir à l'arc, combat des alliés
 - `boss_test.sh` : invocation, phase 2, victoire, récompense, victoire conservée après rechargement
+- `field_test.sh` : four, charbon, recharge du vaisseau, niveau 3, consommation et rayon
 
 Outil de capture (rendu logiciel, écran virtuel) : `GODOT=godot tests/shot.sh /tmp/capture.png 5 -- --fresh --host --ui=craft`.
 

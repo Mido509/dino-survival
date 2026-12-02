@@ -142,6 +142,14 @@ func _build_scene() -> void:
 		var me := local_player()
 		if me:
 			me.request_place(id))
+	hud.ship_deposit_requested.connect(func():
+		var me := local_player()
+		if me:
+			me.request_ship_deposit())
+	hud.ship_level_requested.connect(func(delta):
+		var me := local_player()
+		if me:
+			me.request_ship_level(field.level + delta))
 	hud.resume_requested.connect(func(): hud.close_panels())
 	hud.save_requested.connect(func():
 		save_world()
@@ -180,10 +188,11 @@ func build_map(p_era: String, p_seed: int) -> void:
 	ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(ground)
 	move_child(ground, 0)
-	var ship := ShipMarker.new()
-	ship.position = world_size / 2.0
-	add_child(ship)
-	move_child(ship, 1)
+	ship_marker = ShipMarker.new()
+	ship_marker.position = world_size / 2.0
+	ship_marker.radius = field.radius()
+	add_child(ship_marker)
+	move_child(ship_marker, 1)
 	var walls := StaticBody2D.new()
 	walls.collision_layer = 1
 	for r in [Rect2(-20, -20, world_size.x + 40, 20), Rect2(-20, world_size.y, world_size.x + 40, 20),
@@ -245,9 +254,13 @@ func _handle_cmdline() -> void:
 				elif which == "inventory":
 					hud.toggle_inventory(inv)
 				elif which == "pause":
-					hud.toggle_pause(true))
+					hud.toggle_pause(true)
+				elif which == "ship":
+					hud.toggle_ship())
 		elif a == "--godmode" and OS.is_debug_build():
 			_godmode = true
+		elif a == "--bot=field":
+			add_child(preload("res://scripts/world/test_bot_field.gd").new())
 		elif a == "--bot=weapons":
 			add_child(preload("res://scripts/world/test_bot_weapons.gd").new())
 		elif a.begins_with("--give=") and OS.is_debug_build():
@@ -375,6 +388,9 @@ func load_world() -> bool:
 		return false
 	build_map(data.get("era", "trias"), int(data.get("seed", 1)))
 	bosses_defeated.assign(data.get("bosses_defeated", []))
+	if data.has("field"):
+		field.level = int(data["field"]["level"])
+		field.energy = float(data["field"]["energy"])
 	for st in data.get("structures", []):
 		place_structure(st["kind"], SaveGame.a2v(st["pos"]))
 	_dino_counter = int(data["counters"]["dino"])
@@ -423,7 +439,7 @@ func _spawn_wildlife() -> void:
 	while placed < int(biomes.era["wild_count"]) and tries < 5000:
 		tries += 1
 		var pos := Vector2(rng.randf_range(40, world_size.x - 40), rng.randf_range(40, world_size.y - 40))
-		if pos.distance_to(ship_position()) < SAFE_RADIUS + 40:
+		if pos.distance_to(ship_position()) < field.max_radius() + 40:
 			continue
 		var weights: Dictionary = biomes.biome(biomes.biome_at(pos)).get("species", {})
 		if weights.is_empty():
@@ -480,7 +496,7 @@ func _respawn_wildlife() -> void:
 	while missing > 0 and tries < 300:
 		tries += 1
 		var pos := Vector2(rng.randf_range(40, world_size.x - 40), rng.randf_range(40, world_size.y - 40))
-		if pos.distance_to(ship_position()) < SAFE_RADIUS + 40:
+		if pos.distance_to(ship_position()) < field.max_radius() + 40:
 			continue
 		var near_player := false
 		for p in players_root.get_children():
@@ -516,12 +532,50 @@ func ship_position() -> Vector2:
 	return world_size / 2.0
 
 
-## Wild aggressive dinos never enter this radius around the ship (respawn point).
-const SAFE_RADIUS := 90.0
+## Ship force field (host simulates, clients get level/energy). Replaces the fixed safe zone.
+var field := ForceField.new()
+var _field_sync_t := 0.0
+var ship_marker: ShipMarker
 
 
+## Inside the active force field? (false when the field is down)
 func in_safe_zone(pos: Vector2) -> bool:
-	return pos.distance_to(ship_position()) < SAFE_RADIUS
+	return pos.distance_to(ship_position()) < field.radius()
+
+
+func near_ship(pos: Vector2) -> bool:
+	return pos.distance_to(ship_position()) <= float(field.data["console_range"])
+
+
+## Host only. A carnivore was pushed back by the field.
+func field_repelled(attack_damage: float) -> void:
+	if field.repel(attack_damage):
+		_field_down()
+
+
+func _field_down() -> void:
+	notify.rpc("Le champ de force s'est éteint : plus d'énergie !")
+	_sync_field.rpc(field.level, field.energy)
+
+
+@rpc("authority", "call_local", "unreliable")
+func _sync_field(level: int, energy: float) -> void:
+	field.level = level
+	field.energy = energy
+	if ship_marker:
+		ship_marker.radius = field.radius()
+		ship_marker.queue_redraw()
+
+
+func _physics_process(delta: float) -> void:
+	if not multiplayer.has_multiplayer_peer() or not multiplayer.is_server() or biomes == null:
+		return
+	if field.tick(delta):
+		_field_down()
+	_field_sync_t -= delta
+	if _field_sync_t <= 0.0:
+		_field_sync_t = 0.5
+		_sync_field.rpc(field.level, field.energy)
 
 
 func store_in_ship(rec: DinoRecord) -> void:
@@ -591,6 +645,9 @@ func _quit_with_report() -> void:
 	if me:
 		for id in me.inv_view:
 			items += int(me.inv_view[id])
+	var fb := get_tree().get_first_node_in_group("bot")
+	if fb and "log_lines" in fb:
+		print("FIELD ", " ".join(fb.log_lines))
 	var wb := get_tree().get_first_node_in_group("bot")
 	if wb and "arrows_fired" in wb:
 		print("WEAPONS arrows_fired=%d club_kills=%d phase=%d" % [wb.arrows_fired, wb.club_kills, wb.phase])

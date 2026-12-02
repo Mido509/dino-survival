@@ -96,7 +96,11 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed("weapon_next"):
 			request_next_weapon()
 		if Input.is_action_just_pressed("use_item"):
-			request_use()
+			var world := get_tree().get_first_node_in_group("world")
+			if world.near_ship(global_position):
+				world.hud.toggle_ship()
+			else:
+				request_use()
 		if Input.is_action_just_pressed("attack"):
 			request_attack()
 		if Input.is_action_just_pressed("capture"):
@@ -298,7 +302,60 @@ func _do_place(item_id: String) -> void:
 	inventory.remove(item_id)
 	_push_inventory()
 	world.place_structure(kind, pos)
-	world.notify.rpc_id(peer_id, "%s posé" % GameData.item_name(StringName(item_id)))
+	world.notify.rpc_id(peer_id, "Posé : %s" % GameData.item_name(StringName(item_id)))
+
+
+func request_ship_deposit() -> void:
+	if multiplayer.is_server():
+		_do_ship_deposit()
+	else:
+		_server_ship_deposit.rpc_id(1)
+
+
+@rpc("any_peer", "reliable")
+func _server_ship_deposit() -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
+		_do_ship_deposit()
+
+
+## Puts all carried fuel into the ship's reserve (as much as fits).
+func _do_ship_deposit() -> void:
+	var world := get_tree().get_first_node_in_group("world")
+	if not world.near_ship(global_position):
+		return
+	var total := 0
+	for fuel in world.field.data["energy_per_fuel"]:
+		var used: int = world.field.deposit(fuel, inventory.count(fuel))
+		if used > 0:
+			inventory.remove(fuel, used)
+			total += used
+	_push_inventory()
+	if total > 0:
+		world.notify.rpc("J%d recharge le vaisseau (+%d charbon) : énergie %d/%d" % [peer_id, total, world.field.energy, world.field.max_energy()])
+	else:
+		world.notify.rpc_id(peer_id, "Rien à déposer (ou réserve pleine)")
+
+
+func request_ship_level(level: int) -> void:
+	if multiplayer.is_server():
+		_do_ship_level(level)
+	else:
+		_server_ship_level.rpc_id(1, level)
+
+
+@rpc("any_peer", "reliable")
+func _server_ship_level(level: int) -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
+		_do_ship_level(level)
+
+
+func _do_ship_level(level: int) -> void:
+	var world := get_tree().get_first_node_in_group("world")
+	if not world.near_ship(global_position):
+		return
+	world.field.set_level(level)
+	world._sync_field.rpc(world.field.level, world.field.energy)
+	world.notify.rpc("J%d règle le champ de force au niveau %d" % [peer_id, world.field.level])
 
 
 func request_equip(id: String) -> void:

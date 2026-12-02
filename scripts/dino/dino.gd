@@ -88,6 +88,7 @@ func is_boss() -> bool:
 
 
 var _knock := Vector2.ZERO
+var _repel_cd := 0.0
 
 
 func take_hit(amount: float, from: Node2D, knockback: Vector2 = Vector2.ZERO) -> void:
@@ -114,6 +115,10 @@ func take_hit(amount: float, from: Node2D, knockback: Vector2 = Vector2.ZERO) ->
 func become_tamed(peer: int, rec: DinoRecord) -> void:
 	owner_peer = peer
 	record = rec
+	var world := get_tree().get_first_node_in_group("world")
+	if world and world._godmode:   # test option: tamed dinos cannot be knocked out either
+		health.max_health = 100000.0
+		health.current_health = 100000.0
 	_target = null
 	health.knocked_out.disconnect(_on_down)
 	health.knock_out_instead_of_death = true
@@ -145,6 +150,7 @@ func _physics_process(delta: float) -> void:
 	if not multiplayer.is_server():
 		return
 	_attack_cd = maxf(0.0, _attack_cd - delta)
+	_repel_cd = maxf(0.0, _repel_cd - delta)
 	var speed := species.move_speed
 	var dir := Vector2.ZERO
 	if is_tamed():
@@ -196,6 +202,9 @@ func _physics_process(delta: float) -> void:
 		var w := get_tree().get_first_node_in_group("world")
 		if w and w.in_safe_zone(global_position + dir * 8.0):
 			dir = (global_position - w.ship_position()).normalized()   # turn back at the edge
+			if _repel_cd <= 0.0:
+				_repel_cd = 1.0
+				w.field_repelled(species.attack_damage)   # resistance: pushing back costs energy
 	velocity = dir * speed + _knock
 	_knock = _knock.move_toward(Vector2.ZERO, 400.0 * delta)
 	move_and_slide()
