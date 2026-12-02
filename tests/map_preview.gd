@@ -22,7 +22,14 @@ func _init() -> void:
 			var k: Color = col[g.biome[i]]
 			if g.dense[i]: k = k.darkened(0.35)
 			if g.clearing[i]: k = k.lightened(0.12)
+			k = k.lightened(0.09 * g.level[i])
+			# shadow at the foot of a cliff (light from the north)
+			var up := c + Vector2i(0, -1)
+			if g.inside(up) and g.level[g.idx(up)] > g.level[i]: k = k.darkened(0.25)
+			# light from the top-left: cliffs facing down/right are in shadow
+			if g.cliff[i] == 1: k = Color(0.25, 0.2, 0.17) if g.biome[i] != 0 else Color(0.3, 0.3, 0.28)
 			if g.path[i]: k = Color(0.78, 0.68, 0.48)
+			if g.cliff[i] == 2: k = Color(0.85, 0.75, 0.55)
 			if g.river[i] == 1: k = Color(0.22, 0.42, 0.62)
 			if g.river[i] == 2: k = Color(0.45, 0.62, 0.72)
 			img.set_pixel(x, y, k)
