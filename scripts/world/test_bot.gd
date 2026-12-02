@@ -1,12 +1,12 @@
 extends Node
-## Scripted player used by the headless network test (--bot).
-## Phase 1: weaken then capture a peaceful dino.
-## Phase 2: switch allies to the ATTACK order and fight an aggressive dino with them.
+## Scripted player used by the headless network test (--bot). Plays the whole first loop:
+## 0. gather 2 ferns + 1 horsetail, craft the herb brew
+## 1. tame a peaceful herbivore with it
+## 2. switch allies to the ATTACK order and fight an aggressive dino with them
 
 var wanted_dir := Vector2.ZERO
-var _target: Dino
+var phase := 0
 var _cool := 0.0
-var _phase := 1
 var _ordered := false
 
 
@@ -20,45 +20,71 @@ func _physics_process(delta: float) -> void:
 	if me == null:
 		return
 	_cool -= delta
-	if _phase == 1 and _count_mine(me) >= 1:
-		_phase = 2
-		_target = null
-	if _phase == 2 and not _ordered:
-		me.request_next_order()   # FOLLOW -> ATTACK
-		_ordered = true
-	if _target == null or not is_instance_valid(_target) or _target.is_tamed():
-		_target = _pick(me, _phase == 2)
-		if _target == null:
-			wanted_dir = Vector2.ZERO
-			return
-	var to := _target.global_position - me.global_position
-	if Engine.get_physics_frames() % 90 == 0:
-		print("BOT phase=%d target=%s dist=%.0f hp=%.2f my_hp=%.0f" % [_phase, _target.name, to.length(), _target.health.ratio(), me.health.current_health])
-	if _target.health.ratio() <= 0.35 and _phase == 1 and to.length() <= 22.0 and _cool <= 0.0:
-		_cool = 0.45
-		me.request_capture()
-	if to.length() > 16.0:
+	var inv: Dictionary = me.inv_view
+	match phase:
+		0:
+			if int(inv.get("breuvage_herbivore", 0)) > 0:
+				phase = 1
+			elif int(inv.get("fougere", 0)) >= 2 and int(inv.get("prele", 0)) >= 1:
+				wanted_dir = Vector2.ZERO
+				if _cool <= 0.0:
+					_cool = 0.5
+					me.request_craft(2)
+			else:
+				var need := "fougere" if int(inv.get("fougere", 0)) < 2 else "prele"
+				_go_and_hit(me, _nearest_node(me, need), 10.0)
+		1:
+			if _count_mine(me) >= 1:
+				phase = 2
+				return
+			var d := _nearest_dino(me, false)
+			if d and d.global_position.distance_to(me.global_position) <= 20.0:
+				wanted_dir = Vector2.ZERO
+				if _cool <= 0.0:
+					_cool = 0.5
+					me.request_capture()
+			elif d:
+				wanted_dir = (d.global_position - me.global_position).normalized()
+		2:
+			if not _ordered:
+				me.request_next_order()   # FOLLOW -> ATTACK
+				_ordered = true
+			var e := _nearest_dino(me, true)
+			if e and e.health.ratio() > 0.35:
+				_go_and_hit(me, e, 16.0)
+			else:
+				wanted_dir = Vector2.ZERO
+
+
+func _go_and_hit(me: Player, t: Node2D, reach: float) -> void:
+	if t == null:
+		wanted_dir = Vector2.ZERO
+		return
+	var to := t.global_position - me.global_position
+	if to.length() > reach:
 		wanted_dir = to.normalized()
 		return
-	wanted_dir = to.normalized() * 0.01   # face it, stay in place
-	if _cool > 0.0:
-		return
-	_cool = 0.45
-	if _target.health.ratio() > 0.35:
+	wanted_dir = to.normalized() * 0.01   # face it
+	if _cool <= 0.0:
+		_cool = 0.45
 		me.request_attack()
-	elif _phase == 1:
-		me.request_capture()
 
 
-func _count_mine(me: Player) -> int:
-	var n := 0
-	for d in get_tree().get_nodes_in_group("dinos"):
-		if (d as Dino).owner_peer == me.peer_id:
-			n += 1
-	return n
+func _nearest_node(me: Player, kind: String) -> ResourceNode:
+	var best: ResourceNode = null
+	var best_d := INF
+	for n in get_tree().get_nodes_in_group("resource_nodes"):
+		var node := n as ResourceNode
+		if node.kind != kind or node.depleted:
+			continue
+		var d := node.global_position.distance_to(me.global_position)
+		if d < best_d:
+			best = node
+			best_d = d
+	return best
 
 
-func _pick(me: Player, aggressive: bool) -> Dino:
+func _nearest_dino(me: Player, aggressive: bool) -> Dino:
 	var best: Dino = null
 	var best_d := INF
 	for d in get_tree().get_nodes_in_group("dinos"):
@@ -70,3 +96,11 @@ func _pick(me: Player, aggressive: bool) -> Dino:
 			best = dino
 			best_d = dist
 	return best
+
+
+func _count_mine(me: Player) -> int:
+	var n := 0
+	for d in get_tree().get_nodes_in_group("dinos"):
+		if (d as Dino).owner_peer == me.peer_id:
+			n += 1
+	return n

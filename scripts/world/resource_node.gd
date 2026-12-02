@@ -1,0 +1,100 @@
+class_name ResourceNode
+extends StaticBody2D
+## Harvestable node (tree, rock, bush, plants). Host-authoritative.
+## Hit it to harvest; when empty it disappears and respawns later.
+
+var kind := ""
+var def := {}
+var hits_left := 0
+var depleted := false:
+	set(v):
+		depleted = v
+		visible = not v
+		if _shape:
+			_shape.set_deferred("disabled", v)
+var _respawn_t := 0.0
+var _shape: CollisionShape2D
+var _shake := 0.0
+
+
+func setup(node_name: String, k: String) -> ResourceNode:
+	name = node_name
+	kind = k
+	return self
+
+
+func _ready() -> void:
+	add_to_group("resource_nodes")
+	def = GameData.resource_nodes()[kind]
+	hits_left = int(def["hits"])
+	collision_layer = 1
+	_shape = CollisionShape2D.new()
+	var c := CircleShape2D.new()
+	c.radius = float(def["radius"]) * 0.8
+	_shape.shape = c
+	add_child(_shape)
+	var sync := MultiplayerSynchronizer.new()
+	sync.name = "Sync"
+	var cfg := SceneReplicationConfig.new()
+	cfg.add_property(NodePath(".:depleted"))
+	cfg.property_set_replication_mode(NodePath(".:depleted"), SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
+	sync.replication_config = cfg
+	add_child(sync)
+
+
+func radius() -> float:
+	return float(def["radius"])
+
+
+## Host only. Returns [item_id, amount] given to the harvester (amount 0 = nothing yet).
+func harvest(inv: Inventory) -> Array:
+	if depleted:
+		return ["", 0]
+	var power := 1
+	var tool: String = def.get("tool", "")
+	if tool != "" and inv.has_tool(tool):
+		power = int(def.get("tool_bonus", 1))
+	hits_left -= power
+	_shake_fx.rpc()
+	if hits_left > 0:
+		return ["", 0]
+	var amount := int(def["yield"]) * power
+	depleted = true
+	_respawn_t = float(def["respawn"])
+	return [def["item"], amount]
+
+
+func _physics_process(delta: float) -> void:
+	_shake = maxf(0.0, _shake - delta)
+	if _shake > 0.0:
+		queue_redraw()
+	if depleted and multiplayer.is_server():
+		_respawn_t -= delta
+		if _respawn_t <= 0.0:
+			hits_left = int(def["hits"])
+			depleted = false
+
+
+@rpc("authority", "call_local", "unreliable")
+func _shake_fx() -> void:
+	_shake = 0.12
+	queue_redraw()
+
+
+func _draw() -> void:
+	if def.is_empty():
+		return
+	var c: Array = def["color"]
+	var col := Color(c[0], c[1], c[2])
+	var off := Vector2(randf_range(-1, 1), 0) if _shake > 0.0 else Vector2.ZERO
+	var r := radius()
+	match kind:
+		"arbre":
+			draw_rect(Rect2(Vector2(-1.5, 0) + off, Vector2(3, r)), Color(0.4, 0.25, 0.1))
+			draw_circle(Vector2(0, -2) + off, r, col)
+		"rocher":
+			draw_circle(off, r, col)
+			draw_circle(Vector2(-2, -2) + off, r * 0.4, col.lightened(0.2))
+		_:
+			draw_circle(off, r, col)
+			draw_circle(off, r, Color.BLACK, false, 1.0)

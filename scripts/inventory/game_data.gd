@@ -1,0 +1,36 @@
+class_name GameData
+extends RefCounted
+## Read-only access to the JSON data files (items, recipes, resource nodes).
+## Content stays in data: balancing = editing JSON, no code.
+
+static var _cache := {}
+
+
+static func _load(name: String) -> Dictionary:
+	if not _cache.has(name):
+		var f := FileAccess.open("res://data/%s.json" % name, FileAccess.READ)
+		_cache[name] = JSON.parse_string(f.get_as_text()) if f else {}
+	return _cache[name]
+
+
+static func items() -> Dictionary:
+	return _load("items")
+
+
+static func recipes() -> Dictionary:
+	return _load("recipes")
+
+
+static func resource_nodes() -> Dictionary:
+	return _load("resource_nodes")
+
+
+static func item_name(id: StringName) -> String:
+	return items().get(String(id), {}).get("name", String(id))
+
+
+static func recipe_for_key(key: int) -> String:
+	for id in recipes():
+		if int(recipes()[id].get("key", -1)) == key:
+			return id
+	return ""

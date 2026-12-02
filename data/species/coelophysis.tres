@@ -15,6 +15,5 @@ move_speed = 90.0
 attack_damage = 6.0
 aggressive = true
 capture_base = 0.7
-accepted_tools = Array[StringName]([&"lasso", &"filet"])
 placeholder_color = Color(0.8, 0.6, 0.3, 1)
 placeholder_size = Vector2(14, 10)

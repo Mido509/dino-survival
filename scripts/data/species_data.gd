@@ -20,11 +20,29 @@ enum Acquisition { CAPTURE, OEUF }
 @export var attack_damage: float = 5.0
 @export var aggressive: bool = false
 
-@export_group("Capture")
-## Base capture chance at near-zero health with a basic tool (0..1).
+@export_group("Taming")
+## Carnivores: base taming chance once weakened (0..1). Herbivores are tamed peacefully.
 @export_range(0.0, 1.0) var capture_base: float = 0.6
-## Capture tools this species responds to (ids of items).
-@export var accepted_tools: Array[StringName] = [&"lasso"]
+## Optional special brew for this species. Empty = the brew of its diet.
+@export var special_brew: StringName = &""
+
+
+## Brew that tames this species: special recipe if any, else the diet recipe.
+func brew_id() -> StringName:
+	if special_brew != &"":
+		return special_brew
+	match diet:
+		Diet.HERBIVORE:
+			return &"breuvage_herbivore"
+		Diet.CARNIVORE:
+			return &"breuvage_carnivore"
+		_:
+			return &"breuvage_piscivore"
+
+
+## Herbivores can be tamed without being weakened.
+func peaceful_taming() -> bool:
+	return diet == Diet.HERBIVORE
 
 @export_group("Placeholder visuals")
 @export var placeholder_color: Color = Color.WHITE

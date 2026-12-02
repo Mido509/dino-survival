@@ -106,9 +106,14 @@ func become_tamed(peer: int, rec: DinoRecord) -> void:
 	health.heal(health.max_health * 0.3)
 
 
-func _on_down(_source: int) -> void:
+func _on_down(source: int) -> void:
 	if not multiplayer.is_server():
 		return
+	if not is_tamed():
+		# wild dino dies: the killer (or the owner of the ally that killed it) gets meat
+		var killer := _find_player(source)
+		if killer:
+			killer.give("viande", 1 + int(species.max_health / 40.0))
 	if is_tamed():
 		# design: tamed dinos never die, they go back to the ship (stasis). Prototype: removed from the field.
 		var world := get_tree().get_first_node_in_group("world")
@@ -153,6 +158,11 @@ func _physics_process(delta: float) -> void:
 					_target = null       # out of breath
 				else:
 					dir = -to.normalized()   # herbivore flees
+		elif species.peaceful_taming() and _lure_player() != null:
+			# attracted by a player carrying the right brew
+			var to_lure := _lure_player().global_position - global_position
+			dir = to_lure.normalized() if to_lure.length() > 14.0 else Vector2.ZERO
+			speed *= 0.6
 		else:
 			_wander_t -= delta
 			if _wander_t <= 0.0:
@@ -211,6 +221,18 @@ func _pick_enemy(owner_node: Player) -> Dino:
 func set_order(o: Order) -> void:
 	order = o
 	_stay_pos = global_position
+
+
+const LURE_RANGE := 90.0
+
+
+func _lure_player() -> Player:
+	var brew := String(species.brew_id())
+	for p in get_tree().get_nodes_in_group("players"):
+		var pl := p as Player
+		if not pl.is_down() and pl.inventory.count(brew) > 0 and pl.global_position.distance_to(global_position) < LURE_RANGE:
+			return pl
+	return null
 
 
 func _find_player(peer: int) -> Player:

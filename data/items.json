@@ -1,0 +1,12 @@
+{
+  "bois":               {"name": "Bois"},
+  "pierre":             {"name": "Pierre"},
+  "fibre":              {"name": "Fibre"},
+  "fougere":            {"name": "Fougère"},
+  "prele":              {"name": "Prêle"},
+  "cycas":              {"name": "Feuille de cycas"},
+  "viande":             {"name": "Viande"},
+  "hache":              {"name": "Hache en silex", "tool": "hache"},
+  "breuvage_herbivore": {"name": "Breuvage d'herbes", "brew": true},
+  "breuvage_carnivore": {"name": "Breuvage de chair", "brew": true}
+}

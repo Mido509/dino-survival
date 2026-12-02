@@ -1,12 +1,15 @@
 extends Node2D
 ## Prototype world: menu, spawning, camera, HUD. Built in code, no art yet.
-## Command line (after "--"):  --host | --join=IP | --solo | --profile=NAME | --bot | --quit-after=SECONDS
+## Command line (after "--"):  --host | --join=IP | --solo | --profile=NAME | --bot | --seed=N | --quit-after=SECONDS
 
 const WORLD_SIZE := Vector2(900, 600)
 const WILD_COUNT := {&"coelophysis": 6, &"plateosaurus": 4, &"herrerasaurus": 2}
+const NODE_COUNT := {"arbre": 25, "rocher": 15, "buisson": 20, "fougere": 14, "prele": 10, "cycas": 8}
 
 var players_root: Node2D
 var dinos_root: Node2D
+var nodes_root: Node2D
+var node_spawner: MultiplayerSpawner
 var player_spawner: MultiplayerSpawner
 var dino_spawner: MultiplayerSpawner
 var camera: Camera2D
@@ -35,6 +38,7 @@ func _setup_input() -> void:
 		"move_up": [KEY_W, KEY_Z, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_Q, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"attack": [KEY_SPACE], "capture": [KEY_E], "order": [KEY_R],
+		"craft_1": [KEY_1], "craft_2": [KEY_2], "craft_3": [KEY_3],
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -62,6 +66,17 @@ func _build_scene() -> void:
 		cs.position = r.position + r.size / 2.0
 		walls.add_child(cs)
 	add_child(walls)
+	nodes_root = Node2D.new()
+	nodes_root.name = "Nodes"
+	add_child(nodes_root)
+	node_spawner = MultiplayerSpawner.new()
+	node_spawner.name = "NodeSpawner"
+	node_spawner.spawn_path = NodePath("../Nodes")
+	node_spawner.spawn_function = func(data: Array) -> Node:
+		var n := ResourceNode.new().setup(data[0], data[1])
+		n.position = data[2]
+		return n
+	add_child(node_spawner)
 	players_root = Node2D.new()
 	players_root.name = "Players"
 	add_child(players_root)
@@ -130,6 +145,8 @@ func _handle_cmdline() -> void:
 		elif a == "--bot":
 			var bot := preload("res://scripts/world/test_bot.gd").new()
 			add_child(bot)
+		elif a.begins_with("--seed="):
+			seed(int(a.get_slice("=", 1)))
 		elif a.begins_with("--quit-after="):
 			get_tree().create_timer(float(a.get_slice("=", 1))).timeout.connect(_quit_with_report)
 
@@ -138,6 +155,7 @@ func _on_session_started(is_host: bool) -> void:
 	menu.hide()
 	_log("Session %s (id %d)" % ["hôte" if is_host else "client", multiplayer.get_unique_id()])
 	if is_host:
+		_spawn_resources()
 		_spawn_wildlife()
 
 
@@ -154,6 +172,17 @@ func _on_player_left(peer_id: int) -> void:
 	if p:
 		p.queue_free()
 	_log("Joueur %d parti" % peer_id)
+
+
+func _spawn_resources() -> void:
+	var i := 0
+	for kind in NODE_COUNT:
+		for k in NODE_COUNT[kind]:
+			i += 1
+			var pos := Vector2(randf_range(20, WORLD_SIZE.x - 20), randf_range(20, WORLD_SIZE.y - 20))
+			if pos.distance_to(WORLD_SIZE / 2.0) < 30:
+				pos += Vector2(0, 60)
+			node_spawner.spawn(["N%d" % i, kind, pos])
 
 
 func _spawn_wildlife() -> void:
@@ -205,7 +234,11 @@ func _process(_delta: float) -> void:
 			if (d as Dino).owner_peer == me.peer_id:
 				tamed += 1
 		var orders := ["suivre", "attaquer", "rester"]
-		hud_label.text = "PV %d   Dinos %d (ordre : %s)   [ZQSD] bouger  [Espace] frapper  [E] capturer  [R] ordre" % [me.health.current_health, tamed, orders[me.ally_order]]
+		var inv := []
+		for id in me.inv_view:
+			inv.append("%s %d" % [GameData.item_name(StringName(id)), me.inv_view[id]])
+		hud_label.text = "PV %d   Dinos %d (ordre : %s)\n%s\n[ZQSD] bouger  [Espace] frapper/récolter  [E] breuvage  [R] ordre  [1] hache  [2] br. herbes  [3] br. chair" % [
+			me.health.current_health, tamed, orders[me.ally_order], "  ".join(inv) if inv else "Inventaire vide"]
 
 
 func _quit_with_report() -> void:

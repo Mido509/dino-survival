@@ -13,6 +13,7 @@ func _init() -> void:
 	_test_capture_flow()
 	_test_record_roundtrip()
 	_test_access_rules()
+	_test_inventory()
 	print("\n%d checks, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -32,7 +33,13 @@ func _test_species_load() -> void:
 		var s: SpeciesData = load("res://data/species/%s.tres" % id)
 		check(s != null and s.id == StringName(id), "%s loads with its id" % id)
 	var c: SpeciesData = load("res://data/species/coelophysis.tres")
-	check(c.accepted_tools.has(&"lasso"), "coelophysis accepts the lasso")
+	check(c.brew_id() == &"breuvage_carnivore", "carnivore uses the carnivore brew")
+	var pl: SpeciesData = load("res://data/species/plateosaurus.tres")
+	check(pl.brew_id() == &"breuvage_herbivore" and pl.peaceful_taming(), "herbivore: herb brew, peaceful taming")
+	var special := SpeciesData.new()
+	special.diet = SpeciesData.Diet.HERBIVORE
+	special.special_brew = &"breuvage_rare"
+	check(special.brew_id() == &"breuvage_rare", "special recipe overrides the diet recipe")
 	check(c.roles.has(SpeciesData.Role.COMBAT), "coelophysis has the combat role")
 
 
@@ -64,21 +71,32 @@ func _test_capture_chance() -> void:
 
 
 func _test_capture_flow() -> void:
-	print("capture flow")
+	print("taming flow")
+	var hp := HealthComponent.new()
+	hp.max_health = 90
+	hp._ready()
+	var herb := CaptureComponent.new()
+	herb.species = load("res://data/species/plateosaurus.tres")
+	herb.health = hp
+	check(herb.chance_with(&"breuvage_herbivore") >= 0.9, "herbivore: tamed at full health with its brew")
+	check(herb.chance_with(&"breuvage_carnivore") == 0.0, "herbivore: wrong brew does nothing")
+	herb.free()
+	hp.free()
 	var h := HealthComponent.new()
 	h.max_health = 40
 	h._ready()
 	var c := CaptureComponent.new()
 	c.species = load("res://data/species/coelophysis.tres")
 	c.health = h
-	check(c.chance_with(&"lasso", 1.0) == 0.0, "no chance at full health")
+	check(c.chance_with(&"breuvage_carnivore") == 0.0, "carnivore: no chance at full health")
 	h.apply_damage(36)
-	check(c.chance_with(&"harpon", 1.0) == 0.0, "wrong tool: no chance")
-	var rec := c.try_capture(&"lasso", 1.0, "steam:76561190000000001", 0.0)
+	check(c.chance_with(&"breuvage_herbivore") == 0.0, "carnivore: wrong brew does nothing")
+	check(c.chance_with(&"breuvage_carnivore") > 0.3, "carnivore: weakened, its brew works")
+	var rec := c.try_capture(&"breuvage_carnivore", "steam:76561190000000001", 0.0)
 	check(rec != null, "capture succeeds with a low roll")
 	check(rec.species_id == &"coelophysis" and rec.owner_stable_id == "steam:76561190000000001", "record has species and stable owner")
 	check(rec.uid.length() == 32, "record has a 128-bit unique id")
-	var fail := c.try_capture(&"lasso", 1.0, "steam:1", 0.99)
+	var fail := c.try_capture(&"breuvage_carnivore", "steam:1", 0.99)
 	check(fail == null, "capture fails with a high roll")
 	c.free()
 	h.free()
@@ -105,3 +123,18 @@ func _test_access_rules() -> void:
 	check(r.can_use("steam:other"), "team dino usable by everyone")
 	r.access = DinoRecord.Access.PRIVATE
 	check(r.can_use("steam:owner") and not r.can_use("steam:other"), "private dino: owner only")
+
+
+func _test_inventory() -> void:
+	print("inventory and crafting")
+	var inv := Inventory.new()
+	check(not inv.can_craft("hache"), "cannot craft an axe with nothing")
+	inv.add("bois", 3); inv.add("pierre", 2); inv.add("fibre", 1)
+	check(not inv.can_craft("hache"), "missing one fibre")
+	inv.add("fibre", 1)
+	check(inv.craft("hache") and inv.count("hache") == 1, "axe crafted")
+	check(inv.count("bois") == 0 and inv.count("pierre") == 0, "inputs consumed")
+	check(inv.has_tool("hache"), "axe counts as the hache tool")
+	inv.add("fougere", 2); inv.add("prele", 1)
+	check(inv.craft("breuvage_herbivore") and inv.count("fougere") == 0, "herb brew crafted")
+	check(GameData.recipe_for_key(3) == "breuvage_carnivore", "key 3 crafts the meat brew")

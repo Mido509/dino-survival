@@ -18,6 +18,9 @@ var _attack_cd := 0.0
 var _flash := 0.0
 ## Last wild dino hit by this player: allies with the ATTACK order go for it.
 var assist_target: Node2D
+## Host-side inventory; inv_view is the copy the owning client displays.
+var inventory := Inventory.new()
+var inv_view := {}
 var ally_order: Dino.Order = Dino.Order.FOLLOW
 
 
@@ -82,6 +85,9 @@ func _physics_process(delta: float) -> void:
 			request_capture()
 		if Input.is_action_just_pressed("order"):
 			request_next_order()
+		for k in [1, 2, 3]:
+			if Input.is_action_just_pressed("craft_%d" % k):
+				request_craft(k)
 	if multiplayer.is_server():
 		if _down_t > 0.0:
 			_down_t -= delta
@@ -182,34 +188,114 @@ func _do_attack() -> void:
 		if to.length() <= ATTACK_RANGE and (to.length() < 6.0 or facing.dot(to.normalized()) > 0.3):
 			dino.take_hit(ATTACK_DAMAGE, self)
 			assist_target = dino
+			return
+	_harvest_in_front()
+
+
+func _harvest_in_front() -> void:
+	var best: ResourceNode = null
+	var best_d := INF
+	for n in get_tree().get_nodes_in_group("resource_nodes"):
+		var node := n as ResourceNode
+		if node.depleted:
+			continue
+		var to := node.global_position - global_position
+		var d := to.length() - node.radius()
+		if d <= ATTACK_RANGE * 0.6 and d < best_d and (to.length() < 8.0 or facing.dot(to.normalized()) > 0.2):
+			best = node
+			best_d = d
+	if best:
+		var res := best.harvest(inventory)
+		if res[1] > 0:
+			give(res[0], res[1])
 
 
 func _do_capture() -> void:
 	if is_down():
 		return
-	# target the dino in range with the best capture chance (ties: the nearest)
+	var world := get_tree().get_first_node_in_group("world")
+	# best wild dino in range for which we carry the right brew
 	var best: Dino = null
 	var best_score := -1.0
+	var missing_brew := ""
 	for d in get_tree().get_nodes_in_group("dinos"):
 		var dino := d as Dino
 		var dist := dino.global_position.distance_to(global_position)
 		if dino.is_tamed() or dist > CAPTURE_RANGE:
 			continue
-		var score := dino.capture.chance_with(&"lasso", 1.0) * 1000.0 - dist
+		var brew := String(dino.species.brew_id())
+		if inventory.count(brew) == 0:
+			missing_brew = brew
+			continue
+		var score := dino.capture.chance_with(StringName(brew)) * 1000.0 - dist
 		if score > best_score:
 			best = dino
 			best_score = score
-	var world := get_tree().get_first_node_in_group("world")
 	if best == null:
-		world.notify.rpc_id(peer_id, "Aucun dino à portée")
+		if missing_brew != "":
+			world.notify.rpc_id(peer_id, "Il te faut : " + GameData.item_name(StringName(missing_brew)))
+		else:
+			world.notify.rpc_id(peer_id, "Aucun dino à portée")
 		return
-	var chance := best.capture.chance_with(&"lasso", 1.0)
-	var record := best.capture.try_capture(&"lasso", 1.0, stable_id)
+	var brew_id := best.species.brew_id()
+	var chance := best.capture.chance_with(brew_id)
+	if chance <= 0.0:
+		world.notify.rpc_id(peer_id, "%s est trop vigoureux : affaiblis-le d'abord" % best.species.display_name)
+		return
+	inventory.remove(String(brew_id))   # consumed on every attempt
+	_push_inventory()
+	var record := best.capture.try_capture(brew_id, stable_id)
 	if record:
 		best.become_tamed(peer_id, record)
-		world.notify.rpc("%s capturé par J%d !" % [best.species.display_name, peer_id])
+		world.notify.rpc("%s apprivoisé par J%d !" % [best.species.display_name, peer_id])
 	else:
-		world.notify.rpc_id(peer_id, "Raté (%d %%). Affaiblis-le encore." % roundi(chance * 100.0))
+		world.notify.rpc_id(peer_id, "Il recrache le breuvage (%d %%)" % roundi(chance * 100.0))
+
+
+func request_craft(key: int) -> void:
+	if multiplayer.is_server():
+		_do_craft(key)
+	else:
+		_server_craft.rpc_id(1, key)
+
+
+@rpc("any_peer", "reliable")
+func _server_craft(key: int) -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
+		_do_craft(key)
+
+
+func _do_craft(key: int) -> void:
+	var recipe := GameData.recipe_for_key(key)
+	var world := get_tree().get_first_node_in_group("world")
+	if recipe == "":
+		return
+	if inventory.craft(recipe):
+		world.notify.rpc_id(peer_id, "Fabriqué : " + GameData.item_name(StringName(recipe)))
+		_push_inventory()
+	else:
+		var need := []
+		for input in GameData.recipes()[recipe]["inputs"]:
+			need.append("%d %s" % [GameData.recipes()[recipe]["inputs"][input], GameData.item_name(StringName(input))])
+		world.notify.rpc_id(peer_id, "Il manque des ingrédients (%s)" % ", ".join(need))
+
+
+func give(item: String, n: int) -> void:
+	inventory.add(item, n)
+	_push_inventory()
+	get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "+%d %s" % [n, GameData.item_name(StringName(item))])
+
+
+func _push_inventory() -> void:
+	if peer_id == multiplayer.get_unique_id():
+		inv_view = inventory.to_dict()
+	else:
+		_receive_inventory.rpc_id(peer_id, inventory.to_dict())
+
+
+@rpc("authority", "reliable")
+func _receive_inventory(d: Dictionary) -> void:
+	inv_view = d
 
 
 @rpc("authority", "call_local", "reliable")

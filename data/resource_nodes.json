@@ -1,0 +1,8 @@
+{
+  "arbre":   {"item": "bois",    "hits": 4, "yield": 2, "tool": "hache", "tool_bonus": 2, "respawn": 40, "color": [0.15, 0.4, 0.15], "radius": 7},
+  "rocher":  {"item": "pierre",  "hits": 5, "yield": 2, "respawn": 60, "color": [0.55, 0.55, 0.55], "radius": 6},
+  "buisson": {"item": "fibre",   "hits": 2, "yield": 2, "respawn": 30, "color": [0.45, 0.65, 0.3], "radius": 5},
+  "fougere": {"item": "fougere", "hits": 1, "yield": 1, "respawn": 25, "color": [0.1, 0.55, 0.25], "radius": 4},
+  "prele":   {"item": "prele",   "hits": 1, "yield": 1, "respawn": 25, "color": [0.6, 0.6, 0.2], "radius": 4},
+  "cycas":   {"item": "cycas",   "hits": 1, "yield": 1, "respawn": 35, "color": [0.2, 0.55, 0.55], "radius": 4}
+}

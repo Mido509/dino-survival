@@ -7,14 +7,14 @@
 set -u
 G="${GODOT:-godot}"
 cd "$(dirname "$0")/.."
-"$G" --headless --path . -- --host --profile=host --quit-after=45 > /tmp/host.log 2>&1 &
+"$G" --headless --path . -- --seed=${SEED:-7} --host --profile=host --quit-after=65 > /tmp/host.log 2>&1 &
 sleep 3
-"$G" --headless --path . -- --join=127.0.0.1 --profile=client --bot --quit-after=40 > /tmp/client.log 2>&1
+"$G" --headless --path . -- --join=127.0.0.1 --profile=client --bot --quit-after=60 > /tmp/client.log 2>&1
 wait
 host=$(grep REPORT /tmp/host.log); client=$(grep REPORT /tmp/client.log)
 echo "$host"; echo "$client"
 val() { echo "$1" | sed -n "s/.*$2=\([0-9]*\).*/\1/p"; }
-captures=$(grep -c "capturé par" /tmp/host.log)
+captures=$(grep -c "apprivoisé par" /tmp/host.log)
 hits=$(val "$host" ally_hits)
 same_field=$([ "$(val "$host" wild)/$(val "$host" tamed)" = "$(val "$client" wild)/$(val "$client" tamed)" ] && echo 1 || echo 0)
 errors=$(grep -ci "error" /tmp/host.log /tmp/client.log | awk -F: '{s+=$2} END {print s}')
