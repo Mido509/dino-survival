@@ -95,6 +95,12 @@ func _physics_process(delta: float) -> void:
 		_send_input(dir, want_aim)
 		if Input.is_action_just_pressed("weapon_next"):
 			request_next_weapon()
+		if Input.is_action_just_pressed("build_wall"):
+			request_place("palissade")
+		if Input.is_action_just_pressed("build_gate"):
+			request_place("portail")
+		if Input.is_action_just_pressed("dismantle"):
+			request_dismantle()
 		if Input.is_action_just_pressed("use_item"):
 			var world := get_tree().get_first_node_in_group("world")
 			if world.near_ship(global_position):
@@ -295,14 +301,53 @@ func _do_place(item_id: String) -> void:
 	var kind: String = GameData.items().get(item_id, {}).get("placeable", "")
 	if kind == "" or inventory.count(item_id) == 0 or is_down():
 		return
+	var is_wall := bool(GameData.structures()[kind].get("wall", false))
 	var pos := global_position + facing * 20.0
-	if not world.can_place_at(pos):
+	var rot := 0
+	if is_wall:
+		var slot := Structure.wall_slot(global_position, facing)
+		pos = slot[0]
+		rot = slot[1]
+	if not world.can_place_at(pos, is_wall):
 		world.notify.rpc_id(peer_id, "Impossible de poser ici")
 		return
 	inventory.remove(item_id)
 	_push_inventory()
-	world.place_structure(kind, pos)
-	world.notify.rpc_id(peer_id, "Posé : %s" % GameData.item_name(StringName(item_id)))
+	world.place_structure(kind, pos, rot)
+	if not is_wall:
+		world.notify.rpc_id(peer_id, "Posé : %s" % GameData.item_name(StringName(item_id)))
+
+
+func request_dismantle() -> void:
+	if multiplayer.is_server():
+		_do_dismantle()
+	else:
+		_server_dismantle.rpc_id(1)
+
+
+@rpc("any_peer", "reliable")
+func _server_dismantle() -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
+		_do_dismantle()
+
+
+## Takes back the structure in front of the player (no loss).
+func _do_dismantle() -> void:
+	var world := get_tree().get_first_node_in_group("world")
+	var probe := global_position + facing * 12.0
+	var best: Structure = null
+	var best_d := 18.0
+	for st in world.structures_root.get_children():
+		var d := (st as Node2D).position.distance_to(probe)
+		if d < best_d and not st.is_queued_for_deletion():
+			best = st
+			best_d = d
+	if best == null:
+		world.notify.rpc_id(peer_id, "Rien à démonter")
+		return
+	var item: String = world.dismantle(best)
+	if item != "":
+		give(item, 1)
 
 
 func request_ship_deposit() -> void:
@@ -552,6 +597,11 @@ func _show_attack(rng: float, arc_deg: float) -> void:
 
 
 func _draw() -> void:
+	# build preview: where the next palisade would go
+	if is_local() and (int(inv_view.get("palissade", 0)) > 0 or int(inv_view.get("portail", 0)) > 0):
+		var slot := Structure.wall_slot(global_position, facing)
+		var sz := Vector2(4, 16) if slot[1] == 1 else Vector2(16, 4)
+		draw_rect(Rect2(slot[0] - global_position - sz / 2.0, sz), Color(1, 1, 1, 0.35), false, 1.0)
 	var col: Color = PEER_COLORS[0] if peer_id == 1 else PEER_COLORS[1 + peer_id % 3]
 	draw_rect(Rect2(-5, -8, 10, 14), col)
 	draw_rect(Rect2(-5, -8, 10, 14), Color.BLACK, false, 1.0)

@@ -20,6 +20,9 @@ Contrôles :
 | F | utiliser un objet (offrande) |
 | C | fabrication (cliquer une recette) |
 | I | inventaire |
+| B | poser une palissade (devant toi, perpendiculaire à ta visée) |
+| G | poser un portail |
+| X | démonter la construction devant toi (objet rendu) |
 | Échap | menu (reprendre, sauvegarder, quitter) |
 | F5 | sauvegarde rapide (hôte) |
 
@@ -55,6 +58,12 @@ Règles du prototype :
   - à 0 énergie le champ s'éteint : plus de zone sûre ni de régénération des alliés
   - départ : niveau 1, 30 d'énergie (environ 10 minutes)
 - Un allié sous 25 % de PV arrête de se battre et revient vers son propriétaire.
+- Palissades et enclos :
+  - palissade (établi : 2 bois + 1 fibre → 2 segments), portail (établi : 4 bois + 2 fibres + 1 pierre)
+  - les segments se posent sur les bords d'une grille de 16 px ; un contour blanc montre où ira le prochain
+  - le portail laisse passer joueurs et dinos apprivoisés, il bloque les dinos sauvages
+  - X démonte la construction devant toi et rend l'objet, sans perte
+  - un enclos est une zone fermée par palissades et portails (calcul par remplissage, `scripts/world/enclosure.gd`) : base du futur calcul de défense hors ligne
 
 ## Cartes et biomes
 Une carte par ère, décrite dans `data/eras/<ere>.json` : taille, biomes, ressources et espèces par biome.
@@ -109,6 +118,7 @@ GODOT=godot tests/run_all.sh    # tout
 - `weapons_test.sh` : gourdin sans tuer, apprivoisement d'un carnivore, tir à l'arc, combat des alliés
 - `boss_test.sh` : invocation, phase 2, victoire, récompense, victoire conservée après rechargement
 - `field_test.sh` : four, charbon, recharge du vaisseau, niveau 3, consommation et rayon
+- `wall_test.sh` : pose sur la grille, enclos fermé détecté, portail (sauvage bloqué, apprivoisé et joueur passent), démontage
 - `jump_test.sh` : vote et saut Trias -> Jurassique -> Trias avec un client, constructions propres à chaque ère, sauvegarde v2
 
 Outil de capture (rendu logiciel, écran virtuel) : `GODOT=godot tests/shot.sh /tmp/capture.png 5 -- --fresh --host --ui=craft`.

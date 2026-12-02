@@ -68,6 +68,7 @@ func _setup_input() -> void:
 		"move_left": [KEY_A, KEY_Q, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"attack": [KEY_SPACE], "capture": [KEY_E], "order": [KEY_R],
 		"equip_1": [KEY_1], "equip_2": [KEY_2], "equip_3": [KEY_3], "equip_4": [KEY_4], "equip_5": [KEY_5],
+		"build_wall": [KEY_B], "build_gate": [KEY_G], "dismantle": [KEY_X],
 		"ui_craft": [KEY_C], "ui_inventory": [KEY_I], "ui_pause": [KEY_ESCAPE], "use_item": [KEY_F],
 		"save": [KEY_F5], "weapon_next": [KEY_TAB],
 	}
@@ -121,7 +122,7 @@ func _build_scene() -> void:
 	structure_spawner.name = "StructureSpawner"
 	structure_spawner.spawn_path = NodePath("../Structures")
 	structure_spawner.spawn_function = func(d: Array) -> Node:
-		var st := Structure.new().setup(d[0], d[1])
+		var st := Structure.new().setup(d[0], d[1], d[3] if d.size() > 3 else 0)
 		st.position = d[2]
 		return st
 	add_child(structure_spawner)
@@ -296,6 +297,8 @@ func _handle_cmdline() -> void:
 			add_child(vb)
 		elif a == "--godmode" and OS.is_debug_build():
 			_godmode = true
+		elif a == "--bot=wall":
+			add_child(preload("res://scripts/world/test_bot_wall.gd").new())
 		elif a == "--bot=field":
 			add_child(preload("res://scripts/world/test_bot_field.gd").new())
 		elif a == "--bot=weapons":
@@ -455,7 +458,7 @@ func _load_era(target: String, state: Dictionary) -> void:
 		return
 	build_map(target, int(state["seed"]))
 	for st in state.get("structures", []):
-		place_structure(st["kind"], SaveGame.a2v(st["pos"]))
+		place_structure(st["kind"], SaveGame.a2v(st["pos"]), int(st.get("rot", 0)))
 	for n in state.get("nodes", []):
 		_node_counter += 1
 		var node: ResourceNode = node_spawner.spawn(["N%d" % _node_counter, n["kind"], SaveGame.a2v(n["pos"])])
@@ -632,20 +635,50 @@ func near_station(pos: Vector2, station: String) -> bool:
 
 
 ## True if a structure can be placed here (inside the map, not on another object).
-func can_place_at(pos: Vector2) -> bool:
+## Walls only need their own edge free and no resource right under them.
+func can_place_at(pos: Vector2, is_wall: bool = false) -> bool:
 	if pos.x < 12 or pos.y < 12 or pos.x > world_size.x - 12 or pos.y > world_size.y - 12:
 		return false
-	for root in [structures_root, nodes_root]:
-		for n in root.get_children():
-			if (n as Node2D).position.distance_to(pos) < 16.0 and not (n is ResourceNode and n.depleted):
+	for n in nodes_root.get_children():
+		var node := n as ResourceNode
+		if not node.depleted and node.position.distance_to(pos) < (node.radius() + 2.0 if is_wall else 16.0):
+			return false
+	for st in structures_root.get_children():
+		var other := st as Structure
+		var d := other.position.distance_to(pos)
+		if is_wall and other.is_wall():
+			if d < 2.0:
 				return false
+		elif d < (10.0 if is_wall or other.is_wall() else 16.0):
+			return false
 	return true
 
 
 ## Host only.
-func place_structure(kind: String, pos: Vector2) -> Structure:
+func place_structure(kind: String, pos: Vector2, rot: int = 0) -> Structure:
 	_structure_counter += 1
-	return structure_spawner.spawn(["S%d" % _structure_counter, kind, pos])
+	return structure_spawner.spawn(["S%d" % _structure_counter, kind, pos, rot])
+
+
+## Host only. Removes a structure and returns its item (no loss).
+func dismantle(st: Structure) -> String:
+	var item: String = st.def.get("item", "")
+	st.queue_free()
+	return item
+
+
+## Walls of the current map as a set of grid edges (for Enclosure).
+func wall_edges() -> Dictionary:
+	var out := {}
+	for w in get_tree().get_nodes_in_group("walls"):
+		if not w.is_queued_for_deletion():
+			out[(w as Structure).edge()] = true
+	return out
+
+
+func is_enclosed(pos: Vector2) -> Dictionary:
+	var cells := Vector2i(int(world_size.x / Structure.GRID), int(world_size.y / Structure.GRID))
+	return Enclosure.check(wall_edges(), Enclosure.cell_of(pos), cells)
 
 
 ## Host only. Spawns one wild creature.
@@ -828,7 +861,8 @@ func _quit_with_report() -> void:
 			items += int(me.inv_view[id])
 	var fb := get_tree().get_first_node_in_group("bot")
 	if fb and "log_lines" in fb:
-		print("FIELD " if fb.has_method("_mark") else "JUMP ", " ".join(fb.log_lines))
+		var tag := "WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP ")
+		print(tag, " ".join(fb.log_lines))
 	var wb := get_tree().get_first_node_in_group("bot")
 	if wb and "arrows_fired" in wb:
 		print("WEAPONS arrows_fired=%d club_kills=%d phase=%d" % [wb.arrows_fired, wb.club_kills, wb.phase])

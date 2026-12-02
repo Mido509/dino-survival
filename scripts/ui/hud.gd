@@ -110,7 +110,7 @@ func _ready() -> void:
 	field_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(field_label)
 
-	var hints := _label("[C] fabriquer  [I] inventaire  [R] ordre  [F] utiliser / vaisseau  [Échap] menu")
+	var hints := _label("[C] fabriquer  [I] inventaire  [B] palissade [G] portail [X] démonter  [R] ordre  [F] vaisseau  [Échap] menu")
 	hints.modulate = Color(1, 1, 1, 0.6)
 	hints.position = Vector2(6, 348)
 	add_child(hints)

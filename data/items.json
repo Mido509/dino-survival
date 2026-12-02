@@ -108,5 +108,13 @@
   "four": {
     "name": "Four à charbon",
     "placeable": "four"
+  },
+  "palissade": {
+    "name": "Palissade",
+    "placeable": "palissade"
+  },
+  "portail": {
+    "name": "Portail",
+    "placeable": "portail"
   }
 }

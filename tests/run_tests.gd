@@ -20,6 +20,7 @@ func _init() -> void:
 	_test_stations()
 	_test_force_field()
 	_test_save_migration()
+	_test_enclosure()
 	print("\n%d checks, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -278,3 +279,29 @@ func _test_save_migration() -> void:
 	for id in j.biome_ids():
 		for sp in j.biome(id).get("species", {}):
 			check(ResourceLoader.exists("res://data/species/%s.tres" % sp), "jurassique/%s: %s exists" % [id, sp])
+
+
+func _test_enclosure() -> void:
+	print("walls and enclosures")
+	# wall slots are perpendicular to the aim and on grid edges
+	var h := Structure.wall_slot(Vector2(100, 100), Vector2.DOWN)
+	check(h[1] == 0 and is_equal_approx(fmod(h[0].y, 16.0), 0.0), "aiming down: horizontal wall on a grid edge")
+	var v := Structure.wall_slot(Vector2(100, 100), Vector2.RIGHT)
+	check(v[1] == 1 and is_equal_approx(fmod(v[0].x, 16.0), 0.0), "aiming right: vertical wall on a grid edge")
+	# a closed 2x2 cell square around cells (10..11, 10..11)
+	var walls := {}
+	for x in [10, 11]:
+		walls[Vector3i(x, 10, 0)] = true   # top
+		walls[Vector3i(x, 12, 0)] = true   # bottom
+	for y in [10, 11]:
+		walls[Vector3i(10, y, 1)] = true   # left
+		walls[Vector3i(12, y, 1)] = true   # right
+	var map := Vector2i(100, 75)
+	var r := Enclosure.check(walls, Vector2i(10, 10), map)
+	check(r["enclosed"] and r["cells"] == 4, "closed square: enclosed, 4 cells (%s)" % str(r))
+	walls.erase(Vector3i(12, 11, 1))
+	check(not Enclosure.check(walls, Vector2i(10, 10), map)["enclosed"], "one missing segment: open")
+	check(not Enclosure.check({}, Vector2i(1, 1), map)["enclosed"], "map border never counts as a wall")
+	check(GameData.structures()["portail"]["gate"] and GameData.structures()["palissade"]["wall"], "gate and palisade data")
+	for k in GameData.structures():
+		check(GameData.items().has(GameData.structures()[k].get("item", "")), "%s gives back an item when dismantled" % k)

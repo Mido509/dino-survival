@@ -10,7 +10,8 @@
       0.38,
       0.2
     ],
-    "range": 40
+    "range": 40,
+    "item": "etabli"
   },
   "alchimie": {
     "name": "Table d'alchimie",
@@ -23,7 +24,8 @@
       0.3,
       0.45
     ],
-    "range": 40
+    "range": 40,
+    "item": "table_alchimie"
   },
   "four": {
     "name": "Four à charbon",
@@ -36,6 +38,36 @@
       0.42,
       0.4
     ],
-    "range": 40
+    "range": 40,
+    "item": "four"
+  },
+  "palissade": {
+    "name": "Palissade",
+    "item": "palissade",
+    "wall": true,
+    "size": [
+      16,
+      4
+    ],
+    "color": [
+      0.5,
+      0.35,
+      0.18
+    ]
+  },
+  "portail": {
+    "name": "Portail",
+    "item": "portail",
+    "wall": true,
+    "gate": true,
+    "size": [
+      16,
+      4
+    ],
+    "color": [
+      0.65,
+      0.5,
+      0.3
+    ]
   }
 }

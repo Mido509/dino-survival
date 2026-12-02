@@ -37,7 +37,7 @@ static func capture_era(world: Node) -> Dictionary:
 			"hits_left": node.hits_left, "respawn_t": node._respawn_t})
 	for st in world.structures_root.get_children():
 		if not st.is_queued_for_deletion():
-			e["structures"].append({"kind": (st as Structure).kind, "pos": v2a((st as Node2D).position)})
+			e["structures"].append({"kind": (st as Structure).kind, "pos": v2a((st as Node2D).position), "rot": (st as Structure).rot})
 	for d in world.dinos_root.get_children():
 		var dino := d as Dino
 		if dino.is_queued_for_deletion() or dino.is_boss() or dino.is_tamed():

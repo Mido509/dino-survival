@@ -117,5 +117,24 @@
     "count": 2,
     "key": 13,
     "station": "four"
+  },
+  "palissade": {
+    "inputs": {
+      "bois": 2,
+      "fibre": 1
+    },
+    "count": 2,
+    "key": 14,
+    "station": "etabli"
+  },
+  "portail": {
+    "inputs": {
+      "bois": 4,
+      "fibre": 2,
+      "pierre": 1
+    },
+    "count": 1,
+    "key": 15,
+    "station": "etabli"
   }
 }

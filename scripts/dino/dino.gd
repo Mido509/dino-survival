@@ -52,7 +52,7 @@ func _ready() -> void:
 	add_to_group("dinos")
 	species = load("res://data/species/%s.tres" % species_id)
 	collision_layer = 2
-	collision_mask = 1 | 2
+	collision_mask = 1 | 2 | Structure.LAYER_GATE   # wild dinos are stopped by gates
 	health = HealthComponent.new()
 	health.name = "Health"
 	health.max_health = species.max_health
@@ -115,6 +115,7 @@ func take_hit(amount: float, from: Node2D, knockback: Vector2 = Vector2.ZERO) ->
 func become_tamed(peer: int, rec: DinoRecord) -> void:
 	owner_peer = peer
 	record = rec
+	collision_mask = 1 | 2   # tamed dinos walk through gates
 	var world := get_tree().get_first_node_in_group("world")
 	if world and world._godmode:   # test option: tamed dinos cannot be knocked out either
 		health.max_health = 100000.0
