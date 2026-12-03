@@ -1000,7 +1000,7 @@ func _sync_field(level: int, energy: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not multiplayer.has_multiplayer_peer() or not multiplayer.is_server() or biomes == null:
+	if not _online() or not multiplayer.is_server() or biomes == null:
 		return
 	if field.tick(delta):
 		_field_down()
