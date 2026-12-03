@@ -136,5 +136,15 @@
     "count": 1,
     "key": 15,
     "station": "etabli"
+  },
+  "balise_renvoi": {
+    "inputs": {
+      "pierre": 2,
+      "charbon": 1,
+      "fibre": 1
+    },
+    "count": 1,
+    "key": 16,
+    "station": "etabli"
   }
 }

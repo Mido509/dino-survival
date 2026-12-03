@@ -1,24 +1,31 @@
 {
   "bois": {
-    "name": "Bois"
+    "name": "Bois",
+    "resource": true
   },
   "pierre": {
-    "name": "Pierre"
+    "name": "Pierre",
+    "resource": true
   },
   "fibre": {
-    "name": "Fibre"
+    "name": "Fibre",
+    "resource": true
   },
   "fougere": {
-    "name": "Fougère"
+    "name": "Fougère",
+    "resource": true
   },
   "prele": {
-    "name": "Prêle"
+    "name": "Prêle",
+    "resource": true
   },
   "cycas": {
-    "name": "Feuille de cycas"
+    "name": "Feuille de cycas",
+    "resource": true
   },
   "viande": {
-    "name": "Viande"
+    "name": "Viande",
+    "resource": true
   },
   "hache": {
     "name": "Hache en silex",
@@ -103,7 +110,8 @@
     "placeable": "alchimie"
   },
   "charbon": {
-    "name": "Charbon"
+    "name": "Charbon",
+    "resource": true
   },
   "four": {
     "name": "Four à charbon",
@@ -116,5 +124,8 @@
   "portail": {
     "name": "Portail",
     "placeable": "portail"
+  },
+  "balise_renvoi": {
+    "name": "Balise de renvoi"
   }
 }

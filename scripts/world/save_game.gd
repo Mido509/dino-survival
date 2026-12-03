@@ -59,6 +59,7 @@ static func capture(world: Node) -> Dictionary:
 		"counters": {"dino": world._dino_counter, "node": world._node_counter, "structure": world._structure_counter},
 		"bosses_defeated": world.bosses_defeated,
 		"field": {"level": world.field.level, "energy": world.field.energy},
+		"hold": world.ship_hold.to_dict(),
 		"ship": [],
 		"tamed": [],
 		"players": {},

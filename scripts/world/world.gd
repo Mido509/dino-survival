@@ -50,6 +50,8 @@ const AUTOSAVE_EVERY := 60.0
 var _messages: Array[String] = []
 ## Prototype stand-in for the ship storage: records of knocked-out tamed dinos.
 var ship_storage: Array[DinoRecord] = []
+## Team stock in the ship's hold (resources only). Host-owned, copied to clients for display.
+var ship_hold := Inventory.new()
 
 
 func _ready() -> void:
@@ -74,6 +76,7 @@ func _setup_input() -> void:
 		"attack": [KEY_SPACE], "capture": [KEY_E], "order": [KEY_R],
 		"equip_1": [KEY_1], "equip_2": [KEY_2], "equip_3": [KEY_3], "equip_4": [KEY_4], "equip_5": [KEY_5],
 		"build_wall": [KEY_B], "build_gate": [KEY_G], "dismantle": [KEY_X],
+		"send_home": [KEY_V], "recall": [KEY_T],
 		"ui_craft": [KEY_C], "ui_inventory": [KEY_I], "ui_pause": [KEY_ESCAPE], "use_item": [KEY_F],
 		"save": [KEY_F5], "weapon_next": [KEY_TAB],
 	}
@@ -163,6 +166,10 @@ func _build_scene() -> void:
 		var me := local_player()
 		if me:
 			me.request_ship_deposit())
+	hud.hold_requested.connect(func(action, item_id):
+		var me := local_player()
+		if me:
+			me.request_hold(action, item_id))
 	hud.ship_level_requested.connect(func(delta):
 		var me := local_player()
 		if me:
@@ -382,6 +389,8 @@ func _handle_cmdline() -> void:
 			add_child(vb)
 		elif a == "--godmode" and OS.is_debug_build():
 			_godmode = true
+		elif a == "--bot=home":
+			add_child(preload("res://scripts/world/test_bot_home.gd").new())
 		elif a == "--bot=struct":
 			add_child(preload("res://scripts/world/test_bot_struct.gd").new())
 		elif a == "--bot=wall":
@@ -442,6 +451,7 @@ func _on_player_registered(peer_id: int, sid: String) -> void:
 		return
 	if peer_id != 1:
 		_receive_map.rpc_id(peer_id, era_id, world_seed, BiomeMap.force_classic)
+		_sync_hold.rpc_id(peer_id, ship_hold.to_dict())
 		if res_field:
 			res_field.send_full_state(peer_id)
 		_sync_progress.rpc_id(peer_id, bosses_defeated)
@@ -526,6 +536,7 @@ func load_world() -> bool:
 	bosses_defeated.assign(data.get("bosses_defeated", []))
 	field.level = int(data["field"]["level"])
 	field.energy = float(data["field"]["energy"])
+	ship_hold.items = data.get("hold", {}).duplicate()
 	era_states = data["eras"].duplicate(true)
 	var current: String = data["current_era"]
 	var state: Dictionary = era_states.get(current, {})
@@ -914,6 +925,16 @@ func _field_down() -> void:
 	_sync_field.rpc(field.level, field.energy)
 
 
+func push_hold() -> void:
+	_sync_hold.rpc(ship_hold.to_dict())
+
+
+@rpc("authority", "call_local", "reliable")
+func _sync_hold(d: Dictionary) -> void:
+	if not multiplayer.is_server():
+		ship_hold.items = d.duplicate()
+
+
 @rpc("authority", "call_local", "unreliable")
 func _sync_field(level: int, energy: float) -> void:
 	field.level = level
@@ -1012,7 +1033,7 @@ func _quit_with_report() -> void:
 			items += int(me.inv_view[id])
 	var fb := get_tree().get_first_node_in_group("bot")
 	if fb and "log_lines" in fb:
-		var tag := "STRUCT " if "_uid" in fb else ("WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP "))
+		var tag := "HOME " if "_e0" in fb else "STRUCT " if "_uid" in fb else ("WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP "))
 		print(tag, " ".join(fb.log_lines))
 	var wb := get_tree().get_first_node_in_group("bot")
 	if wb and "arrows_fired" in wb:

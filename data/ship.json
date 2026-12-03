@@ -27,5 +27,7 @@
   "console_range": 40,
   "jump_cost": 20,
   "vote_seconds": 20,
-  "jump_countdown": 5
+  "jump_countdown": 5,
+  "recall_cost": 5,
+  "recall_seconds": 3
 }

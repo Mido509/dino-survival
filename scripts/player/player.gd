@@ -27,6 +27,9 @@ var equipped := "poing"
 var aim := Vector2.DOWN
 var _shot_counter := 0
 var ally_order: Dino.Order = Dino.Order.FOLLOW
+var _recall_t := 0.0          # host: seconds left before the recall to the ship
+var _recall_from := Vector2.ZERO
+var _last_hp := 0.0
 
 
 func setup(pid: int, sid: String) -> Player:
@@ -44,7 +47,11 @@ func _ready() -> void:
 	health.name = "Health"
 	health.max_health = 100.0
 	add_child(health)
-	health.health_changed.connect(func(_c, _m): queue_redraw())
+	health.health_changed.connect(func(c, _m):
+		queue_redraw()
+		if c < _last_hp and _recall_t > 0.0 and multiplayer.is_server():
+			_cancel_recall("Retour interrompu : tu as été touché")
+		_last_hp = c)
 	health.knocked_out.connect(_on_down)
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
@@ -101,6 +108,10 @@ func _physics_process(delta: float) -> void:
 			request_place("portail")
 		if Input.is_action_just_pressed("dismantle"):
 			request_dismantle()
+		if Input.is_action_just_pressed("send_home"):
+			request_send_home()
+		if Input.is_action_just_pressed("recall"):
+			request_recall()
 		if Input.is_action_just_pressed("use_item"):
 			var world := get_tree().get_first_node_in_group("world")
 			if world.near_ship(global_position):
@@ -124,6 +135,7 @@ func _physics_process(delta: float) -> void:
 				health.current_health = health.max_health
 			return
 		_attack_cd = maxf(0.0, _attack_cd - delta)
+		_tick_recall(delta)
 		velocity = input_dir * SPEED
 		facing = aim
 		move_and_slide()
@@ -612,3 +624,145 @@ func _draw() -> void:
 	if health:
 		draw_rect(Rect2(-8, -13, 16, 2), Color(0.2, 0, 0))
 		draw_rect(Rect2(-8, -13, 16 * health.ratio(), 2), Color(0.3, 1, 0.3))
+
+
+
+# --- Sending resources to the ship, and coming back to it --------------------------------
+
+func request_send_home() -> void:
+	if multiplayer.is_server():
+		_do_send_home()
+	else:
+		_server_send_home.rpc_id(1)
+
+
+@rpc("any_peer", "reliable")
+func _server_send_home() -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
+		_do_send_home()
+
+
+## Uses one beacon: every carried resource goes to the ship's hold.
+func _do_send_home() -> void:
+	var world := get_tree().get_first_node_in_group("world")
+	if is_down():
+		return
+	if inventory.count("balise_renvoi") <= 0:
+		world.notify.rpc_id(peer_id, "Il faut une balise de renvoi (établi)")
+		return
+	var sent := move_resources_to(world.ship_hold)
+	if sent == 0:
+		world.notify.rpc_id(peer_id, "Aucune ressource à envoyer")
+		return
+	inventory.remove("balise_renvoi")
+	_push_inventory()
+	world.push_hold()
+	world.notify.rpc_id(peer_id, "%d ressources envoyées au vaisseau" % sent)
+
+
+## Moves every resource item (not tools, weapons, brews or structures) into `hold`. Returns the count.
+func move_resources_to(hold: Inventory) -> int:
+	var sent := 0
+	for id in inventory.items.keys():
+		if GameData.items().get(id, {}).get("resource", false):
+			var n := inventory.count(id)
+			inventory.remove(id, n)
+			hold.add(id, n)
+			sent += n
+	return sent
+
+
+func request_recall() -> void:
+	if multiplayer.is_server():
+		_do_recall()
+	else:
+		_server_recall.rpc_id(1)
+
+
+@rpc("any_peer", "reliable")
+func _server_recall() -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
+		_do_recall()
+
+
+## Starts the return to the ship: stand still for a few seconds, paid with ship energy.
+func _do_recall() -> void:
+	var world := get_tree().get_first_node_in_group("world")
+	if is_down():
+		return
+	if _recall_t > 0.0:
+		_cancel_recall("Retour annulé")
+		return
+	if world.near_ship(global_position):
+		world.notify.rpc_id(peer_id, "Tu es déjà au vaisseau")
+		return
+	var cost := float(world.field.data["recall_cost"])
+	if world.field.energy < cost:
+		world.notify.rpc_id(peer_id, "Pas assez d'énergie au vaisseau (%d requis)" % int(cost))
+		return
+	_recall_t = float(world.field.data["recall_seconds"])
+	_recall_from = global_position
+	_last_hp = health.current_health
+	world.notify.rpc_id(peer_id, "Retour au vaisseau dans %d s : ne bouge pas" % int(_recall_t))
+
+
+func _cancel_recall(why: String) -> void:
+	_recall_t = 0.0
+	get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, why)
+
+
+func _tick_recall(delta: float) -> void:
+	if _recall_t <= 0.0:
+		return
+	if global_position.distance_to(_recall_from) > 6.0:
+		_cancel_recall("Retour annulé : tu as bougé")
+		return
+	_recall_t -= delta
+	if _recall_t > 0.0:
+		return
+	_recall_t = 0.0
+	var world := get_tree().get_first_node_in_group("world")
+	var cost := float(world.field.data["recall_cost"])
+	if world.field.energy < cost:
+		world.notify.rpc_id(peer_id, "Pas assez d'énergie au vaisseau")
+		return
+	world.field.energy -= cost
+	world._sync_field.rpc(world.field.level, world.field.energy)
+	var dest: Vector2 = world.ship_position() + Vector2(0, 26)
+	# allies that follow come along
+	for d in world.dinos_root.get_children():
+		var dino := d as Dino
+		if dino.is_tamed() and dino.owner_peer == peer_id and dino.order == Dino.Order.FOLLOW \
+				and dino.position.distance_to(global_position) < 300.0:
+			dino.position = dest + Vector2(randf_range(-20, 20), randf_range(8, 24))
+	position = dest
+	world.notify.rpc_id(peer_id, "De retour au vaisseau (-%d énergie)" % int(cost))
+
+
+func request_hold(action: String, item_id: String) -> void:
+	if multiplayer.is_server():
+		_do_hold(action, item_id)
+	else:
+		_server_hold.rpc_id(1, action, item_id)
+
+
+@rpc("any_peer", "reliable")
+func _server_hold(action: String, item_id: String) -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
+		_do_hold(action, item_id)
+
+
+## At the ship console: "deposit" puts every resource in the hold, "take" takes all of one item.
+func _do_hold(action: String, item_id: String) -> void:
+	var world := get_tree().get_first_node_in_group("world")
+	if not world.near_ship(global_position):
+		return
+	if action == "deposit":
+		move_resources_to(world.ship_hold)
+	elif action == "take":
+		var n: int = world.ship_hold.count(item_id)
+		if n > 0:
+			world.ship_hold.remove(item_id, n)
+			inventory.add(item_id, n)
+	_push_inventory()
+	world.push_hold()

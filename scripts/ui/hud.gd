@@ -9,6 +9,7 @@ signal craft_requested(recipe_key: int)
 signal place_requested(item_id: String)
 signal ship_deposit_requested
 signal ship_level_requested(level: int)
+signal hold_requested(action: String, item_id: String)
 signal jump_requested(era: String)
 signal vote_cast(yes: bool)
 signal resume_requested
@@ -110,7 +111,7 @@ func _ready() -> void:
 	field_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(field_label)
 
-	var hints := _label("[C] fabriquer  [I] inventaire  [B] palissade [G] portail [X] démonter  [R] ordre  [F] vaisseau  [Échap] menu")
+	var hints := _label("[C] fabriquer  [I] inventaire  [B] palissade [G] portail [X] démonter [V] envoyer [T] retour  [R] ordre  [F] vaisseau  [Échap] menu")
 	hints.modulate = Color(1, 1, 1, 0.6)
 	hints.position = Vector2(6, 348)
 	add_child(hints)
@@ -163,6 +164,7 @@ func refresh(me: Player, world: Node) -> void:
 			ship_bar.max_value = f.max_energy()
 			ship_bar.value = f.energy
 			_refresh_eras(world)
+			_refresh_hold(world)
 			ship_info.text = "Niveau %d / %d   rayon %d px   %s\nCharbon porté : %d" % [f.level, f.max_level(), f.radius(),
 				"consommation %d/min" % int(f.data["levels"][f.level]["per_minute"]) if f.level > 0 else "éteint", int(me.inv_view.get("charbon", 0))]
 	# hotbar
@@ -258,7 +260,7 @@ func toggle_ship() -> void:
 
 
 func _build_ship_panel() -> void:
-	ship_panel = _panel(Vector2(240, 130), "Vaisseau  [F]")
+	ship_panel = _panel(Vector2(260, 190), "Vaisseau  [F]")
 	var body: VBoxContainer = ship_panel.get_meta("body")
 	ship_bar = _bar(Vector2(200, 7), Color(0.4, 0.75, 1.0))
 	body.add_child(ship_bar)
@@ -280,12 +282,53 @@ func _build_ship_panel() -> void:
 		var delta: int = spec[1]
 		b.pressed.connect(func(): ship_level_requested.emit(delta))
 		row.add_child(b)
+	var ht := _label("Soute (commune)")
+	ht.modulate = Color(1, 0.85, 0.4)
+	body.add_child(ht)
+	var put := Button.new()
+	put.text = "Tout déposer"
+	put.add_theme_font_size_override("font_size", FONT)
+	put.focus_mode = Control.FOCUS_NONE
+	put.pressed.connect(func(): hold_requested.emit("deposit", ""))
+	body.add_child(put)
+	hold_grid = GridContainer.new()
+	hold_grid.columns = 3
+	body.add_child(hold_grid)
 	var t := _label("Voyager (saut : %d énergie, vote du groupe)" % 20)
 	t.modulate = Color(1, 0.85, 0.4)
 	body.add_child(t)
 	ship_panel.set_meta("jump_title", t)
 	era_row = HBoxContainer.new()
 	body.add_child(era_row)
+
+
+var hold_grid: GridContainer
+var _hold_hash := 0
+
+
+## Ship hold: one button per stored item; a click takes all of it.
+func _refresh_hold(world: Node) -> void:
+	var items: Dictionary = world.ship_hold.items
+	var h := items.hash()
+	if h == _hold_hash:
+		return
+	_hold_hash = h
+	for c in hold_grid.get_children():
+		c.queue_free()
+	if items.is_empty():
+		hold_grid.add_child(_label("vide"))
+		return
+	var keys := items.keys()
+	keys.sort()
+	for id in keys:
+		var b := Button.new()
+		b.text = "%s x%d" % [GameData.item_name(StringName(id)), int(items[id])]
+		b.tooltip_text = "Prendre tout"
+		b.add_theme_font_size_override("font_size", FONT)
+		b.focus_mode = Control.FOCUS_NONE
+		var item_id: String = id
+		b.pressed.connect(func(): hold_requested.emit("take", item_id))
+		hold_grid.add_child(b)
 
 
 func _refresh_eras(world: Node) -> void:

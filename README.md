@@ -23,6 +23,8 @@ Contrôles :
 | B | poser une palissade (devant toi, perpendiculaire à ta visée) |
 | G | poser un portail |
 | X | démonter la construction devant toi (objet rendu) |
+| V | utiliser une balise de renvoi : toutes tes ressources partent dans la soute du vaisseau |
+| T | retour au vaisseau : 3 s sans bouger ni être touché, coûte 5 d'énergie du vaisseau (T à nouveau pour annuler) |
 | Échap | menu (reprendre, sauvegarder, quitter) |
 | F5 | sauvegarde rapide (hôte) |
 
@@ -80,6 +82,12 @@ Trias (1600 × 1200) :
 Tempéraments : Eoraptor fuit toujours, Desmatosuchus (cuirassé) ne fuit jamais et riposte.
 Option `--seed=N` pour reproduire une carte.
 
+## Soute du vaisseau, balise et retour
+- La soute est commune à l'équipe et voyage avec le vaisseau. Elle ne prend que les ressources (bois, pierre, fibre, plantes, viande, charbon).
+- À la console (F près du vaisseau) : « Tout déposer » vide tes ressources dans la soute ; un clic sur un objet de la soute le prend en entier.
+- Balise de renvoi (établi : 2 pierre, 1 charbon, 1 fibre) : à usage unique, envoie toutes tes ressources dans la soute, où que tu sois.
+- Retour au vaisseau (T) : 3 s immobile, annulé si tu bouges ou si tu es touché ; coûte 5 d'énergie ; tes alliés en ordre « suivre » à moins de 300 px viennent avec toi.
+
 ## Carte du Trias (générée)
 - 9600 × 7200 px, recalculée sur chaque machine à partir de la graine (`scripts/world/map_gen.gd`).
 - Relief sur 3 niveaux : vallée (berges), mi-hauteur (forêt de fougères), plateaux (plaine aride). Falaises infranchissables, rampes là où passent les sentiers ; toute la carte est accessible depuis le vaisseau.
@@ -128,6 +136,7 @@ GODOT=godot tests/run_all.sh    # tout
 - `weapons_test.sh` : gourdin sans tuer, apprivoisement d'un carnivore, tir à l'arc, combat des alliés
 - `boss_test.sh` : invocation, phase 2, victoire, récompense, victoire conservée après rechargement
 - `field_test.sh` : four, charbon, recharge du vaisseau, niveau 3, consommation et rayon
+- `home_test.sh` : balise de renvoi, retour au vaisseau interrompu (coup, mouvement) puis réussi, soute prise et sauvegardée
 - `struct_test.sh` : carte générée avec un client : ressources par zones des deux côtés, récolte transmise, l'eau bloque, faune autour des joueurs, récoltes sauvegardées
 - `wall_test.sh` : pose sur la grille, enclos fermé détecté, portail (sauvage bloqué, apprivoisé et joueur passent), démontage
 - `jump_test.sh` : vote et saut Trias -> Jurassique -> Trias avec un client, constructions propres à chaque ère, sauvegarde v2
