@@ -107,20 +107,25 @@ func ground_textures() -> Array[Texture2D]:
 
 ## Structured map: R = terrain (0..2 biome, 3 water, 4 path, 5 cliff), G = level, one pixel per MapGen cell.
 func terrain_image() -> Image:
+	# R = terrain (0..2 biome, 3 water, 4 ramp, 5 ford), G = level / 2,
+	# B = cliff: 1 wall seen from the south (drop below it), 0.5 other cliff edge.
 	var img := Image.create(gen.cells.x, gen.cells.y, false, Image.FORMAT_RGB8)
 	for y in gen.cells.y:
 		for x in gen.cells.x:
-			var i := gen.idx(Vector2i(x, y))
+			var c := Vector2i(x, y)
+			var i := gen.idx(c)
 			var t := int(gen.biome[i])
+			var wall := 0.0
 			if gen.cliff[i] == 2:
 				t = 4
-			if gen.cliff[i] == 1:
-				t = 5
+			elif gen.cliff[i] == 1:
+				var below := c + Vector2i(0, 1)
+				wall = 1.0 if gen.inside(below) and gen.level[gen.idx(below)] < gen.level[i] else 0.5
 			if gen.river[i] == 1:
 				t = 3
 			elif gen.river[i] == 2:
-				t = 4
-			img.set_pixel(x, y, Color(t / 8.0, gen.level[i] / 2.0, 0))
+				t = 5   # ford: shallow water
+			img.set_pixel(x, y, Color(t / 8.0, gen.level[i] / 2.0, wall))
 	return img
 
 

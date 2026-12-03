@@ -617,6 +617,9 @@ func _draw() -> void:
 		var sz := Vector2(4, 16) if slot[1] == 1 else Vector2(16, 4)
 		draw_rect(Rect2(slot[0] - global_position - sz / 2.0, sz), Color(1, 1, 1, 0.35), false, 1.0)
 	var col: Color = PEER_COLORS[0] if peer_id == 1 else PEER_COLORS[1 + peer_id % 3]
+	draw_set_transform(Vector2(0, 6), 0.0, Vector2(1.0, 0.4))
+	draw_circle(Vector2.ZERO, 6.0, Color(0, 0, 0, 0.25))
+	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(-5, -8, 10, 14), col)
 	draw_rect(Rect2(-5, -8, 10, 14), Color.BLACK, false, 1.0)
 	draw_line(Vector2.ZERO, facing * 9.0, Color.WHITE, 1.0)

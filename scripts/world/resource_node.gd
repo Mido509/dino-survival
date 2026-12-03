@@ -117,8 +117,12 @@ func _draw() -> void:
 		return
 	var tex := texture_for(kind)
 	if tex:
-		# feet of the sprite on the node position
+		# feet of the sprite on the node position, with a soft shadow under it
 		var sz := tex.get_size()
+		if not depleted:
+			draw_set_transform(Vector2(0, radius() * 0.5 - 1.0), 0.0, Vector2(1.0, 0.4))
+			draw_circle(Vector2.ZERO, sz.x * 0.42, Color(0, 0, 0, 0.22))
+			draw_set_transform(Vector2.ZERO)
 		var o := Vector2(randf_range(-1, 1), 0) if _shake > 0.0 else Vector2.ZERO
 		draw_texture(tex, Vector2(-floorf(sz.x / 2.0), -sz.y + radius() * 0.5) + o)
 		return

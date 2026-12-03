@@ -278,7 +278,8 @@ func _build_structured_ground(ground: Sprite2D, tex: Array[Texture2D]) -> void:
 	var idx := biomes.terrain_image()
 	ground.texture = ImageTexture.create_from_image(idx)
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/ground.gdshader")
+	mat.shader = preload("res://shaders/ground_structured.gdshader")
+	mat.set_shader_parameter("index_map", ground.texture)
 	var all: Array = tex.duplicate()
 	for extra in ["sol_eau", "sol_sentier", "sol_falaise"]:
 		all.append(load("res://assets/decor/%s.png" % extra))
@@ -287,10 +288,7 @@ func _build_structured_ground(ground: Sprite2D, tex: Array[Texture2D]) -> void:
 	mat.set_shader_parameter("map_cells", Vector2(idx.get_width(), idx.get_height()))
 	mat.set_shader_parameter("cell", float(MapGen.CELL))
 	mat.set_shader_parameter("tile", 96.0)
-	mat.set_shader_parameter("jitter", 0.35)
-	mat.set_shader_parameter("relief", true)
 	mat.set_shader_parameter("trails", ImageTexture.create_from_image(biomes.trail_image()))
-	mat.set_shader_parameter("has_trails", true)
 	ground.material = mat
 
 

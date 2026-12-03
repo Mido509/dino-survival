@@ -14,6 +14,7 @@ var gen: MapGen
 var chunks := {}           # Vector2i -> Array[int] (uids)
 var loaded := {}           # Vector2i -> Array[ResourceNode]
 var depleted := {}         # uid -> seconds before it grows back (host); clients only use the keys
+var decor := {}            # Vector2i -> DecorChunk (visual only)
 var _t := 0.0
 
 
@@ -66,6 +67,9 @@ func _refresh_chunks() -> void:
 				if is_instance_valid(n):
 					n.queue_free()
 			loaded.erase(c)
+			if decor.has(c):
+				decor[c].queue_free()
+				decor.erase(c)
 	for c in want:
 		if not loaded.has(c):
 			_load_chunk(c)
@@ -83,6 +87,10 @@ func _load_chunk(c: Vector2i) -> void:
 		n.depleted = depleted.has(uid)
 		list.append(n)
 	loaded[c] = list
+	if DisplayServer.get_name() != "headless":
+		var d := DecorChunk.new().setup(gen, world.world_seed, c, CHUNK)
+		world.add_child(d)
+		decor[c] = d
 
 
 func node_for(uid: int) -> ResourceNode:
@@ -161,6 +169,10 @@ func load_state(d: Dictionary) -> void:
 
 
 func clear() -> void:
+	for c in decor:
+		if is_instance_valid(decor[c]):
+			decor[c].queue_free()
+	decor.clear()
 	for c in loaded:
 		for n in loaded[c]:
 			if is_instance_valid(n):

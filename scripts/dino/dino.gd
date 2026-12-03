@@ -329,6 +329,9 @@ func _draw() -> void:
 	var col := species.placeholder_color
 	if _hurt_flash > 0.0:
 		col = Color.WHITE
+	draw_set_transform(Vector2(0, s.y / 2.0), 0.0, Vector2(1.0, 0.35))
+	draw_circle(Vector2.ZERO, s.x * 0.55, Color(0, 0, 0, 0.25))
+	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(-s / 2.0, s), col)
 	draw_rect(Rect2(-s / 2.0, s), Color.BLACK, false, 1.0)
 	if is_tamed():
