@@ -82,7 +82,7 @@ static func weighted_pick(weights: Dictionary, rng: RandomNumberGenerator) -> St
 
 
 ## Ground image: one pixel per cell, drawn scaled up. Slight checker for texture.
-## One pixel per cell, R = biome index / 4 (for shaders/ground.gdshader).
+## One pixel per cell, R = biome index / 8 (for shaders/ground.gdshader).
 func index_image(cell: int) -> Image:
 	var w := int(size.x / cell)
 	var h := int(size.y / cell)
@@ -90,7 +90,7 @@ func index_image(cell: int) -> Image:
 	for y in h:
 		for x in w:
 			var i := _ids.find(biome_at(Vector2(x * cell + cell / 2.0, y * cell + cell / 2.0)))
-			img.set_pixel(x, y, Color(i / 4.0, 0, 0))
+			img.set_pixel(x, y, Color(i / 8.0, 0, 0))
 	return img
 
 

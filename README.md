@@ -88,6 +88,17 @@ Option `--seed=N` pour reproduire une carte.
 - Balise de renvoi (établi : 2 pierre, 1 charbon, 1 fibre) : à usage unique, envoie toutes tes ressources dans la soute, où que tu sois.
 - Retour au vaisseau (T) : 3 s immobile, annulé si tu bouges ou si tu es touché ; coûte 5 d'énergie ; tes alliés en ordre « suivre » à moins de 300 px viennent avec toi.
 
+## Poste de travail
+- Établi : 6 bois, 3 pierre, 2 fibre. Se pose comme un poste de fabrication. F près du poste ouvre son panneau.
+- « Mettre au travail » : tes alliés qui te suivent, à moins de 140 px, travaillent au poste (3 par poste). « Rappeler » : ils te suivent à nouveau. « Prendre la production » : tout passe dans ton inventaire.
+- Production selon le premier rôle utile de l'espèce (`data/work.json`) :
+  - récolte (Plateosaurus, Desmatosuchus) : 4 par minute, la plante du biome du poste (cycas, fougère, prêle) et de la fibre ;
+  - chasse (Coelophysis, Herrerasaurus) : 2 viandes par minute, et ils gardent le poste ;
+  - exploration (Eoraptor) : 3 par minute, fibre et pierre.
+- Stock limité à 400 objets par poste ; au-delà, la production est perdue.
+- Les ouvriers restent dans leur ère : ils ne montent pas dans le vaisseau au saut, et continuent si leur propriétaire est déconnecté.
+- Absence (jeu fermé ou autre ère) : la production est calculée au retour, 8 h maximum. Une part est perdue selon le danger du biome (part de prédateurs) : rien si le poste est dans un enclos fermé, moitié moins avec un chasseur parmi les ouvriers, tout le danger sinon. Aucun dino n'est perdu. Un message résume la production à l'arrivée.
+
 ## Carte du Trias (générée)
 - 9600 × 7200 px, recalculée sur chaque machine à partir de la graine (`scripts/world/map_gen.gd`).
 - Relief sur 3 niveaux : vallée (berges), mi-hauteur (forêt de fougères), plateaux (plaine aride). Falaises infranchissables, rampes là où passent les sentiers ; toute la carte est accessible depuis le vaisseau.
@@ -136,6 +147,7 @@ GODOT=godot tests/run_all.sh    # tout
 - `weapons_test.sh` : gourdin sans tuer, apprivoisement d'un carnivore, tir à l'arc, combat des alliés
 - `boss_test.sh` : invocation, phase 2, victoire, récompense, victoire conservée après rechargement
 - `field_test.sh` : four, charbon, recharge du vaisseau, niveau 3, consommation et rayon
+- `work_test.sh` : poste de travail, production en direct, récolte, rappel et réaffectation, ouvriers sauvegardés, production pendant l'absence
 - `home_test.sh` : balise de renvoi, retour au vaisseau interrompu (coup, mouvement) puis réussi, soute prise et sauvegardée
 - `struct_test.sh` : carte générée avec un client : ressources par zones des deux côtés, récolte transmise, l'eau bloque, faune autour des joueurs, récoltes sauvegardées
 - `wall_test.sh` : pose sur la grille, enclos fermé détecté, portail (sauvage bloqué, apprivoisé et joueur passent), démontage
@@ -145,7 +157,7 @@ Outil de capture (rendu logiciel, écran virtuel) : `GODOT=godot tests/shot.sh /
 
 Les autres tests tournent sur l'ancienne petite carte (`--map=classic`), plus stable pour les robots qui ne savent pas contourner les falaises.
 
-Options de test (build debug seulement) : `--spawn-at=x,y` fait apparaître le premier joueur à cet endroit. `--give=objet:nombre,...` donne des objets aux joueurs à leur arrivée, `--godmode` rend les joueurs quasi invincibles.
+Options de test (build debug seulement) : `--spawn-at=x,y` fait apparaître le premier joueur à cet endroit ; `--work-speed=N` multiplie la production des postes ; `--offline-skew=S` ajoute S secondes d'absence au chargement. `--give=objet:nombre,...` donne des objets aux joueurs à leur arrivée, `--godmode` rend les joueurs quasi invincibles.
 
 ## Structure
 - `data/species/` : une espèce = un fichier `.tres` (aucun code à écrire)

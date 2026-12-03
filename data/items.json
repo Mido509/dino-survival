@@ -127,5 +127,9 @@
   },
   "balise_renvoi": {
     "name": "Balise de renvoi"
+  },
+  "poste_travail": {
+    "name": "Poste de travail",
+    "placeable": "poste"
   }
 }

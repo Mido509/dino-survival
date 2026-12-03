@@ -1,0 +1,13 @@
+{
+  "_doc": "Production des dinos au poste de travail. Rôles : 0 monture, 1 récolte, 2 combat, 3 exploration, 4 base. Seul le premier rôle productif compte.",
+  "workers_per_post": 3,
+  "stock_cap": 400,
+  "offline_cap_hours": 8,
+  "roles": {
+    "1": {"name": "récolte", "per_minute": 4, "by_biome": {"plaine_aride": "cycas", "foret_fougeres": "fougere", "berges": "prele"}, "extra": {"fibre": 1}},
+    "2": {"name": "chasse", "per_minute": 2, "items": {"viande": 1}, "guard": true},
+    "3": {"name": "exploration", "per_minute": 3, "items": {"fibre": 2, "pierre": 1}},
+    "4": {"name": "chantier", "per_minute": 3, "items": {"bois": 2, "pierre": 1}}
+  },
+  "protection": {"enclosed": 0.0, "guard": 0.5, "open": 1.0}
+}

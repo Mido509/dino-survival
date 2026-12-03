@@ -116,6 +116,8 @@ func _physics_process(delta: float) -> void:
 			var world := get_tree().get_first_node_in_group("world")
 			if world.near_ship(global_position):
 				world.hud.toggle_ship()
+			elif world.post_near(global_position):
+				world.hud.toggle_post()
 			else:
 				request_use()
 		if Input.is_action_just_pressed("attack"):
@@ -766,3 +768,34 @@ func _do_hold(action: String, item_id: String) -> void:
 			inventory.add(item_id, n)
 	_push_inventory()
 	world.push_hold()
+
+
+
+# --- Work posts ----------------------------------------------------------------------------
+
+func request_post(action: String) -> void:
+	if multiplayer.is_server():
+		_do_post(action)
+	else:
+		_server_post.rpc_id(1, action)
+
+
+@rpc("any_peer", "reliable")
+func _server_post(action: String) -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
+		_do_post(action)
+
+
+## "assign": following allies start working; "release": your workers follow you; "take": collect the stock.
+func _do_post(action: String) -> void:
+	var world := get_tree().get_first_node_in_group("world")
+	var post: Structure = world.post_near(global_position)
+	if post == null:
+		return
+	match action:
+		"assign":
+			world.assign_workers(self, post)
+		"release":
+			world.release_workers(self, post)
+		"take":
+			world.take_post_stock(self, post)

@@ -146,5 +146,15 @@
     "count": 1,
     "key": 16,
     "station": "etabli"
+  },
+  "poste_travail": {
+    "inputs": {
+      "bois": 6,
+      "pierre": 3,
+      "fibre": 2
+    },
+    "count": 1,
+    "key": 17,
+    "station": "etabli"
   }
 }

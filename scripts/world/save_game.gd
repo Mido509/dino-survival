@@ -39,11 +39,22 @@ static func capture_era(world: Node) -> Dictionary:
 			"hits_left": node.hits_left, "respawn_t": node._respawn_t})
 	for st in world.structures_root.get_children():
 		if not st.is_queued_for_deletion():
-			e["structures"].append({"kind": (st as Structure).kind, "pos": v2a((st as Node2D).position), "rot": (st as Structure).rot})
+			var entry := {"kind": (st as Structure).kind, "pos": v2a((st as Node2D).position), "rot": (st as Structure).rot}
+			if (st as Structure).is_post():
+				entry["stock"] = (st as Structure).stock.duplicate()
+				entry["progress"] = (st as Structure).progress.duplicate()
+			e["structures"].append(entry)
+	e["workers"] = []
 	for d in world.dinos_root.get_children():
 		var dino := d as Dino
-		if dino.is_queued_for_deletion() or dino.is_boss() or dino.is_tamed():
-			continue   # bosses are not saved; tamed dinos belong to the common part
+		if dino.is_queued_for_deletion() or dino.is_boss():
+			continue   # bosses are not saved
+		if dino.order == Dino.Order.WORK and is_instance_valid(dino.work_post):
+			dino.record.health = dino.health.current_health
+			e["workers"].append({"record": dino.record.to_dict(), "hp": dino.health.current_health, "post": v2a(dino.work_post.position)})
+			continue   # workers stay with their era
+		if dino.is_tamed():
+			continue   # other tamed dinos belong to the common part
 		e["wild"].append({"species": String(dino.species_id), "pos": v2a(dino.position), "hp": dino.health.current_health})
 	return e
 
@@ -67,7 +78,7 @@ static func capture(world: Node) -> Dictionary:
 	}
 	for d in world.dinos_root.get_children():
 		var dino := d as Dino
-		if dino.is_tamed() and not dino.is_queued_for_deletion():
+		if dino.is_tamed() and not dino.is_queued_for_deletion() and dino.order != Dino.Order.WORK:
 			data["tamed"].append({"order": dino.order, "hp": dino.health.current_health, "record": dino.record.to_dict()})
 	for rec in world.ship_storage:
 		data["ship"].append(rec.to_dict())

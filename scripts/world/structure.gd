@@ -10,6 +10,10 @@ const LAYER_GATE := 4
 var kind := ""
 var rot := 0
 var def := {}
+## Work post: produced items waiting to be collected, fractions in progress, number of workers.
+var stock := {}
+var progress := {}
+var workers := 0
 
 
 func setup(node_name: String, k: String, r: int = 0) -> Structure:
@@ -43,6 +47,10 @@ func is_gate() -> bool:
 func size() -> Vector2:
 	var s := Vector2(def["size"][0], def["size"][1])
 	return Vector2(s.y, s.x) if rot == 1 else s
+
+
+func is_post() -> bool:
+	return bool(def.get("work", false))
 
 
 func station_range() -> float:
@@ -89,5 +97,11 @@ func _draw() -> void:
 	elif kind == "alchimie":
 		draw_circle(Vector2(0, -1), 3.5, Color(0.25, 0.6, 0.4))
 		draw_circle(Vector2(0, -1), 3.5, Color.BLACK, false, 1.0)
+	elif is_post():
+		draw_rect(Rect2(-sz.x / 2 + 2, -sz.y / 2 - 4, 3, 5), Color(0.4, 0.3, 0.2))
+		draw_rect(Rect2(sz.x / 2 - 5, -sz.y / 2 - 4, 3, 5), Color(0.4, 0.3, 0.2))
+		draw_line(Vector2(-sz.x / 2 + 2, -sz.y / 2 - 4), Vector2(sz.x / 2 - 2, -sz.y / 2 - 4), Color(0.7, 0.6, 0.3), 1.0)
+		if WorkRules.stock_total(stock) > 0:
+			draw_circle(Vector2(0, -sz.y / 2 - 8), 2.0, Color(1.0, 0.85, 0.3))
 	elif kind == "four":
 		draw_circle(Vector2(0, 1), 3.0, Color(1.0, 0.5, 0.15))

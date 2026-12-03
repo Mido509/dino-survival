@@ -21,6 +21,7 @@ func _init() -> void:
 	_test_force_field()
 	_test_save_migration()
 	_test_enclosure()
+	_test_work()
 	print("\n%d checks, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -305,3 +306,32 @@ func _test_enclosure() -> void:
 	check(GameData.structures()["portail"]["gate"] and GameData.structures()["palissade"]["wall"], "gate and palisade data")
 	for k in GameData.structures():
 		check(GameData.items().has(GameData.structures()[k].get("item", "")), "%s gives back an item when dismantled" % k)
+
+
+func _test_work() -> void:
+	print("work posts")
+	var plat := WorkRules.species(&"plateosaurus")
+	var coelo := WorkRules.species(&"coelophysis")
+	var eo := WorkRules.species(&"eoraptor")
+	var r := WorkRules.rates(plat, "foret_fougeres")
+	check(r.has("fougere") and r.has("fibre"), "herbivore gatherer: ferns + fibre in the forest (%s)" % str(r))
+	check(WorkRules.rates(plat, "berges").has("prele"), "herbivore gatherer: horsetail on the banks")
+	check(is_equal_approx(r.values().reduce(func(a, b): return a + b), 4.0), "gatherer makes 4 items per minute")
+	check(WorkRules.rates(coelo, "plaine_aride").keys() == ["viande"] and WorkRules.is_guard(coelo), "carnivore hunts meat and guards")
+	check(WorkRules.rates(eo, "foret_fougeres").has("pierre"), "explorer brings stone and fibre")
+	# production with fractions and cap
+	var stock := {}
+	var prog := {}
+	WorkRules.produce(stock, prog, {"viande": 2.0}, 0.25)
+	check(stock.is_empty() and is_equal_approx(prog["viande"], 0.5), "half an item waits in progress")
+	WorkRules.produce(stock, prog, {"viande": 2.0}, 0.25)
+	check(int(stock.get("viande", 0)) == 1, "then makes one")
+	WorkRules.produce(stock, prog, {"viande": 2.0}, 1000.0)
+	check(WorkRules.stock_total(stock) == int(WorkRules.data()["stock_cap"]), "stock never exceeds the cap")
+	# protection
+	var d := WorkRules.danger({"species": {"coelophysis": 3, "desmatosuchus": 2}})
+	check(is_equal_approx(d, 0.6), "arid plain danger = 3/5 predators")
+	check(is_equal_approx(WorkRules.kept_share(d, true, false), 1.0), "enclosed post keeps everything")
+	check(is_equal_approx(WorkRules.kept_share(d, false, true), 0.7), "guarded post loses half the danger")
+	check(is_equal_approx(WorkRules.kept_share(d, false, false), 0.4), "open post loses the full danger")
+	check(is_equal_approx(WorkRules.offline_minutes(48 * 3600.0), 8 * 60.0), "absence capped at 8 hours")

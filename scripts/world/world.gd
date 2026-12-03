@@ -166,6 +166,10 @@ func _build_scene() -> void:
 		var me := local_player()
 		if me:
 			me.request_ship_deposit())
+	hud.post_requested.connect(func(action):
+		var me := local_player()
+		if me:
+			me.request_post(action))
 	hud.hold_requested.connect(func(action, item_id):
 		var me := local_player()
 		if me:
@@ -377,7 +381,9 @@ func _handle_cmdline() -> void:
 				elif which == "pause":
 					hud.toggle_pause(true)
 				elif which == "ship":
-					hud.toggle_ship())
+					hud.toggle_ship()
+				elif which == "post":
+					hud.toggle_post())
 		elif a.begins_with("--defeated=") and OS.is_debug_build():
 			for b in a.get_slice("=", 1).split(","):
 				bosses_defeated.append(b)
@@ -389,6 +395,8 @@ func _handle_cmdline() -> void:
 			add_child(vb)
 		elif a == "--godmode" and OS.is_debug_build():
 			_godmode = true
+		elif a == "--bot=work":
+			add_child(preload("res://scripts/world/test_bot_work.gd").new())
 		elif a == "--bot=home":
 			add_child(preload("res://scripts/world/test_bot_home.gd").new())
 		elif a == "--bot=struct":
@@ -409,6 +417,10 @@ func _handle_cmdline() -> void:
 			# debug: first player appears here, e.g. --spawn-at=3000,2400
 			var xy := a.get_slice("=", 1).split(",")
 			_debug_spawn = Vector2(float(xy[0]), float(xy[1]))
+		elif a.begins_with("--work-speed=") and OS.is_debug_build():
+			work_speed = float(a.get_slice("=", 1))
+		elif a.begins_with("--offline-skew=") and OS.is_debug_build():
+			offline_skew = float(a.get_slice("=", 1))
 		elif a == "--map=classic":
 			BiomeMap.force_classic = true   # tests: small noise map instead of the structured one
 		elif a == "--fresh":
@@ -484,6 +496,13 @@ func _on_player_registered(peer_id: int, sid: String) -> void:
 			rec.stasis = ""
 			_spawn_tamed(rec, pos + Vector2(randf_range(-20, 20), randf_range(10, 25)), p.ally_order, rec.health, peer_id)
 			back += 1
+	for d in dinos_root.get_children():
+		if (d as Dino).order == Dino.Order.WORK and (d as Dino).record.owner_stable_id == sid:
+			(d as Dino).owner_peer = peer_id
+	if peer_id != 1:
+		for post in posts():
+			_sync_post.rpc_id(peer_id, post.name, post.stock, workers_of(post).size())
+	_send_away_report(peer_id)
 	_log("Joueur %d arrivé%s" % [peer_id, " (%d dinos sortis du vaisseau)" % back if back else ""])
 
 
@@ -494,6 +513,9 @@ func _on_player_left(peer_id: int) -> void:
 		# their dinos go into stasis in the ship until they come back
 		for d in dinos_root.get_children():
 			var dino := d as Dino
+			if dino.order == Dino.Order.WORK and dino.owner_peer == peer_id:
+				dino.owner_peer = -1   # keeps working while its owner is away
+				continue
 			if dino.owner_peer == peer_id and not dino.is_queued_for_deletion():
 				dino.record.stasis = "owner_away"
 				dino.record.health = dino.health.current_health
@@ -569,7 +591,23 @@ func _load_era(target: String, state: Dictionary) -> void:
 	if res_field:
 		res_field.load_state(state.get("res_depleted", {}))
 	for st in state.get("structures", []):
-		place_structure(st["kind"], SaveGame.a2v(st["pos"]), int(st.get("rot", 0)))
+		var placed := place_structure(st["kind"], SaveGame.a2v(st["pos"]), int(st.get("rot", 0)))
+		placed.stock = st.get("stock", {}).duplicate()
+		placed.progress = st.get("progress", {}).duplicate()
+	for w in state.get("workers", []):
+		var post := post_near(SaveGame.a2v(w["post"]), 2.0)
+		if post == null:
+			continue
+		var rec := DinoRecord.from_dict(w["record"])
+		rec.stasis = ""
+		var owner := _peer_of(rec.owner_stable_id)
+		var dino := _spawn_tamed(rec, post.position + Vector2(randf_range(-14, 14), 18), Dino.Order.WORK, float(w["hp"]), owner)
+		dino.work_post = post
+	_away_report.clear()
+	if state.has("left_at"):
+		_apply_absence(Time.get_unix_time_from_system() - float(state["left_at"]))
+	for post in posts():
+		_sync_post.rpc(post.name, post.stock, workers_of(post).size())
 	for n in state.get("nodes", []):
 		_node_counter += 1
 		var node: ResourceNode = node_spawner.spawn(["N%d" % _node_counter, n["kind"], SaveGame.a2v(n["pos"])])
@@ -579,6 +617,14 @@ func _load_era(target: String, state: Dictionary) -> void:
 	for w in state.get("wild", []):
 		var d := spawn_wild(StringName(w["species"]), SaveGame.a2v(w["pos"]))
 		d.health.current_health = float(w["hp"])
+
+
+## Peer of a connected player by stable id, or -1 (owner offline: the dino stays tamed and works).
+func _peer_of(sid: String) -> int:
+	for p in players_root.get_children():
+		if (p as Player).stable_id == sid:
+			return (p as Player).peer_id
+	return -1
 
 
 ## Eras the group may travel to (unlocked by bosses), in order.
@@ -667,7 +713,7 @@ func jump_to(target: String) -> void:
 	# 2. tamed dinos in the field board the ship
 	for d in dinos_root.get_children():
 		var dino := d as Dino
-		if dino.is_tamed():
+		if dino.is_tamed() and dino.order != Dino.Order.WORK:
 			dino.record.stasis = "jump"
 			dino.record.health = dino.health.current_health
 			store_in_ship(dino.record)
@@ -703,6 +749,8 @@ func jump_to(target: String) -> void:
 	_sync_field.rpc(field.level, field.energy)
 	_jumping = false
 	notify.rpc("Arrivée au %s" % biomes.era["name"])
+	for line in _away_report:
+		notify.rpc(line)
 	save_world()
 
 
@@ -949,6 +997,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if field.tick(delta):
 		_field_down()
+	_tick_work(delta)
 	if not _vote.is_empty():
 		_vote["t_left"] -= delta
 		if _vote["t_left"] <= 0.0:
@@ -1033,7 +1082,7 @@ func _quit_with_report() -> void:
 			items += int(me.inv_view[id])
 	var fb := get_tree().get_first_node_in_group("bot")
 	if fb and "log_lines" in fb:
-		var tag := "HOME " if "_e0" in fb else "STRUCT " if "_uid" in fb else ("WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP "))
+		var tag := "WORK " if "_post" in fb else "HOME " if "_e0" in fb else "STRUCT " if "_uid" in fb else ("WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP "))
 		print(tag, " ".join(fb.log_lines))
 	var wb := get_tree().get_first_node_in_group("bot")
 	if wb and "arrows_fired" in wb:
@@ -1045,3 +1094,137 @@ func _quit_with_report() -> void:
 		"host" if multiplayer.is_server() else "client", players_root.get_child_count(), wild, tamed,
 		ship_storage.size(), Dino.ally_hits, items, nodes_root.get_children().filter(func(n): return n.depleted).size()])
 	get_tree().quit()
+
+
+# --- Work posts ---------------------------------------------------------------------------
+## Dinos assigned to a post produce by their role (WorkRules). Production runs live on the host,
+## and is computed on return for the time nobody was in this era (game closed or era left).
+
+var work_speed := 1.0          # debug: --work-speed=N multiplies production
+var offline_skew := 0.0        # debug: --offline-skew=S adds S seconds of absence on return
+var _work_t := 0.0
+var _away_report: Array[String] = []
+
+
+func posts() -> Array:
+	return structures_root.get_children().filter(func(s): return (s as Structure).is_post() and not s.is_queued_for_deletion())
+
+
+func post_near(pos: Vector2, dist := 40.0) -> Structure:
+	for st in posts():
+		if (st as Node2D).position.distance_to(pos) < dist:
+			return st
+	return null
+
+
+func workers_of(post: Structure) -> Array:
+	return dinos_root.get_children().filter(func(d): return (d as Dino).order == Dino.Order.WORK and (d as Dino).work_post == post and not d.is_queued_for_deletion())
+
+
+func _post_rates(post: Structure) -> Dictionary:
+	var sum := {}
+	var biome := biomes.biome_at(post.position)
+	for d in workers_of(post):
+		var r := WorkRules.rates((d as Dino).species, biome)
+		for k in r:
+			sum[k] = float(sum.get(k, 0.0)) + float(r[k])
+	return sum
+
+
+func _tick_work(delta: float) -> void:
+	_work_t += delta
+	if _work_t < 1.0:
+		return
+	for post in posts():
+		var added := WorkRules.produce(post.stock, post.progress, _post_rates(post), _work_t / 60.0 * work_speed)
+		var n := workers_of(post).size()
+		if not added.is_empty() or n != post.workers:
+			_sync_post.rpc(post.name, post.stock, n)
+	_work_t = 0.0
+
+
+@rpc("authority", "call_local", "reliable")
+func _sync_post(post_name: String, stock: Dictionary, workers: int) -> void:
+	var post := structures_root.get_node_or_null(post_name) as Structure
+	if post:
+		post.stock = stock.duplicate()
+		post.workers = workers
+		post.queue_redraw()
+
+
+## Host. The player's following allies near the post start working there.
+func assign_workers(p: Player, post: Structure) -> void:
+	var room := int(WorkRules.data()["workers_per_post"]) - workers_of(post).size()
+	var n := 0
+	for d in dinos_root.get_children():
+		var dino := d as Dino
+		if room <= 0:
+			break
+		if dino.owner_peer != p.peer_id or dino.order != Dino.Order.FOLLOW or dino.position.distance_to(post.position) > 140.0:
+			continue
+		if WorkRules.role_of(dino.species).is_empty():
+			continue
+		dino.set_order(Dino.Order.WORK)
+		dino.work_post = post
+		room -= 1
+		n += 1
+	notify.rpc_id(p.peer_id, "%d dino(s) au travail" % n if n > 0 else "Aucun allié qui te suit à proximité (ou poste plein : %d max)" % int(WorkRules.data()["workers_per_post"]))
+	_sync_post.rpc(post.name, post.stock, workers_of(post).size())
+
+
+## Host. The player's dinos working at this post follow them again.
+func release_workers(p: Player, post: Structure) -> void:
+	var n := 0
+	for d in workers_of(post):
+		var dino := d as Dino
+		if dino.record.owner_stable_id == p.stable_id:
+			dino.owner_peer = p.peer_id
+			dino.set_order(Dino.Order.FOLLOW)
+			dino.work_post = null
+			n += 1
+	notify.rpc_id(p.peer_id, "%d dino(s) te suivent" % n if n > 0 else "Aucun de tes dinos ne travaille ici")
+	_sync_post.rpc(post.name, post.stock, workers_of(post).size())
+
+
+## Host. Everything produced goes to the player's inventory.
+func take_post_stock(p: Player, post: Structure) -> void:
+	var total := 0
+	for k in post.stock:
+		p.inventory.add(k, int(post.stock[k]))
+		total += int(post.stock[k])
+	post.stock.clear()
+	p._push_inventory()
+	_sync_post.rpc(post.name, post.stock, workers_of(post).size())
+	notify.rpc_id(p.peer_id, "Récolté au poste : %d objets" % total if total > 0 else "Le poste est vide")
+
+
+func _is_enclosed_post(post: Structure) -> bool:
+	if not biomes:
+		return false
+	return bool(is_enclosed(post.position)["enclosed"])
+
+
+## Host, after loading an era from its saved state: what the workers made while nobody was here.
+func _apply_absence(seconds: float) -> void:
+	var minutes := WorkRules.offline_minutes(seconds + offline_skew)
+	if minutes <= 0.0:
+		return
+	for post in posts():
+		var ws := workers_of(post)
+		if ws.is_empty():
+			continue
+		var enclosed := _is_enclosed_post(post)
+		var guarded := ws.any(func(d): return WorkRules.is_guard((d as Dino).species))
+		var danger := WorkRules.danger(biomes.biome(biomes.biome_at(post.position)))
+		var share := WorkRules.kept_share(danger, enclosed, guarded)
+		var added := WorkRules.produce(post.stock, post.progress, _post_rates(post), minutes, share)
+		var parts: Array[String] = []
+		for k in added:
+			parts.append("%d %s" % [added[k], GameData.item_name(StringName(k)).to_lower()])
+		var why := "protégé par l'enclos" if enclosed else ("gardé, %d %% perdu" % int(round((1.0 - share) * 100)) if guarded else "%d %% perdu, faute de protection" % int(round((1.0 - share) * 100)))
+		_away_report.append("Poste de travail : %s pendant ton absence (%s)" % [", ".join(parts) if not parts.is_empty() else "rien", why])
+
+
+func _send_away_report(peer: int) -> void:
+	for line in _away_report:
+		notify.rpc_id(peer, line)

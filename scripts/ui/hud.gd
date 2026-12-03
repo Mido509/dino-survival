@@ -10,6 +10,7 @@ signal place_requested(item_id: String)
 signal ship_deposit_requested
 signal ship_level_requested(level: int)
 signal hold_requested(action: String, item_id: String)
+signal post_requested(action: String)
 signal jump_requested(era: String)
 signal vote_cast(yes: bool)
 signal resume_requested
@@ -120,6 +121,7 @@ func _ready() -> void:
 	_build_inventory_panel()
 	_build_pause_panel()
 	_build_ship_panel()
+	_build_post_panel()
 	_build_vote_panel()
 
 
@@ -157,6 +159,8 @@ func refresh(me: Player, world: Node) -> void:
 	else:
 		field_label.text = "Champ de force ÉTEINT   énergie %d/%d" % [f.energy, f.max_energy()]
 		field_label.modulate = Color(1, 0.45, 0.4)
+	if post_panel.visible:
+		_refresh_post(world, me)
 	if ship_panel.visible:
 		if not world.near_ship(me.position):
 			ship_panel.hide()
@@ -243,7 +247,7 @@ func toggle_pause(can_save: bool) -> void:
 
 
 func any_panel_open() -> bool:
-	return craft_panel.visible or inv_panel.visible or pause_panel.visible or ship_panel.visible
+	return craft_panel.visible or inv_panel.visible or pause_panel.visible or ship_panel.visible or post_panel.visible
 
 
 func close_panels() -> void:
@@ -251,6 +255,45 @@ func close_panels() -> void:
 	inv_panel.hide()
 	pause_panel.hide()
 	ship_panel.hide()
+	post_panel.hide()
+
+
+var post_panel: PanelContainer
+var post_info: Label
+
+
+func toggle_post() -> void:
+	craft_panel.hide()
+	inv_panel.hide()
+	ship_panel.hide()
+	post_panel.visible = not post_panel.visible
+
+
+func _build_post_panel() -> void:
+	post_panel = _panel(Vector2(240, 110), "Poste de travail  [F]")
+	var body: VBoxContainer = post_panel.get_meta("body")
+	post_info = _label("")
+	body.add_child(post_info)
+	for spec in [["Mettre au travail mes dinos qui me suivent", "assign"], ["Rappeler mes dinos", "release"], ["Prendre la production", "take"]]:
+		var b := Button.new()
+		b.text = spec[0]
+		b.add_theme_font_size_override("font_size", FONT)
+		b.focus_mode = Control.FOCUS_NONE
+		var action: String = spec[1]
+		b.pressed.connect(func(): post_requested.emit(action))
+		body.add_child(b)
+
+
+func _refresh_post(world: Node, me: Node2D) -> void:
+	var post: Structure = world.post_near(me.position)
+	if post == null:
+		post_panel.hide()
+		return
+	var parts: Array[String] = []
+	for k in post.stock:
+		parts.append("%s x%d" % [GameData.item_name(StringName(k)), int(post.stock[k])])
+	post_info.text = "Ouvriers : %d / %d\nProduction : %s  (max %d)" % [post.workers, int(WorkRules.data()["workers_per_post"]),
+		", ".join(parts) if not parts.is_empty() else "rien pour l'instant", int(WorkRules.data()["stock_cap"])]
 
 
 func toggle_ship() -> void:

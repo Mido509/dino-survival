@@ -15,7 +15,7 @@ const DEFEND_RANGE := 70.0
 ## Allies stop hitting a wild dino below this health ratio, so the player can capture it.
 const ALLY_RESTRAINT := 0.3
 
-enum Order { FOLLOW, ATTACK, STAY }
+enum Order { FOLLOW, ATTACK, STAY, WORK }
 
 ## Number of hits dealt by allies (debug / tests).
 static var ally_hits := 0
@@ -31,6 +31,9 @@ var owner_peer := 0
 var record: DinoRecord
 var order: Order = Order.FOLLOW
 var _stay_pos := Vector2.ZERO
+## WORK order (host): the post this dino works at. owner_peer is -1 while the owner is offline.
+var work_post: Structure = null
+var _work_t := 0.0
 
 var _target: Node2D
 var _wander_dir := Vector2.ZERO
@@ -212,6 +215,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _tamed_behaviour() -> Vector2:
+	if order == Order.WORK:
+		return _work_behaviour()
 	var owner_node := _find_player(owner_peer)
 	if owner_node == null:
 		return Vector2.ZERO
@@ -233,6 +238,23 @@ func _tamed_behaviour() -> Vector2:
 	if to_anchor.length() > (4.0 if order == Order.STAY else FOLLOW_DISTANCE):
 		return to_anchor.normalized()
 	return Vector2.ZERO
+
+
+## At the work post: potters around it, comes back if it drifted away.
+func _work_behaviour() -> Vector2:
+	if not is_instance_valid(work_post) or work_post.is_queued_for_deletion():
+		order = Order.STAY
+		_stay_pos = global_position
+		work_post = null
+		return Vector2.ZERO
+	var to := work_post.global_position + Vector2(0, 18) - global_position
+	if to.length() > 36.0:
+		return to.normalized()
+	_work_t -= get_physics_process_delta_time()
+	if _work_t <= 0.0:
+		_work_t = randf_range(1.5, 3.5)
+		_wander_dir = Vector2.ZERO if randf() < 0.5 else Vector2.from_angle(randf() * TAU) * 0.4
+	return _wander_dir
 
 
 ## Enemy choice for an ally: defend first, then the owner's target when ordered to attack.
