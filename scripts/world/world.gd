@@ -280,6 +280,12 @@ func _build_structured_ground(ground: Sprite2D, tex: Array[Texture2D]) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/ground_structured.gdshader")
 	mat.set_shader_parameter("index_map", ground.texture)
+	var atlas_json := "res://assets/tiles/%s_atlas.json" % biomes.era_id
+	if FileAccess.file_exists(atlas_json):
+		var atlas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(atlas_json))
+		mat.set_shader_parameter("atlas", load(atlas_json.replace(".json", ".png")))
+		mat.set_shader_parameter("dual_map", ImageTexture.create_from_image(biomes.dual_tile_image(atlas)))
+		mat.set_shader_parameter("has_atlas", true)
 	if ResourceLoader.exists("res://assets/decor/falaise_paroi.png"):
 		mat.set_shader_parameter("wall", load("res://assets/decor/falaise_paroi.png"))
 		mat.set_shader_parameter("has_wall", true)

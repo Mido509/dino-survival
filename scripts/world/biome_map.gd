@@ -150,6 +150,95 @@ func trail_image() -> Image:
 	return img
 
 
+## Terrain names of the tile atlas, per cell (paths made 4-connected so they read as continuous).
+const T_EAU := 0
+const T_BERGES := 1
+const T_SENTIER := 2
+const T_TERRE := 3
+const T_FORET := 4
+const T_NAMES := ["eau", "berges", "sentier", "terre", "foret"]
+
+
+func cell_terrains() -> PackedByteArray:
+	var t := PackedByteArray()
+	t.resize(gen.cells.x * gen.cells.y)
+	for y in gen.cells.y:
+		for x in gen.cells.x:
+			var i := gen.idx(Vector2i(x, y))
+			var v: int = [T_TERRE, T_FORET, T_BERGES][gen.biome[i]]
+			if gen.path[i] == 1 or gen.cliff[i] == 2 or gen.river[i] == 2:
+				v = T_SENTIER
+			elif gen.river[i] == 1:
+				v = T_EAU
+			t[i] = v
+	# diagonal steps of a path get an extra cell, so the autotile draws a continuous trail
+	var add: Array[int] = []
+	for y in range(gen.cells.y - 1):
+		for x in range(gen.cells.x - 1):
+			var a := t[gen.idx(Vector2i(x, y))] == T_SENTIER
+			var b := t[gen.idx(Vector2i(x + 1, y))] == T_SENTIER
+			var c := t[gen.idx(Vector2i(x, y + 1))] == T_SENTIER
+			var d := t[gen.idx(Vector2i(x + 1, y + 1))] == T_SENTIER
+			if a and d and not b and not c:
+				add.append(gen.idx(Vector2i(x + 1, y)))
+			elif b and c and not a and not d:
+				add.append(gen.idx(Vector2i(x, y)))
+	for i in add:
+		if t[i] != T_EAU and gen.cliff[i] == 0:
+			t[i] = T_SENTIER
+	return t
+
+
+## Dual grid: one tile per cell corner, chosen from the 4 cells around it.
+## Returns an RG8 image of (cells + 1): R = atlas column, G = atlas row (raw bytes).
+func dual_tile_image(atlas: Dictionary) -> Image:
+	var t := cell_terrains()
+	var sets: Array = atlas["sets"]
+	var masks: Dictionary = atlas["masks"]
+	var rows := int(atlas["rows_per_set"])
+	var w := gen.cells.x + 1
+	var h := gen.cells.y + 1
+	var img := Image.create(w, h, false, Image.FORMAT_RG8)
+	for y in h:
+		for x in w:
+			var cs := []
+			for o in [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 0)]:
+				var c: Vector2i = (Vector2i(x, y) + o).clamp(Vector2i.ZERO, gen.cells - Vector2i.ONE)
+				cs.append(t[gen.idx(c)])
+			var up: int = cs.max()
+			var low: int = -1
+			for v in cs:
+				if v != up and v > low:
+					low = v
+			var key := ""
+			var mask := ""
+			if low == -1:
+				# one terrain: a full tile from any set where it appears
+				for k in sets:
+					var parts: PackedStringArray = k.split("_")
+					if parts[0] == T_NAMES[up]:
+						key = k
+						mask = "1111"
+						break
+					if parts[1] == T_NAMES[up]:
+						key = k
+						mask = "0000"
+						break
+			else:
+				key = "%s_%s" % [T_NAMES[up], T_NAMES[low]]
+				if not key in sets:
+					key = "%s_berges" % T_NAMES[up]   # rare pairs fall back on banks
+					if not key in sets:
+						key = sets[0]
+				for v in cs:
+					mask += "1" if v == up else "0"
+			var choices: Array = masks[mask]
+			var pick: Array = choices[(x * 7 + y * 13) % choices.size()]
+			var row: int = sets.find(key) * rows + int(pick[1])
+			img.set_pixel(x, y, Color8(int(pick[0]), row, 0))
+	return img
+
+
 ## Structured map without shaders (headless, tests): flat colours.
 func terrain_color_image() -> Image:
 	var cols := [Color(0.62, 0.45, 0.33), Color(0.30, 0.40, 0.20), Color(0.42, 0.45, 0.38),

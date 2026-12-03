@@ -14,6 +14,9 @@ uniform sampler2D tex4 : filter_nearest, repeat_enable;   // path
 uniform sampler2D tex5 : filter_nearest, repeat_enable;   // cliff rock
 uniform sampler2D wall : filter_nearest, repeat_enable;   // cliff face, one cell high, tiles horizontally
 uniform bool has_wall = false;
+uniform sampler2D atlas : filter_nearest;      // autotile atlas (32 px tiles)
+uniform sampler2D dual_map : filter_nearest;   // RG8: atlas column, row for each cell corner
+uniform bool has_atlas = false;
 uniform sampler2D trails : filter_nearest;
 uniform sampler2D index_map : filter_nearest;   // same image as the sprite texture
 uniform vec2 map_cells;
@@ -73,8 +76,20 @@ void fragment() {
 	}
 	vec4 c = tex_of(best, px, TIME);
 	float margin = bw - second;
+	if (has_atlas) {
+		// dual grid: the tile under this pixel sits on the cell corners
+		vec2 dp = px + cell * 0.5;
+		vec2 dc = floor(dp / cell);
+		vec2 local = dp - dc * cell;
+		vec2 dsz = vec2(textureSize(dual_map, 0));
+		vec2 t = floor(texture(dual_map, (dc + 0.5) / dsz).rg * 255.0 + 0.5);
+		vec2 asz = vec2(textureSize(atlas, 0));
+		c = texture(atlas, (t * cell + local + 0.5) / asz);
+		margin = 1.0;
+		best = -1;
+	}
 	// trails (8 px mask) over land
-	if (best != 3 && best != 5) {
+	if (!has_atlas && best != 3 && best != 5) {
 		vec2 tj = (vec2(hash(px), hash(px + 5.0)) - 0.5) * 3.0;
 		if (texture(trails, clamp((world + tj) / (map_cells * cell), vec2(0.0), vec2(0.9999))).r > 0.5) {
 			c = tex_of(4, px, TIME);
