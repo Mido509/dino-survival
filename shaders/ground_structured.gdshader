@@ -12,6 +12,8 @@ uniform sampler2D tex2 : filter_nearest, repeat_enable;   // banks
 uniform sampler2D tex3 : filter_nearest, repeat_enable;   // water
 uniform sampler2D tex4 : filter_nearest, repeat_enable;   // path
 uniform sampler2D tex5 : filter_nearest, repeat_enable;   // cliff rock
+uniform sampler2D wall : filter_nearest, repeat_enable;   // cliff face, one cell high, tiles horizontally
+uniform bool has_wall = false;
 uniform sampler2D trails : filter_nearest;
 uniform sampler2D index_map : filter_nearest;   // same image as the sprite texture
 uniform vec2 map_cells;
@@ -89,7 +91,12 @@ void fragment() {
 	float lvl = here.g * 2.0;
 	c.rgb *= 1.0 + 0.06 * lvl;
 	float ly = mod(px.y, cell);
-	if (here.b > 0.9) {
+	if (here.b > 0.9 && has_wall) {
+		// south-facing cliff: drawn face (grass rim included), darker towards the foot
+		vec2 ws = vec2(textureSize(wall, 0));
+		c = texture(wall, vec2(mod(px.x, ws.x) + 0.5, ly * ws.y / cell + 0.5) / ws);
+		c.rgb *= mix(1.0, 0.8, ly / cell);
+	} else if (here.b > 0.9) {
 		// south-facing cliff: lit rim on top, rock wall, darker foot
 		if (ly < 4.0) c.rgb *= 1.18;
 		else if (ly < 5.0) c.rgb *= 0.55;

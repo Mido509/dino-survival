@@ -280,6 +280,9 @@ func _build_structured_ground(ground: Sprite2D, tex: Array[Texture2D]) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/ground_structured.gdshader")
 	mat.set_shader_parameter("index_map", ground.texture)
+	if ResourceLoader.exists("res://assets/decor/falaise_paroi.png"):
+		mat.set_shader_parameter("wall", load("res://assets/decor/falaise_paroi.png"))
+		mat.set_shader_parameter("has_wall", true)
 	var all: Array = tex.duplicate()
 	for extra in ["sol_eau", "sol_sentier", "sol_falaise"]:
 		all.append(load("res://assets/decor/%s.png" % extra))
