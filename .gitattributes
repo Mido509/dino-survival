@@ -1,0 +1,6 @@
+# Fins de ligne LF partout, comme les écrit Godot (évite que project.godot
+# et les scènes apparaissent modifiés sous Windows à chaque ouverture).
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.map binary
