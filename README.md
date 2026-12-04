@@ -1,5 +1,7 @@
 # dino-survival (titre provisoire)
 
+> Pour reprendre le développement (nouvelle conversation ou séance) : lire d'abord [`docs/PASSATION.md`](docs/PASSATION.md).
+
 Survie-craft 2D vue de dessus, progression par boss, capture de dinosaures. Coop jusqu'à 4 joueurs, l'hôte fait autorité.
 Moteur : **Godot 4.7.1**.
 

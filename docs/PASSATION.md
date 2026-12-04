@@ -1,0 +1,146 @@
+# Passation : tout ce qu'il faut savoir pour reprendre le développement
+
+À lire en premier par toute nouvelle conversation ou session de travail.
+Mis à jour le 4 décembre 2026, au commit b0fa9f5.
+
+## 1. Le projet en une phrase
+
+Jeu 2D vu de dessus sous Godot 4.7.1 (GDScript). Survie et artisanat en monde ouvert, progression par boss façon Terraria, collection et apprivoisement de dinosaures. Coop jusqu'à 4 joueurs. Sortie visée sur Steam.
+
+Concept actuel : un biologiste voyage dans le temps pour documenter la faune et la flore de chaque ère. Il rencontre trois peuples (Égarés, Sauriens, Résonants) dont les quêtes donnent des indices sur des espèces cachées.
+
+## 2. Où sont les choses
+
+| Quoi | Où |
+| --- | --- |
+| Code (dépôt privé) | https://github.com/Mido509/dino-survival, branche `main` |
+| Dossier de travail de Mido | `E:\Projets_Claude\Survival_Dino` (sources d'images, notes, Godot Windows) |
+| Copie locale du dépôt chez Mido | `E:\Projets_Claude\Survival_Dino\dino-survival` (pas forcément à jour : faire `git pull`) |
+| Images sources Retro Diffusion | `E:\Projets_Claude\Survival_Dino\art\sources\retro_diffusion\` (dont `faune_trias_sources.zip`) |
+| Journal des séances | `E:\Projets_Claude\Survival_Dino\notes\journal.md` |
+| Concept validé | doc du projet claude.ai « projet de jeu vidéo » : `claude/concept_biologiste.md` |
+| Game design (GDD) | https://claude.ai/artifact/F4o7kV4iDg75uY8S1qYSvX |
+| Cahier de test | https://claude.ai/artifact/E64hFnQEzcDn1iShQNZZJf (sections jusqu'aux postes de travail seulement, à compléter) |
+| Atlas des 50 animaux du Trias (source) | PDF fourni par Mido, données reprises dans `data/atlas/trias.json` |
+| Tour ComfyUI (machine « m500 ») | `C:\Users\cyclo\Documents\.ComfyUI_windows_portable`, serveur sur http://127.0.0.1:8188 |
+
+## 3. Règles de travail (demandées par Mido)
+
+- Français, tutoiement, phrases courtes. Pas de tirets cadratin, pas de flatterie.
+- Reformuler la demande, poser 1 à 3 questions si la réponse en dépend, annoncer le plan avant un gros travail.
+- Ne jamais inventer un chiffre ou une source. Signaler les incertitudes et les erreurs de raisonnement de Mido.
+- **Lancer tous les tests et attendre leurs résultats avant chaque commit.**
+- Commits en français, avec les lignes d'attribution demandées par la session.
+- Ne jamais écrire dans un dossier nommé `.claude` (refusé).
+- Ne pas chercher à contourner un refus d'écriture (par exemple dans `custom_nodes` de ComfyUI) : demander à Mido de copier le fichier.
+
+## 4. Retro Diffusion (génération des images)
+
+- Mido a un forfait Retro Diffusion. **Règle absolue : rien de facturé hors forfait.** L'usage du forfait est autorisé.
+- La clé API est dans `ComfyUI/.env` (`RD_API_KEY`). Elle ne doit jamais être lue ni manipulée.
+- Le relais `tools/retro_diffusion/retro_diffusion_proxy.py` est installé dans `ComfyUI/custom_nodes`. Il ajoute deux routes au serveur ComfyUI :
+  - `POST /rd/cost` : coût sans rien générer ;
+  - `POST /rd/generate` : génère, et les images arrivent dans `ComfyUI/output/retro_diffusion/`.
+- Accès depuis une session cloud : navigateur intégré du bureau Claude (outils `Claude_Browser`) sur http://127.0.0.1:8188/system_stats, puis `fetch` en JavaScript. Ça marche même quand Mido est sur son PC de travail, si la tour est allumée.
+- Garde-fou à redéfinir après chaque rechargement de la page. Il refuse tout ce qui ne passe pas par le forfait et plafonne la séance :
+
+```js
+window.ledger=window.ledger||[]; window.spent=()=>window.ledger.reduce((a,b)=>a+(b.cost||0),0);
+window.rd = async (body)=>{ const c=await fetch('/rd/cost',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json()); const est=c.balance_cost_if_balance??c.balance_cost; if(c.would_use!=='plan') return {refused:true,why:'hors forfait'}; if(window.spent()+est>5.0) return {refused:true,why:'plafond séance'}; const r=await fetch('/rd/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json()); if(!r.error) window.ledger.push({name:body.name,cost:est,files:r.files}); return {...r,est}; };
+```
+
+- Images de référence pour l'image vers image : les déposer dans `ComfyUI/input/atlas/` (outil `device_commit_files`), puis les lire dans la page avec `fetch('/view?filename=NOM&subfolder=atlas&type=input')` et les passer en base64 dans `input_image`.
+- Récupérer les résultats : `device_stage_files` sur `ComfyUI/output/retro_diffusion/<fichier>.png`.
+- Styles utiles et limites constatées :
+  - `rd_tile__single_tile` : tuiles raccordables.
+  - `rd_tile__tileset_advanced` : transitions entre deux terrains, avec `input_image` et `extra_input_image`.
+  - `rd_tile__tile_object` : petits objets de 16 à 96 px, fond transparent.
+  - `rd_plus__topdown_asset` : bâtiments, 64 px minimum, fond blanc à retirer.
+  - `rd_plus__default` en image vers image : animaux, avec `strength` autour de 0,62 et `remove_bg` à true. 64 px minimum sur chaque côté, sinon erreur 400.
+- 2 tâches à la fois au maximum sur le forfait.
+- Toujours archiver les sources dans `art/sources/retro_diffusion` chez Mido.
+- Usage cumulé au 4 décembre : environ 9 à 10 $ de forfait sur la période, aucun dépassement.
+
+## 5. Lancer et tester
+
+- Godot (session cloud) : `/home/claude/tools/godot`. Chez Mido : `E:\Projets_Claude\Survival_Dino\godot\`.
+- Après tout ajout d'image : `godot --headless --import --path .`
+- Tous les tests : `GODOT=<godot> tests/run_all.sh`. Ce sont 16 suites d'intégration plus les tests unitaires `tests/run_tests.gd` (213 vérifications).
+- Dans une session cloud, chaque commande est limitée à 600 s. Lancer les suites par lots de 4 ou 5, avec `timeout 170` par suite.
+- Le test unitaire de la grande carte prend environ 20 s.
+- Capture d'écran : `tests/shot.sh SORTIE.png SECONDES <arguments du jeu>` (Xvfb). Sur la grande carte, attendre au moins 45 s, le temps de la génération.
+- Vue d'ensemble de la carte : `godot --headless --path . --script res://tests/map_preview.gd -- --seed=7 --out=/tmp/map.png`.
+- Arguments de débogage utiles :
+
+| Argument | Effet |
+| --- | --- |
+| `--seed=N --world=NOM --fresh --profile=P --host` | Nouvelle partie hébergée |
+| `--map=small` | Carte structurée à l'ancienne taille, pour des tests rapides |
+| `--map=classic` | Ancienne petite carte au bruit |
+| `--spawn-at=x,y` | Position de départ |
+| `--godmode` | Invincible |
+| `--give=objet:n,...` | Objets au départ |
+| `--zoo` | Un animal de chaque espèce autour du joueur |
+| `--clock=JOUR,FRACTION` | Heure de départ (0 = lever, 0,7 = nuit) |
+| `--rain` | Pluie (saison humide) |
+| `--time-speed=N` | Accélère le temps |
+| `--ui=codex\|talk\|ship\|craft` | Ouvre un panneau au départ |
+| `--bot=...` | Scénarios de test automatiques |
+
+## 6. Architecture (fichiers clés)
+
+- `scripts/world/world.gd` : le gros fichier.
+  - Session et réseau hôte/client.
+  - Construction de la carte, faune autour des joueurs, espèces cachées.
+  - Journal (codex), labo, quêtes, horloge, ponts, campements.
+  - Sauvegarde et arguments de débogage.
+- `scripts/world/map_gen.gd` : génération de la carte structurée depuis la graine.
+  - Mers (est et baie en bas à gauche), rivières et gués, relief sur 3 niveaux.
+  - Falaises et rampes, biomes (aride, forêt, berges, plage).
+  - Points d'intérêt, sentiers (arbre couvrant et A*), ponts, campements, ressources.
+- `scripts/world/biome_map.gd` : interface de la carte pour le jeu. Images pour le shader (index, grille double de l'atlas, sentiers), eau et mer, biome d'une position.
+- `shaders/ground_structured.gdshader` : sol (atlas en grille double, falaises organiques, sentiers lissés, gués, mer, eau animée).
+- `scripts/world/ambience.gd` : vent, ciel jour/nuit, pluie, lumières, poissons, éclaboussures.
+- `shaders/sway.gdshader` : plantes au vent, arbres transparents devant le joueur.
+- `scripts/dino/dino.gd` : IA (sauvage, apprivoisé, travail), habitats (terre, eau, mer, air), sprite et animation par le code. `boss.gd` pour le boss.
+- `scripts/player/player.gd` : joueur. Les actions passent par l'hôte en RPC.
+- `scripts/world/codex.gd`, `quests.gd`, `clock.gd` : logique pure du journal et du labo, des quêtes et de la réputation, de l'heure et des saisons.
+- `scripts/ui/hud.gd` : HUD et panneaux (artisanat, inventaire, vaisseau, poste, journal [J], dialogue [F]).
+- `scripts/world/save_game.gd` : sauvegarde JSON par monde, avec une partie commune et une partie par ère.
+- Données :
+  - `data/eras/trias.json` : taille de carte, biomes, espèces par biome, eau, mer, air, espèces cachées.
+  - `data/species/*.tres` : 50 espèces, générées par `tools/build_trias_species.py` depuis `data/atlas/trias.json`.
+  - `data/codex.json`, `data/quests.json`, `data/peoples.json`, `data/clock.json`, `data/items.json`, `data/recipes.json`, `data/structures.json`, `data/ship.json`, `data/work.json`.
+- Sprites des animaux : `tools/build_dino_sprites.py <dossier des sorties RD brutes>`. Il les met à environ 11 px par mètre et les écrit dans `assets/dinos/`.
+
+Principe réseau : l'hôte simule tout. Les clients reçoivent la graine et reconstruisent la même carte, puis reçoivent les états (ressources épuisées, journal, quêtes, horloge, soute) par RPC. Les PNJ et l'ambiance sont purement locaux.
+
+## 7. Où en est le jeu (4 décembre 2026)
+
+Fait et testé :
+- **Carte du Trias** : 33 280 x 24 960 px (12 fois l'ancienne), deux mers, deux rivières, ponts sur les gués des sentiers principaux, falaises organiques, sentiers lissés.
+- **Ambiance** : vent, eau vivante, jour et nuit (20 min), saisons sèche et humide, pluie, lumières.
+- **Faune** : les 50 animaux de l'atlas, à une échelle proche du réel. Nageurs, animaux marins, volants, petits nocturnes, 5 espèces cachées.
+- **Journal et labo** : observation, puis fiche complète par apprivoisement ou par analyse d'échantillon (énergie et durée, continue hors ligne, module requis pour les boss).
+- **Peuples et quêtes** : 3 peuples avec campements, 9 PNJ, 9 quêtes, réputation avec rivalité, indices.
+- **Base et économie** : soute du vaisseau, balise de renvoi, retour au vaisseau, postes de travail, palissades et portails.
+
+Limites connues :
+- **Chargement** : la génération de la grande carte prend 35 à 40 s et fige le jeu. Il faudrait la faire en arrière-plan (thread).
+- **Équilibrage** :
+  - les stats des 44 nouvelles espèces sont calculées depuis la taille et le régime, sans réglage à la main ;
+  - les distances, l'énergie et le nombre d'animaux n'ont pas été revus pour la grande carte.
+- **Sauvegardes** : celles d'avant la grande carte se rechargent sur une carte différente.
+- **Rendu** :
+  - les petits mammaliaformes (9 px) sont durs à repérer ;
+  - les sprites reprennent les erreurs des illustrations de l'atlas.
+- **Cahier de test** : il n'a pas de sections pour le journal, les peuples, les quêtes, le temps, la faune et la grande carte.
+
+Pistes suivantes évoquées : modules du vaisseau, animations du joueur et des dinos façon Necesse, ère jurassique (nouvel atlas, nouveau boss, évolution des Sauriens), équilibrage, génération de carte en arrière-plan.
+
+## 8. Travailler à plusieurs conversations en parallèle
+
+- Une branche par conversation (`git checkout -b sujet`), fusionnée dans `main` à la fin, tests verts.
+- `world.gd`, `map_gen.gd` et `hud.gd` sont touchés par presque tout. Éviter que deux sessions les modifient en même temps, ou fusionner souvent.
+- Le forfait Retro Diffusion est partagé : chaque session garde son propre plafond de séance.
+- Mettre à jour ce fichier et `notes/journal.md` à la fin de chaque séance.
