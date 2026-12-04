@@ -1,0 +1,60 @@
+{
+  "egares": {
+    "name": "Les Égarés",
+    "origin": "Naufragés du temps : des humains d'expéditions ratées, venus de plusieurs époques.",
+    "biome": "banks",
+    "huts": ["abri_egares1", "abri_egares2"],
+    "center": "feu_camp1",
+    "sprites": ["pnj_egare1", "pnj_egare2"],
+    "npcs": [
+      {"name": "Hélène Varga", "role": "cheffe du camp", "lines": [
+        "Encore un voyageur. Bienvenue chez les Égarés : ici, personne n'a choisi de rester.",
+        "Notre capsule s'est brisée en arrivant. On a construit le camp avec ce qu'il en restait.",
+        "Tu étudies les bêtes ? Alors on pourra s'entendre. Reviens me voir quand tu seras installé."]},
+      {"name": "Tomás Ibarra", "role": "mécanicien", "lines": [
+        "Ces panneaux viennent de trois machines différentes. Aucune ne date de la même année.",
+        "S'il me manquait quelques pièces, je pourrais peut-être faire repartir la balise de secours."]},
+      {"name": "Noor", "role": "guetteuse", "lines": [
+        "Je surveille la rivière à l'aube. Il y passe des choses que personne n'a jamais dessinées.",
+        "Les prédateurs évitent le feu. Garde le tien allumé si tu dors dehors."]}
+    ]
+  },
+  "sauriens": {
+    "name": "Les Sauriens",
+    "origin": "Un peuple reptilien intelligent, gardien des forêts de fougères.",
+    "biome": "forest",
+    "huts": ["hutte_sauriens1", "hutte_sauriens2"],
+    "center": "totem_saurien1",
+    "sprites": ["pnj_saurien1", "pnj_saurien2"],
+    "npcs": [
+      {"name": "Ssarak", "role": "ancien du clan", "lines": [
+        "Sang-chaud. Tu marches fort, mais tu regardes bien. C'est rare.",
+        "Le clan chasse ce que la forêt donne, et rien de plus. Tu feras pareil sur nos terres."]},
+      {"name": "Vethi", "role": "chasseuse", "lines": [
+        "Les grands mangeurs de chair laissent des traces dans la boue des berges. Je peux t'apprendre à les lire.",
+        "Une chasse se prépare. Si tu veux en être, prouve d'abord que tu sais tenir une lance."]},
+      {"name": "Oruk", "role": "gardien du nid", "lines": [
+        "Ne t'approche pas des œufs. Ce sont les nôtres, et ceux des bêtes que nous protégeons.",
+        "Quelque chose rôde la nuit autour du nid. Ce n'est pas une bête que nous connaissons."]}
+    ]
+  },
+  "resonants": {
+    "name": "Les Résonants",
+    "origin": "Des êtres nés des anomalies du voyage dans le temps.",
+    "biome": "arid",
+    "huts": ["monolithe_resonants1", "monolithe_resonants2"],
+    "center": "",
+    "sprites": ["pnj_resonant1", "pnj_resonant2"],
+    "npcs": [
+      {"name": "L'Écho", "role": "voix des pierres", "lines": [
+        "Tu viens d'un temps qui n'existe pas encore. Nous l'entendons sur toi, comme une note fausse.",
+        "Les pierres gardent la mémoire de ce qui a marché ici. Certaines mémoires marchent encore."]},
+      {"name": "Fil-d'Heure", "role": "veilleuse", "lines": [
+        "Quand la lumière tombe sur le troisième monolithe, quelque chose s'éveille au loin.",
+        "Tout ce qui vit ici n'est pas né ici. Cherche ce qui n'a pas sa place."]},
+      {"name": "Le Muet", "role": "", "lines": [
+        "...",
+        "Il pointe du doigt le plateau, puis ferme les yeux."]}
+    ]
+  }
+}

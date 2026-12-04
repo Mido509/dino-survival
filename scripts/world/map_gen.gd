@@ -26,7 +26,9 @@ var ship_cell := Vector2i.ZERO
 var pois: Array[Dictionary] = []  # {kind, cell}
 var nodes: Array[Dictionary] = [] # {kind, pos}
 var trails: Array[PackedVector2Array] = []   # smoothed path lines, world px (for drawing)
-var bridges: Array[Dictionary] = []   # {x, y0, y1}: deck column and its first / last cell
+var bridges: Array[Dictionary] = []
+var settlements: Array[Dictionary] = []   # {people, cell}: villages of the 3 peoples
+var village: PackedByteArray      # 1 inside a village (no resources, no decor, no wildlife spawn)   # {x, y0, y1}: deck column and its first / last cell
 
 var _ford_x: Array[int] = []
 var _raw_trails: Array[PackedVector2Array] = []
@@ -53,7 +55,7 @@ func _init(world_seed: int, p_size := Vector2i(9600, 7200)) -> void:
 	_dens.fractal_octaves = 2
 	_drift.frequency = 0.0006
 	var n := cells.x * cells.y
-	for arr in ["biome", "river", "path", "clearing", "dense", "level", "cliff"]:
+	for arr in ["biome", "river", "path", "clearing", "dense", "level", "cliff", "village"]:
 		var a := PackedByteArray()
 		a.resize(n)
 		set(arr, a)
@@ -294,6 +296,19 @@ func _add_poi(kind: String, c: Vector2i, clear_r: int) -> void:
 
 func _pois() -> void:
 	_add_poi("arene_boss", _random_cell(ARID, 90), 8)   # arid = plateau level
+	# the three peoples, each in its own land: castaways on the banks, saurians in the forest,
+	# the Resonants on the arid plateau. Paths reach them like any other point of interest.
+	for spec in [["egares", BANKS], ["sauriens", FOREST], ["resonants", ARID]]:
+		var c := _random_cell(spec[1], 45)
+		if c.x >= 0:
+			settlements.append({"people": spec[0], "cell": c})
+			_add_poi("village_" + spec[0], c, 6)
+			for dy in range(-6, 7):
+				for dx in range(-6, 7):
+					var cc := c + Vector2i(dx, dy)
+					if inside(cc) and dx * dx + dy * dy <= 36:
+						village[idx(cc)] = 1
+						dense[idx(cc)] = 0
 	for i in 14:
 		_add_poi("clairiere", _random_cell(FOREST, 25), rng.randi_range(4, 6))
 	for i in 6:
@@ -390,6 +405,14 @@ func bridge_waypoint(from: Vector2, to: Vector2) -> Vector2:
 		if (from_up and to_down) or (from_down and to_up):
 			return Vector2(bx, top - 16.0 if from_up else bottom + 16.0)
 	return to
+
+
+## Settlement whose village covers this world position, or {}.
+func settlement_at(pos: Vector2, radius := 6.0 * CELL) -> Dictionary:
+	for st in settlements:
+		if world_of(st["cell"]).distance_to(pos) < radius:
+			return st
+	return {}
 
 
 ## Water cells of a column around its ford, top to bottom (one unbroken run, ponds elsewhere left out).
@@ -563,6 +586,8 @@ func _resources() -> void:
 					nodes.append({"kind": "fougere", "pos": p})
 				continue
 			var table: Dictionary = bands[biome[i]].duplicate()
+			if village[i] == 1:
+				continue   # villages are kept clear
 			if clearing[i] == 1:
 				table.erase("arbre")
 				if _poi_kind_at(c) == "carriere":

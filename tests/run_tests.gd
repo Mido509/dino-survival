@@ -23,6 +23,7 @@ func _init() -> void:
 	_test_enclosure()
 	_test_work()
 	_test_bridges()
+	_test_villages()
 	print("\n%d checks, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -365,3 +366,29 @@ func _test_bridges() -> void:
 	var on := Vector2(bx, float(b["y0"]) * MapGen.CELL + 10)
 	check(g.bridge_waypoint(on, below).y > float(b["y1"] + 1) * MapGen.CELL, "then walks the deck to the far end")
 	check(g.bridge_waypoint(above, above + Vector2(30, 0)) == above + Vector2(30, 0), "no detour on the same bank")
+
+
+func _test_villages() -> void:
+	print("villages")
+	var g := MapGen.new(7)
+	var peoples := g.settlements.map(func(st): return st["people"])
+	check(peoples.has("egares") and peoples.has("sauriens") and peoples.has("resonants"), "the three peoples have a village")
+	check(g.settlements.all(func(st): return g.path[g.idx(st["cell"])] == 1), "every village is on the path network")
+	var biomes_ok := true
+	for st in g.settlements:
+		var want: int = {"egares": MapGen.BANKS, "sauriens": MapGen.FOREST, "resonants": MapGen.ARID}[st["people"]]
+		biomes_ok = biomes_ok and g.biome[g.idx(st["cell"])] == want
+	check(biomes_ok, "each people lives in its own land")
+	var clear := true
+	for n in g.nodes:
+		var c := Vector2i(n["pos"]) / MapGen.CELL
+		clear = clear and g.village[g.idx(c)] == 0
+	check(clear, "no resource node inside a village")
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/peoples.json"))
+	var lines_ok := true
+	for pid in data:
+		for npc in data[pid]["npcs"]:
+			lines_ok = lines_ok and String(npc["name"]) != "" and (npc["lines"] as Array).size() > 0
+		for spr in data[pid]["huts"] + data[pid]["sprites"]:
+			lines_ok = lines_ok and ResourceLoader.exists("res://assets/peuples/%s.png" % spr)
+	check(lines_ok, "every villager has a name and lines, every sprite exists")

@@ -147,6 +147,18 @@ Concept : le joueur est un biologiste qui voyage dans le temps pour documenter l
 - **Flore** : documentée à la première récolte (conifère, buisson, fougère, prêle, cycas).
 - Réglages : `data/codex.json`. Logique : `scripts/world/codex.gd`. Test : `tests/codex_test.sh`.
 
+## Les trois peuples
+
+- Chaque carte structurée a 3 campements, reliés aux sentiers (`MapGen.settlements`) :
+  - **Les Égarés**, sur les berges : naufragés du temps, camp d'épaves autour d'un feu ;
+  - **Les Sauriens**, en forêt : peuple reptilien, huttes et totem ;
+  - **Les Résonants**, sur le plateau aride : êtres nés des anomalies, autour de monolithes.
+- Dans un campement (rayon de 6 cellules), aucune ressource n'est posée et aucun dino sauvage n'apparaît. Les huttes bloquent le passage comme des murs.
+- 3 PNJ par peuple (`data/peoples.json` : nom, rôle, répliques). On leur parle avec [F], ce qui ouvre un dialogue avec « Suite » et « Au revoir ».
+- Les PNJ sont locaux : ils flânent autour de leur place et rien ne passe par le réseau. Les quêtes viendront à l'étape suivante.
+- Sprites Retro Diffusion dans `assets/peuples/` (fond détouré).
+- Ajouter ces campements a décalé la génération : une graine donne une carte différente de celle d'avant cette version.
+
 ## Ponts
 
 - Chaque gué rejoint par un sentier de l'arbre principal (les liaisons du vaisseau et des points d'intérêt, pas les raccourcis) devient un pont en bois sur pilotis (`MapGen._build_bridges`).

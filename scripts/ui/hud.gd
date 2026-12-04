@@ -124,6 +124,7 @@ func _ready() -> void:
 	_build_ship_panel()
 	_build_post_panel()
 	_build_codex_panel()
+	_build_talk_panel()
 	_build_vote_panel()
 
 
@@ -252,7 +253,7 @@ func toggle_pause(can_save: bool) -> void:
 
 func any_panel_open() -> bool:
 	return craft_panel.visible or inv_panel.visible or pause_panel.visible or ship_panel.visible or post_panel.visible \
-		or codex_panel.visible
+		or codex_panel.visible or talk_panel.visible
 
 
 func close_panels() -> void:
@@ -262,6 +263,7 @@ func close_panels() -> void:
 	ship_panel.hide()
 	post_panel.hide()
 	codex_panel.hide()
+	talk_panel.hide()
 
 
 var post_panel: PanelContainer
@@ -759,3 +761,65 @@ func _fauna_entry(sid: String, lv: int, world: Node) -> Label:
 		", ".join(roles) if not roles.is_empty() else "aucun", GameData.item_name(sp.brew_id())]
 	l.modulate = Color(0.75, 1.0, 0.7)
 	return l
+
+
+
+# --- Dialogue with a villager [F] ---------------------------------------------------------------
+
+var talk_panel: PanelContainer
+var _talk_who: Label
+var _talk_text: Label
+var _talk_next: Button
+var _talk_lines: Array = []
+var _talk_i := 0
+
+
+func _build_talk_panel() -> void:
+	talk_panel = _panel(Vector2(300, 90), "")
+	talk_panel.position = Vector2(170, 236)
+	var body: VBoxContainer = talk_panel.get_meta("body")
+	_talk_who = body.get_child(0)
+	_talk_text = _label("")
+	_talk_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_talk_text.custom_minimum_size = Vector2(288, 36)
+	body.add_child(_talk_text)
+	var row := HBoxContainer.new()
+	body.add_child(row)
+	_talk_next = Button.new()
+	_talk_next.text = "Suite"
+	_talk_next.add_theme_font_size_override("font_size", FONT)
+	_talk_next.focus_mode = Control.FOCUS_NONE
+	_talk_next.pressed.connect(func():
+		_talk_i += 1
+		_show_line())
+	row.add_child(_talk_next)
+	var bye := Button.new()
+	bye.text = "Au revoir"
+	bye.add_theme_font_size_override("font_size", FONT)
+	bye.focus_mode = Control.FOCUS_NONE
+	bye.pressed.connect(func(): talk_panel.hide())
+	row.add_child(bye)
+
+
+func open_dialogue(v: Villager) -> void:
+	if talk_panel.visible:
+		talk_panel.hide()
+		return
+	craft_panel.hide()
+	inv_panel.hide()
+	codex_panel.hide()
+	var pdata: Dictionary = v.get_tree().get_first_node_in_group("world").peoples()[v.people]
+	var role := String(v.info.get("role", ""))
+	_talk_who.text = "%s%s, %s" % [v.info["name"], "" if role == "" else " (%s)" % role, pdata["name"]]
+	_talk_lines = v.info["lines"]
+	_talk_i = 0
+	_show_line()
+	talk_panel.show()
+
+
+func _show_line() -> void:
+	if _talk_i >= _talk_lines.size():
+		talk_panel.hide()
+		return
+	_talk_text.text = _talk_lines[_talk_i]
+	_talk_next.text = "Suite" if _talk_i < _talk_lines.size() - 1 else "Fin"

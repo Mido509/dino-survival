@@ -17,6 +17,7 @@ var res_field: ResourceField = null
 var _debug_spawn := Vector2.INF
 var _ambience: Ambience
 var _bridges: Node2D
+var _villages: Node2D
 var _walls: StaticBody2D
 var _jumping := false
 ## Jump vote in progress (host): {target, votes: {peer: bool}, t_left}
@@ -275,6 +276,8 @@ func build_map(p_era: String, p_seed: int) -> void:
 		add_child(res_field)
 		_bridges = _build_bridges(biomes.gen)
 		add_child(_bridges)
+		_villages = _build_villages(biomes.gen)
+		add_child(_villages)
 		if DisplayServer.get_name() != "headless":
 			_ambience = Ambience.new().setup(self)
 			add_child(_ambience)
@@ -357,6 +360,73 @@ func _build_bridges(g: MapGen) -> Node2D:
 	return root
 
 
+static var _peoples := {}
+
+
+static func peoples() -> Dictionary:
+	if _peoples.is_empty():
+		_peoples = JSON.parse_string(FileAccess.get_file_as_string("res://data/peoples.json"))
+	return _peoples
+
+
+## Villages of the three peoples (MapGen.settlements): huts that block like walls, a centrepiece,
+## and villagers. Same layout on every peer (it only depends on the map).
+func _build_villages(g: MapGen) -> Node2D:
+	var root := Node2D.new()
+	root.name = "Campements"
+	root.y_sort_enabled = true
+	var hut_spots := [Vector2(-72, -34), Vector2(64, -46), Vector2(-14, 60)]
+	var npc_spots := [Vector2(-30, 12), Vector2(32, 16), Vector2(4, -24)]
+	for st in g.settlements:
+		var pid: String = st["people"]
+		var pdata: Dictionary = peoples()[pid]
+		var c := g.world_of(st["cell"])
+		var body := StaticBody2D.new()
+		body.collision_layer = 1
+		root.add_child(body)
+		for k in hut_spots.size():
+			var tex: Texture2D = load("res://assets/peuples/%s.png" % pdata["huts"][k % pdata["huts"].size()])
+			var at: Vector2 = (c + hut_spots[k]).floor()
+			var s := Sprite2D.new()
+			s.texture = tex
+			s.centered = false
+			s.offset = Vector2(-floorf(tex.get_width() / 2.0), -tex.get_height())
+			s.position = at
+			root.add_child(s)
+			var cs := CollisionShape2D.new()
+			var r := RectangleShape2D.new()
+			r.size = Vector2(tex.get_width() * 0.75, 14)
+			cs.shape = r
+			cs.position = at + Vector2(0, -7)
+			body.add_child(cs)
+		if String(pdata.get("center", "")) != "":
+			var ct: Texture2D = load("res://assets/peuples/%s.png" % pdata["center"])
+			var cspr := Sprite2D.new()
+			cspr.texture = ct
+			cspr.centered = false
+			cspr.offset = Vector2(-floorf(ct.get_width() / 2.0), -ct.get_height())
+			cspr.position = c.floor()
+			root.add_child(cspr)
+		var npcs: Array = pdata["npcs"]
+		for k in npcs.size():
+			var v := Villager.new().setup(pid, npcs[k], pdata["sprites"][k % pdata["sprites"].size()], (c + npc_spots[k % npc_spots.size()]).floor())
+			root.add_child(v)
+	return root
+
+
+## Villager close enough to talk to, or null (local: villagers are not networked).
+func villager_near(pos: Vector2) -> Villager:
+	if _villages == null:
+		return null
+	var best: Villager = null
+	var best_d := Villager.TALK_RANGE
+	for n in _villages.get_children():
+		if n is Villager and (n as Villager).position.distance_to(pos) < best_d:
+			best = n
+			best_d = (n as Villager).position.distance_to(pos)
+	return best
+
+
 ## Atlas tile (column, row) filled with path.
 func _path_tile(atlas: Dictionary) -> Vector2:
 	var rows: int = atlas["rows_per_set"]
@@ -393,12 +463,13 @@ func _terrain_body(g: MapGen) -> StaticBody2D:
 func _clear_map_visuals() -> void:
 	if res_field:
 		res_field.clear()
-	for n in [_ground, ship_marker, _walls, _terrain, res_field, _ambience, _bridges]:
+	for n in [_ground, ship_marker, _walls, _terrain, res_field, _ambience, _bridges, _villages]:
 		if is_instance_valid(n):
 			n.free()
 	res_field = null
 	_ambience = null
 	_bridges = null
+	_villages = null
 	_terrain = null
 	_map_built = false
 
@@ -460,7 +531,16 @@ func _handle_cmdline() -> void:
 				elif which == "post":
 					hud.toggle_post()
 				elif which == "codex":
-					hud.toggle_codex())
+					hud.toggle_codex()
+				elif which == "talk":
+					var v := villager_near(me.position) if me else null
+					if v == null and _villages:
+						for n in _villages.get_children():
+							if n is Villager:
+								v = n
+								break
+					if v:
+						hud.open_dialogue(v))
 		elif a.begins_with("--defeated=") and OS.is_debug_build():
 			for b in a.get_slice("=", 1).split(","):
 				bosses_defeated.append(b)
@@ -964,7 +1044,8 @@ func _wildlife_bubble() -> void:
 			var pos := p.position + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(450, 900)
 			if pos.x < 40 or pos.y < 40 or pos.x > world_size.x - 40 or pos.y > world_size.y - 40:
 				continue
-			if not biomes.walkable_at(pos) or pos.distance_to(ship_position()) < field.max_radius() + 40:
+			if not biomes.walkable_at(pos) or pos.distance_to(ship_position()) < field.max_radius() + 40 \
+					or not biomes.gen.settlement_at(pos, 9.0 * MapGen.CELL).is_empty():
 				continue
 			if players.any(func(o): return o.position.distance_to(pos) < 400.0):
 				continue

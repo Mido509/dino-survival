@@ -118,6 +118,8 @@ func _physics_process(delta: float) -> void:
 				world.hud.toggle_ship()
 			elif world.post_near(global_position):
 				world.hud.toggle_post()
+			elif world.villager_near(global_position):
+				world.hud.open_dialogue(world.villager_near(global_position))
 			else:
 				request_use()
 		if Input.is_action_just_pressed("attack"):
