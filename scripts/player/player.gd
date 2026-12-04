@@ -748,6 +748,19 @@ func _tick_recall(delta: float) -> void:
 	world.notify.rpc_id(peer_id, "De retour au vaisseau (-%d énergie)" % int(cost))
 
 
+func request_quest(action: String, qid: String) -> void:
+	if multiplayer.is_server():
+		get_tree().get_first_node_in_group("world").quest_request(self, action, qid)
+	else:
+		_server_quest.rpc_id(1, action, qid)
+
+
+@rpc("any_peer", "reliable")
+func _server_quest(action: String, qid: String) -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
+		get_tree().get_first_node_in_group("world").quest_request(self, action, qid)
+
+
 func request_lab(action: String, item_id: String) -> void:
 	if multiplayer.is_server():
 		get_tree().get_first_node_in_group("world").lab_request(self, action, item_id)

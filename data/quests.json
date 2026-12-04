@@ -1,0 +1,78 @@
+{
+  "reputation_levels": [[0, "inconnu"], [10, "toléré"], [20, "ami"], [35, "allié"]],
+  "quests": {
+    "egares_pieces": {
+      "people": "egares", "giver": "Tomás Ibarra", "title": "Pièces de rechange",
+      "intro": "La balise de secours est morte. Avec de la pierre taillée et de la fibre, je peux refaire les supports. Tu m'en rapportes ?",
+      "done": "Parfait. Tiens, j'ai bricolé une balise de renvoi avec les restes : elle te sera plus utile qu'à moi.",
+      "objective": {"type": "bring", "items": {"pierre": 10, "fibre": 6}},
+      "reward": {"reputation": 10, "items": {"balise_renvoi": 1}}
+    },
+    "egares_aube": {
+      "people": "egares", "giver": "Noor", "title": "Ce qui passe à l'aube",
+      "intro": "Il y a un chasseur sur les berges que je n'arrive pas à décrire. Va l'observer et note-le dans ton journal.",
+      "done": "C'est bien lui. Et puisque tu sais regarder : un matin, j'ai vu boire à la rivière une bête au cou immense. Pas d'ici, je te dis.",
+      "objective": {"type": "codex", "species": "herrerasaurus", "level": 1},
+      "reward": {"reputation": 10, "hint": "cou_long"}
+    },
+    "egares_carnets": {
+      "people": "egares", "giver": "Hélène Varga", "title": "Les carnets perdus",
+      "requires": 20,
+      "intro": "Nos anciens carnets décrivaient chaque bête du coin. Ils ont brûlé. Complète une fiche de Coelophysis, que je recopie tes notes.",
+      "done": "Merci. Les carnets parlaient aussi d'une bête cuirassée qui ne sort que quand le plateau est sous la pluie. Je n'y croyais pas.",
+      "objective": {"type": "codex", "species": "coelophysis", "level": 2},
+      "reward": {"reputation": 15, "hint": "cuirasse_pluie"}
+    },
+    "sauriens_lance": {
+      "people": "sauriens", "giver": "Vethi", "title": "Prouver sa lance",
+      "intro": "Les petits chasseurs du plateau volent nos proies. Abats-en trois et le clan t'écoutera.",
+      "done": "Tu tiens ta lance comme un petit, mais tu frappes juste. Le clan te tolère.",
+      "objective": {"type": "kill", "species": "coelophysis", "count": 3},
+      "reward": {"reputation": 10}
+    },
+    "sauriens_viande": {
+      "people": "sauriens", "giver": "Ssarak", "title": "Viande pour le clan",
+      "intro": "La saison est maigre. Rapporte de la viande pour les anciens et les petits.",
+      "done": "Le clan mange grâce à toi, sang-chaud. Nous nous souviendrons.",
+      "objective": {"type": "bring", "items": {"viande": 8}},
+      "reward": {"reputation": 10}
+    },
+    "sauriens_nid": {
+      "people": "sauriens", "giver": "Oruk", "title": "Ce qui rôde au nid",
+      "requires": 20,
+      "intro": "Deux grands chasseurs des berges s'approchent du nid chaque nuit. Éloigne-les pour de bon.",
+      "done": "Le nid est calme. Mais ce qui laissait des traces sans griffes n'était pas eux. Cherche dans les fougères les plus denses, quand la lumière baisse.",
+      "objective": {"type": "kill", "species": "herrerasaurus", "count": 2},
+      "reward": {"reputation": 15, "hint": "ombre_fougeres"}
+    },
+    "resonants_note": {
+      "people": "resonants", "giver": "L'Écho", "title": "La note fausse",
+      "intro": "Écoute ce qui marche ici. Observe la bête cuirassée du plateau et le petit voleur des forêts.",
+      "done": "Tu les entends maintenant. Bien. Les pierres t'acceptent.",
+      "objective": {"type": "codex_all", "species": ["desmatosuchus", "eoraptor"], "level": 1},
+      "reward": {"reputation": 10}
+    },
+    "resonants_offrande": {
+      "people": "resonants", "giver": "Fil-d'Heure", "title": "Offrande aux pierres",
+      "intro": "Les monolithes ont soif de vert. Apporte des feuilles de cycas et des prêles.",
+      "done": "La lumière revient dans la troisième pierre. Écoute : une créature venue d'un autre temps dort sous le plateau, là où les pierres sont les plus hautes.",
+      "objective": {"type": "bring", "items": {"cycas": 6, "prele": 6}},
+      "reward": {"reputation": 10, "hint": "dormeur_plateau"}
+    },
+    "resonants_silence": {
+      "people": "resonants", "giver": "Le Muet", "title": "Silence au nid",
+      "requires": 15,
+      "intro": "Il dessine dans le sable deux grands herbivores, puis un trait sur leur gorge. Les Sauriens les protègent.",
+      "done": "Il sourit pour la première fois et trace un cercle autour de la rivière : quelque chose y nage, que personne n'a vu.",
+      "objective": {"type": "kill", "species": "plateosaurus", "count": 2},
+      "reward": {"reputation": 15, "hint": "nageur_riviere", "penalty": {"sauriens": 15}}
+    }
+  },
+  "hints": {
+    "cou_long": {"species": "???", "text": "Une bête au cou immense boit à la rivière à l'aube (Noor, les Égarés)."},
+    "cuirasse_pluie": {"species": "???", "text": "Une bête cuirassée ne sort que quand il pleut sur le plateau (carnets des Égarés)."},
+    "ombre_fougeres": {"species": "???", "text": "Des traces sans griffes dans les fougères les plus denses, au crépuscule (Oruk, les Sauriens)."},
+    "dormeur_plateau": {"species": "???", "text": "Une créature d'un autre temps dort sous le plateau, là où les pierres sont les plus hautes (Fil-d'Heure, les Résonants)."},
+    "nageur_riviere": {"species": "???", "text": "Quelque chose nage dans la rivière, que personne n'a vu (Le Muet, les Résonants)."}
+  }
+}

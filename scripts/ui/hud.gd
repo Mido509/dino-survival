@@ -13,6 +13,7 @@ signal hold_requested(action: String, item_id: String)
 signal post_requested(action: String)
 signal jump_requested(era: String)
 signal lab_requested(action: String, item_id: String)
+signal quest_requested(action: String, qid: String)
 signal vote_cast(yes: bool)
 signal resume_requested
 signal save_requested
@@ -140,6 +141,11 @@ func refresh(me: Player, world: Node) -> void:
 		biome_label.text = world.biomes.biome(world.biomes.biome_at(me.position))["name"]
 	if codex_panel and codex_panel.visible:
 		_refresh_codex(me, world)
+	if talk_panel and talk_panel.visible and is_instance_valid(_talk_v):
+		if me.position.distance_to(_talk_v.position) > 90.0:
+			talk_panel.hide()
+		else:
+			_refresh_talk_quests(me, world)
 	# boss
 	var bosses := world.get_tree().get_nodes_in_group("bosses")
 	boss_box.visible = not bosses.is_empty()
@@ -667,7 +673,7 @@ func _refresh_codex(me: Player, world: Node) -> void:
 	var near: bool = world.near_ship(me.position)
 	var fauna: Array[String] = world.era_species()
 	var flora: Array[String] = world.era_flora()
-	var h := [codex.to_dict(), near, me.inv_view, world.field.energy >= codex.cost_of(false), snappedf(codex.progress(), 0.02)].hash()
+	var h := [codex.to_dict(), near, me.inv_view, world.field.energy >= codex.cost_of(false), snappedf(codex.progress(), 0.02), world.quests.to_dict()].hash()
 	if h == _codex_hash:
 		return
 	_codex_hash = h
@@ -717,6 +723,33 @@ func _refresh_codex(me: Player, world: Node) -> void:
 	# entries
 	for c in _codex_list.get_children():
 		c.queue_free()
+	var qs: Quests = world.quests
+	var reps: Array[String] = []
+	for pid in world.peoples():
+		reps.append("%s %d (%s)" % [world.peoples()[pid]["name"], qs.rep(pid), Quests.rep_label(qs.rep(pid))])
+	var rl := _label("Réputation : " + ", ".join(reps))
+	rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rl.custom_minimum_size = Vector2(310, 0)
+	_codex_list.add_child(rl)
+	var active: Array[String] = []
+	for qid in qs.state:
+		if qs.status(qid) == "active":
+			active.append("%s (%s)" % [Quests.def(qid)["title"], qs.progress_text(qid, me.inv_view, codex)])
+	if not active.is_empty():
+		var al := _label("Quêtes en cours : " + " ; ".join(active))
+		al.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		al.custom_minimum_size = Vector2(310, 0)
+		al.modulate = Color(1, 0.85, 0.4)
+		_codex_list.add_child(al)
+	if not qs.hints.is_empty():
+		var hh := _label("Indices sur des espèces cachées")
+		hh.modulate = Color(0.8, 0.6, 1.0)
+		_codex_list.add_child(hh)
+		for hid in qs.hints:
+			var hl := _label("  " + Quests.data()["hints"][hid]["text"])
+			hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			hl.custom_minimum_size = Vector2(310, 0)
+			_codex_list.add_child(hl)
 	var head := _label("Faune")
 	head.modulate = Color(1, 0.85, 0.4)
 	_codex_list.add_child(head)
@@ -772,17 +805,22 @@ var _talk_text: Label
 var _talk_next: Button
 var _talk_lines: Array = []
 var _talk_i := 0
+var _talk_v: Villager
+var _talk_quests: VBoxContainer
+var _talk_hash := 0
 
 
 func _build_talk_panel() -> void:
 	talk_panel = _panel(Vector2(300, 90), "")
-	talk_panel.position = Vector2(170, 236)
+	talk_panel.position = Vector2(170, 200)
 	var body: VBoxContainer = talk_panel.get_meta("body")
 	_talk_who = body.get_child(0)
 	_talk_text = _label("")
 	_talk_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_talk_text.custom_minimum_size = Vector2(288, 36)
 	body.add_child(_talk_text)
+	_talk_quests = VBoxContainer.new()
+	body.add_child(_talk_quests)
 	var row := HBoxContainer.new()
 	body.add_child(row)
 	_talk_next = Button.new()
@@ -813,13 +851,71 @@ func open_dialogue(v: Villager) -> void:
 	_talk_who.text = "%s%s, %s" % [v.info["name"], "" if role == "" else " (%s)" % role, pdata["name"]]
 	_talk_lines = v.info["lines"]
 	_talk_i = 0
+	_talk_v = v
+	_talk_hash = 0
 	_show_line()
 	talk_panel.show()
 
 
 func _show_line() -> void:
 	if _talk_i >= _talk_lines.size():
-		talk_panel.hide()
+		_talk_i = _talk_lines.size() - 1
 		return
 	_talk_text.text = _talk_lines[_talk_i]
-	_talk_next.text = "Suite" if _talk_i < _talk_lines.size() - 1 else "Fin"
+	_talk_next.visible = _talk_i < _talk_lines.size() - 1
+
+
+
+## Quest rows under the dialogue: offer, progress, hand-in, for the villager being spoken to.
+func _refresh_talk_quests(me: Player, world: Node) -> void:
+	var qs: Quests = world.quests
+	var h := [qs.to_dict(), me.inv_view, world.codex.to_dict()].hash()
+	if h == _talk_hash:
+		return
+	_talk_hash = h
+	for c in _talk_quests.get_children():
+		c.queue_free()
+	for qid in Quests.of_giver(_talk_v.people, _talk_v.info["name"]):
+		var q := Quests.def(qid)
+		var st := qs.status(qid)
+		if st == "done":
+			var l := _label("Quête terminée : %s" % q["title"])
+			l.modulate = Color(0.6, 0.6, 0.6)
+			_talk_quests.add_child(l)
+		elif st == "active":
+			var l := _label("%s : %s" % [q["title"], qs.progress_text(qid, me.inv_view, world.codex)])
+			l.modulate = Color(1, 0.85, 0.4)
+			_talk_quests.add_child(l)
+			if qs.met(qid, me.inv_view, world.codex):
+				_talk_quests.add_child(_quest_button("Rendre : " + q["title"], "turn_in", qid, q["done"]))
+		elif qs.can_accept(qid):
+			var b := _quest_button("Quête : " + q["title"], "", qid, q["intro"])
+			_talk_quests.add_child(b)
+		else:
+			var l := _label("(%s : il faut être %s avec %s)" % [q["title"], _rep_needed(int(q.get("requires", 0))), world.peoples()[q["people"]]["name"]])
+			l.modulate = Color(1, 1, 1, 0.5)
+			_talk_quests.add_child(l)
+	talk_panel.reset_size()
+
+
+func _rep_needed(v: int) -> String:
+	return Quests.rep_label(v)
+
+
+## A quest button. Without action it shows the intro and turns into "Accepter".
+func _quest_button(text: String, action: String, qid: String, say: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.add_theme_font_size_override("font_size", FONT)
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(func():
+		_talk_text.text = say
+		_talk_next.visible = false
+		if action == "":
+			b.text = "Accepter : " + Quests.def(qid)["title"]
+			for c in b.pressed.get_connections():
+				b.pressed.disconnect(c["callable"])
+			b.pressed.connect(func(): quest_requested.emit("accept", qid))
+		else:
+			quest_requested.emit(action, qid))
+	return b

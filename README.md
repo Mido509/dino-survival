@@ -159,6 +159,20 @@ Concept : le joueur est un biologiste qui voyage dans le temps pour documenter l
 - Sprites Retro Diffusion dans `assets/peuples/` (fond détouré).
 - Ajouter ces campements a décalé la génération : une graine donne une carte différente de celle d'avant cette version.
 
+## Quêtes et réputation
+
+- 9 quêtes, 3 par peuple (`data/quests.json`). Elles sont communes au groupe, comme le journal, et sauvegardées.
+- On les accepte et on les rend dans le dialogue du PNJ qui les donne, en se tenant près de lui. L'hôte vérifie la place fixe du PNJ.
+- Types d'objectifs :
+  - `bring` : rapporter des objets, retirés de l'inventaire de celui qui rend la quête ;
+  - `kill` : chasser N spécimens d'une espèce, compté après l'acceptation ;
+  - `codex` et `codex_all` : atteindre un niveau dans le journal.
+- Récompenses : réputation (paliers inconnu, toléré, ami, allié), objets, indice sur une espèce cachée.
+  - Les dernières quêtes d'un peuple demandent un minimum de réputation.
+  - « Silence au nid », des Résonants, fait perdre 15 de réputation chez les Sauriens.
+- Le journal affiche la réputation, les quêtes en cours et les indices.
+- Logique : `scripts/world/quests.gd`. Test : `tests/quest_test.sh`.
+
 ## Ponts
 
 - Chaque gué rejoint par un sentier de l'arbre principal (les liaisons du vaisseau et des points d'intérêt, pas les raccourcis) devient un pont en bois sur pilotis (`MapGen._build_bridges`).

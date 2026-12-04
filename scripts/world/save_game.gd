@@ -72,6 +72,7 @@ static func capture(world: Node) -> Dictionary:
 		"field": {"level": world.field.level, "energy": world.field.energy},
 		"hold": world.ship_hold.to_dict(),
 		"codex": world.codex.to_dict(),
+		"quests": world.quests.to_dict(),
 		"saved_unix": Time.get_unix_time_from_system(),
 		"ship": [],
 		"tamed": [],

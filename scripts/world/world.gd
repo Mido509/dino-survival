@@ -173,6 +173,10 @@ func _build_scene() -> void:
 		var me := local_player()
 		if me:
 			me.request_post(action))
+	hud.quest_requested.connect(func(action, qid):
+		var me := local_player()
+		if me:
+			me.request_quest(action, qid))
 	hud.lab_requested.connect(func(action, item_id):
 		var me := local_player()
 		if me:
@@ -554,6 +558,8 @@ func _handle_cmdline() -> void:
 			_godmode = true
 		elif a == "--bot=work":
 			add_child(preload("res://scripts/world/test_bot_work.gd").new())
+		elif a == "--bot=quest":
+			add_child(preload("res://scripts/world/test_bot_quest.gd").new())
 		elif a == "--bot=codex":
 			add_child(preload("res://scripts/world/test_bot_codex.gd").new())
 		elif a == "--bot=bridge":
@@ -629,6 +635,7 @@ func _on_player_registered(peer_id: int, sid: String) -> void:
 			res_field.send_full_state(peer_id)
 		_sync_progress.rpc_id(peer_id, bosses_defeated)
 		_sync_codex.rpc_id(peer_id, codex.to_dict())
+		_sync_quests.rpc_id(peer_id, quests.to_dict())
 	var saved: Dictionary = known_players.get(sid, {})
 	var pos := SaveGame.a2v(saved["pos"]) if saved.has("pos") else ship_position() + Vector2(players_root.get_child_count() * 20, 0)
 	if _debug_spawn != Vector2.INF:
@@ -722,6 +729,7 @@ func load_world() -> bool:
 	field.energy = float(data["field"]["energy"])
 	ship_hold.items = data.get("hold", {}).duplicate()
 	codex.load_dict(data.get("codex", {}))
+	quests.load_dict(data.get("quests", {}))
 	if codex.busy() and data.has("saved_unix"):
 		# the lab kept working while nobody was here (same cap as the work posts)
 		codex.tick(WorkRules.offline_minutes(Time.get_unix_time_from_system() - float(data["saved_unix"]) + offline_skew) * 60.0)
@@ -1116,6 +1124,65 @@ func ship_position() -> Vector2:
 
 ## Expedition journal (host owns it, every peer gets a copy).
 var codex := Codex.new()
+## Quests of the three peoples, reputation and hints (host owns them, every peer gets a copy).
+var quests := Quests.new()
+
+
+@rpc("authority", "call_local", "reliable")
+func _sync_quests(d: Dictionary) -> void:
+	if not multiplayer.is_server():
+		quests.load_dict(d)
+
+
+func _push_quests() -> void:
+	_sync_quests.rpc(quests.to_dict())
+
+
+## Fixed spot of a villager (where the host checks that a player is talking to them), or INF.
+func villager_home(people: String, giver: String) -> Vector2:
+	if _villages:
+		for n in _villages.get_children():
+			if n is Villager and (n as Villager).people == people and (n as Villager).info["name"] == giver:
+				return (n as Villager).home
+	return Vector2.INF
+
+
+## Host. "accept" or "turn_in" a quest, asked by a player standing by its villager.
+func quest_request(pl: Player, action: String, qid: String) -> void:
+	var q := Quests.def(qid)
+	if q.is_empty():
+		return
+	var home := villager_home(q["people"], q["giver"])
+	if home == Vector2.INF or pl.position.distance_to(home) > 80.0:
+		notify.rpc_id(pl.peer_id, "Il faut être auprès de %s" % q["giver"])
+		return
+	if action == "accept":
+		if quests.accept(qid):
+			notify.rpc("Quête acceptée : %s" % q["title"])
+			_push_quests()
+	elif action == "turn_in":
+		if not quests.met(qid, pl.inventory.to_dict(), codex):
+			notify.rpc_id(pl.peer_id, "L'objectif n'est pas encore atteint")
+			return
+		var had_hints := quests.hints.size()
+		var r := quests.turn_in(qid)
+		for id in r["take"]:
+			pl.inventory.remove(id, int(r["take"][id]))
+		for id in r["give"]:
+			pl.inventory.add(id, int(r["give"][id]))
+		pl._push_inventory()
+		notify.rpc("Quête terminée : %s (réputation %s : %d)" % [q["title"], peoples()[q["people"]]["name"], quests.rep(q["people"])])
+		if quests.hints.size() > had_hints:
+			notify.rpc("Journal : nouvel indice sur une espèce cachée")
+		_push_quests()
+
+
+## Host. A wild dino was killed by the group: hunting quests count it.
+func quest_kill(sid: String) -> void:
+	var before := quests.to_dict().hash()
+	quests.on_kill(sid)
+	if quests.to_dict().hash() != before:
+		_push_quests()
 var _watch := {}           # "peer:species" -> seconds spent observing (host)
 var _watch_t := 0.0
 
@@ -1405,7 +1472,7 @@ func _quit_with_report() -> void:
 			items += int(me.inv_view[id])
 	var fb := get_tree().get_first_node_in_group("bot")
 	if fb and "log_lines" in fb:
-		var tag := "CODEX " if "_codex_run" in fb else "BRIDGE " if "_bridge" in fb else "WORK " if "_post" in fb else "HOME " if "_e0" in fb else "STRUCT " if "_uid" in fb else ("WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP "))
+		var tag := "QUEST " if "_quest_run" in fb else "CODEX " if "_codex_run" in fb else "BRIDGE " if "_bridge" in fb else "WORK " if "_post" in fb else "HOME " if "_e0" in fb else "STRUCT " if "_uid" in fb else ("WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP "))
 		print(tag, " ".join(fb.log_lines))
 	var wb := get_tree().get_first_node_in_group("bot")
 	if wb and "arrows_fired" in wb:
