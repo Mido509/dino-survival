@@ -12,7 +12,8 @@ const TABLE := {
 const STEP := 10
 
 static var _tex := {}
-var _items: Array = []   # [Texture2D, Vector2]
+var _items: Array = []   # [Texture2D, Vector2] that never move
+var _layers := {}        # sway material -> _Layer drawing the plants that bend with it
 
 
 static func tex(kind: String) -> Texture2D:
@@ -44,7 +45,17 @@ func setup(gen: MapGen, world_seed: int, chunk: Vector2i, chunk_px: int, terrain
 				acc += TABLE[gen.biome[i]][k]
 				if roll < acc:
 					var t := tex(k)
-					_items.append([t, (p - Vector2(origin)).floor() - Vector2(floorf(t.get_width() / 2.0), t.get_height())])
+					var at := (p - Vector2(origin)).floor() - Vector2(floorf(t.get_width() / 2.0), t.get_height())
+					var mat := Ambience.sway_material(k)
+					if mat == null:
+						_items.append([t, at])
+					else:
+						if not _layers.has(mat):
+							var layer := _Layer.new()
+							layer.material = mat
+							_layers[mat] = layer
+							add_child(layer)
+						_layers[mat].items.append([t, at])
 					break
 	position = Vector2(origin)
 	return self
@@ -53,3 +64,13 @@ func setup(gen: MapGen, world_seed: int, chunk: Vector2i, chunk_px: int, terrain
 func _draw() -> void:
 	for it in _items:
 		draw_texture(it[0], it[1])
+
+
+
+class _Layer:
+	extends Node2D
+	var items: Array = []
+
+	func _draw() -> void:
+		for it in items:
+			draw_texture(it[0], it[1])

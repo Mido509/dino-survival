@@ -16,6 +16,7 @@ var depleted := false:
 		if _shape:
 			_shape.set_deferred("disabled", v)
 var _respawn_t := 0.0
+var _gfx: Sprite2D
 var _shape: CollisionShape2D
 var _shake := 0.0
 
@@ -36,6 +37,14 @@ func _ready() -> void:
 	c.radius = float(def["radius"]) * 0.8
 	_shape.shape = c
 	add_child(_shape)
+	var tex := texture_for(kind)
+	if tex:
+		_gfx = Sprite2D.new()
+		_gfx.texture = tex
+		_gfx.centered = false
+		_gfx.offset = Vector2(-floorf(tex.get_width() / 2.0), -tex.get_height() + radius() * 0.5)
+		_gfx.material = Ambience.sway_material(kind)
+		add_child(_gfx)
 	if field:
 		set_physics_process(false)   # regrowth is handled by the field; shaking re-enables it
 		return
@@ -123,8 +132,8 @@ func _draw() -> void:
 			draw_set_transform(Vector2(0, radius() * 0.5 - 1.0), 0.0, Vector2(1.0, 0.4))
 			draw_circle(Vector2.ZERO, sz.x * 0.42, Color(0, 0, 0, 0.22))
 			draw_set_transform(Vector2.ZERO)
-		var o := Vector2(randf_range(-1, 1), 0) if _shake > 0.0 else Vector2.ZERO
-		draw_texture(tex, Vector2(-floorf(sz.x / 2.0), -sz.y + radius() * 0.5) + o)
+		if _gfx:
+			_gfx.position = Vector2(randf_range(-1, 1), 0).round() if _shake > 0.0 else Vector2.ZERO
 		return
 	var c: Array = def["color"]
 	var col := Color(c[0], c[1], c[2])

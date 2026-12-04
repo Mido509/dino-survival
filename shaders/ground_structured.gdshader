@@ -17,6 +17,8 @@ uniform bool has_wall = false;
 uniform sampler2D atlas : filter_nearest;      // autotile atlas (32 px tiles)
 uniform sampler2D dual_map : filter_nearest;   // RG8: atlas column, row for each cell corner
 uniform bool has_atlas = false;
+uniform sampler2D water_mask : filter_nearest;  // same layout as the atlas: R water, G shore line
+uniform bool has_water_mask = false;
 uniform sampler2D cliff_side : filter_nearest, repeat_enable;   // rock strip for east / west drops
 uniform sampler2D cliff_top : filter_nearest, repeat_enable;    // grass rim + rock lip for north drops
 uniform bool has_edges = false;
@@ -87,9 +89,21 @@ void fragment() {
 		vec2 dsz = vec2(textureSize(dual_map, 0));
 		vec2 t = floor(texture(dual_map, (dc + 0.5) / dsz).rg * 255.0 + 0.5);
 		vec2 asz = vec2(textureSize(atlas, 0));
-		c = texture(atlas, (t * cell + local + 0.5) / asz);
+		vec2 auv = (t * cell + local + 0.5) / asz;
+		c = texture(atlas, auv);
 		margin = 1.0;
 		best = -1;
+		if (has_water_mask) {
+			vec4 wm = texture(water_mask, auv);
+			if (wm.r > 0.5) {
+				// slow light waves and short-lived sparkles
+				c.rgb *= 1.0 + 0.06 * sin(px.x * 0.12 + px.y * 0.07 + TIME * 1.4);
+				float cellt = floor(TIME * 1.2 + hash(floor(px / 6.0)) * 9.0);
+				if (hash(floor(px / 2.0) + cellt * 3.1) > 0.993) c.rgb += vec3(0.25, 0.28, 0.3);
+				// foam breathing along the shore
+				if (wm.g > 0.5) c.rgb = mix(c.rgb, vec3(0.86, 0.93, 0.95), 0.25 + 0.25 * sin(TIME * 2.2 + px.x * 0.35 + px.y * 0.2));
+			}
+		}
 	}
 	// trails (8 px mask) over land
 	if (!has_atlas && best != 3 && best != 5) {

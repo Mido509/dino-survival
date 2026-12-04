@@ -109,6 +109,17 @@ Option `--seed=N` pour reproduire une carte.
 - Aperçu d'une carte sans lancer le jeu : `godot --headless --path . --script res://tests/map_preview.gd -- --seed=7 --out=carte.png`.
 - Le Jurassique garde l'ancienne carte (bruit simple) pour l'instant.
 
+## Ambiance de la carte (animée par le code)
+
+Tout est local à chaque joueur, rien ne passe par le réseau. Désactivé en headless.
+
+- Vent global (`scripts/world/ambience.gd`) : direction qui tourne lentement, force entre calme et rafales, partagé avec les shaders par la variable globale `wind`.
+- Arbres, buissons, fougères, prêles, cycas, herbes et roseaux plient au vent (`shaders/sway.gdshader`, décalage arrondi au pixel, rafales qui traversent la carte). Amplitude par espèce dans `Ambience.AMP`.
+- Feuilles portées par le vent en forêt, poussière en plaine aride.
+- Eau : reflets lents, scintillements, écume qui respire sur les berges (masque `assets/tiles/trias_water.png` calculé depuis l'atlas).
+- Poisson qui saute de temps en temps sur l'eau visible.
+- Éclaboussures et rond dans l'eau quand un joueur ou un dino traverse un gué. `Ambience.splash(pos, taille)` est réutilisable.
+
 ## Boss du Trias : Postosuchus géant
 - Invocation : offrande (4 viandes, 2 cycas, 3 pierres), à poser en plaine aride avec F.
 - Attaques annoncées au sol : charge (ligne rouge), morsure (cône rouge), temps de récupération après chaque attaque.

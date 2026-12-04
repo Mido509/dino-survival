@@ -15,6 +15,7 @@ var _terrain: StaticBody2D
 ## Structured maps only: resources by chunks near the players.
 var res_field: ResourceField = null
 var _debug_spawn := Vector2.INF
+var _ambience: Ambience
 var _walls: StaticBody2D
 var _jumping := false
 ## Jump vote in progress (host): {target, votes: {peer: bool}, t_left}
@@ -267,6 +268,9 @@ func build_map(p_era: String, p_seed: int) -> void:
 		add_child(_terrain)
 		res_field = ResourceField.new().setup(self, biomes.gen)
 		add_child(res_field)
+		if DisplayServer.get_name() != "headless":
+			_ambience = Ambience.new().setup(self)
+			add_child(_ambience)
 
 
 ## Ground of a structured map: terrain index map + tiling textures (biomes, water, path, cliff rock).
@@ -286,6 +290,10 @@ func _build_structured_ground(ground: Sprite2D, tex: Array[Texture2D]) -> void:
 		mat.set_shader_parameter("atlas", load(atlas_json.replace(".json", ".png")))
 		mat.set_shader_parameter("dual_map", ImageTexture.create_from_image(biomes.dual_tile_image(atlas)))
 		mat.set_shader_parameter("has_atlas", true)
+		var wpath := atlas_json.replace("_atlas.json", "_water.png")
+		if ResourceLoader.exists(wpath):
+			mat.set_shader_parameter("water_mask", load(wpath))
+			mat.set_shader_parameter("has_water_mask", true)
 	if ResourceLoader.exists("res://assets/decor/falaise_cote.png"):
 		mat.set_shader_parameter("cliff_side", load("res://assets/decor/falaise_cote.png"))
 		mat.set_shader_parameter("cliff_top", load("res://assets/decor/falaise_bord.png"))
@@ -331,10 +339,11 @@ func _terrain_body(g: MapGen) -> StaticBody2D:
 func _clear_map_visuals() -> void:
 	if res_field:
 		res_field.clear()
-	for n in [_ground, ship_marker, _walls, _terrain, res_field]:
+	for n in [_ground, ship_marker, _walls, _terrain, res_field, _ambience]:
 		if is_instance_valid(n):
 			n.free()
 	res_field = null
+	_ambience = null
 	_terrain = null
 	_map_built = false
 
