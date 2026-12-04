@@ -15,6 +15,7 @@ var chunks := {}           # Vector2i -> Array[int] (uids)
 var loaded := {}           # Vector2i -> Array[ResourceNode]
 var depleted := {}         # uid -> seconds before it grows back (host); clients only use the keys
 var decor := {}            # Vector2i -> DecorChunk (visual only)
+var _terrains := PackedByteArray()
 var _t := 0.0
 
 
@@ -88,7 +89,9 @@ func _load_chunk(c: Vector2i) -> void:
 		list.append(n)
 	loaded[c] = list
 	if DisplayServer.get_name() != "headless":
-		var d := DecorChunk.new().setup(gen, world.world_seed, c, CHUNK)
+		if _terrains.is_empty():
+			_terrains = world.biomes.cell_terrains()
+		var d := DecorChunk.new().setup(gen, world.world_seed, c, CHUNK, _terrains)
 		world.add_child(d)
 		decor[c] = d
 

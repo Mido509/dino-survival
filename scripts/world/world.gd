@@ -286,6 +286,10 @@ func _build_structured_ground(ground: Sprite2D, tex: Array[Texture2D]) -> void:
 		mat.set_shader_parameter("atlas", load(atlas_json.replace(".json", ".png")))
 		mat.set_shader_parameter("dual_map", ImageTexture.create_from_image(biomes.dual_tile_image(atlas)))
 		mat.set_shader_parameter("has_atlas", true)
+	if ResourceLoader.exists("res://assets/decor/falaise_cote.png"):
+		mat.set_shader_parameter("cliff_side", load("res://assets/decor/falaise_cote.png"))
+		mat.set_shader_parameter("cliff_top", load("res://assets/decor/falaise_bord.png"))
+		mat.set_shader_parameter("has_edges", true)
 	if ResourceLoader.exists("res://assets/decor/falaise_paroi.png"):
 		mat.set_shader_parameter("wall", load("res://assets/decor/falaise_paroi.png"))
 		mat.set_shader_parameter("has_wall", true)

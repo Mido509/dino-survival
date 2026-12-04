@@ -17,6 +17,9 @@ uniform bool has_wall = false;
 uniform sampler2D atlas : filter_nearest;      // autotile atlas (32 px tiles)
 uniform sampler2D dual_map : filter_nearest;   // RG8: atlas column, row for each cell corner
 uniform bool has_atlas = false;
+uniform sampler2D cliff_side : filter_nearest, repeat_enable;   // rock strip for east / west drops
+uniform sampler2D cliff_top : filter_nearest, repeat_enable;    // grass rim + rock lip for north drops
+uniform bool has_edges = false;
 uniform sampler2D trails : filter_nearest;
 uniform sampler2D index_map : filter_nearest;   // same image as the sprite texture
 uniform vec2 map_cells;
@@ -119,6 +122,27 @@ void fragment() {
 			vec2 ruv = (px + 0.5) / tile;
 			c = texture(tex5, ruv);
 			c.rgb *= mix(1.05, 0.7, (ly - 5.0) / (cell - 5.0));
+		}
+	} else if (here.b > 0.4 && has_edges) {
+		// other cliff edges: drawn rim pieces laid over the ground
+		vec2 cc = floor(px / cell);
+		float lx = mod(px.x, cell);
+		vec4 l = cell_at(cc + vec2(-1, 0));
+		vec4 r = cell_at(cc + vec2(1, 0));
+		vec4 u = cell_at(cc + vec2(0, -1));
+		vec2 ss = vec2(textureSize(cliff_side, 0));
+		vec2 ts = vec2(textureSize(cliff_top, 0));
+		if (u.g < here.g && ly < ts.y) {
+			vec4 o = texture(cliff_top, (vec2(mod(px.x, ts.x), ly) + 0.5) / ts);
+			c.rgb = mix(c.rgb, o.rgb, o.a);
+		}
+		if (l.g < here.g && lx < ss.x) {
+			vec4 o = texture(cliff_side, (vec2(ss.x - 1.0 - lx, mod(px.y, ss.y)) + 0.5) / ss);
+			c.rgb = mix(c.rgb, o.rgb, o.a);
+		}
+		if (r.g < here.g && lx > cell - ss.x - 1.0) {
+			vec4 o = texture(cliff_side, (vec2(lx - (cell - ss.x), mod(px.y, ss.y)) + 0.5) / ss);
+			c.rgb = mix(c.rgb, o.rgb, o.a);
 		}
 	} else if (here.b > 0.4) {
 		// other cliff edges: a dark lip along the drop

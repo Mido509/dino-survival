@@ -4,10 +4,10 @@ extends Node2D
 ## no collision, no network. Positions come from the seed and the chunk, so every peer sees the same.
 
 const TABLE := {
-	MapGen.ARID: {"herbe_seche": 0.10, "cailloux": 0.07, "os": 0.008, "brindilles": 0.02},
-	MapGen.FOREST: {"herbe1": 0.13, "herbe2": 0.10, "mousse": 0.05, "feuilles": 0.05, "champignons": 0.015,
-		"fleurs_violettes": 0.012, "brindilles": 0.02},
-	MapGen.BANKS: {"roseaux": 0.10, "herbe2": 0.10, "cailloux": 0.04, "fleurs_jaunes": 0.02},
+	MapGen.ARID: {"herbe_seche": 0.04, "cailloux": 0.022, "os": 0.003, "brindilles": 0.01},
+	MapGen.FOREST: {"herbe1": 0.05, "herbe2": 0.04, "mousse": 0.02, "feuilles": 0.015, "champignons": 0.007,
+		"fleurs_violettes": 0.008, "brindilles": 0.008},
+	MapGen.BANKS: {"roseaux": 0.04, "herbe2": 0.035, "cailloux": 0.015, "fleurs_jaunes": 0.01},
 }
 const STEP := 10
 
@@ -21,7 +21,7 @@ static func tex(kind: String) -> Texture2D:
 	return _tex[kind]
 
 
-func setup(gen: MapGen, world_seed: int, chunk: Vector2i, chunk_px: int) -> DecorChunk:
+func setup(gen: MapGen, world_seed: int, chunk: Vector2i, chunk_px: int, terrains := PackedByteArray()) -> DecorChunk:
 	name = "Decor_%d_%d" % [chunk.x, chunk.y]
 	z_index = -1
 	var rng := RandomNumberGenerator.new()
@@ -34,7 +34,8 @@ func setup(gen: MapGen, world_seed: int, chunk: Vector2i, chunk_px: int) -> Deco
 			if not gen.inside(c):
 				continue
 			var i := gen.idx(c)
-			if gen.river[i] != 0 or gen.cliff[i] != 0 or gen.path[i] == 1:
+			if gen.river[i] != 0 or gen.cliff[i] != 0 or gen.path[i] == 1 \
+					or (not terrains.is_empty() and terrains[i] == BiomeMap.T_SENTIER):
 				rng.randf()
 				continue
 			var roll := rng.randf()
