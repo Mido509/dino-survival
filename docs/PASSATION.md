@@ -1,7 +1,7 @@
 # Passation : tout ce qu'il faut savoir pour reprendre le développement
 
 À lire en premier par toute nouvelle conversation ou session de travail.
-Mis à jour le 4 décembre 2026, au commit b0fa9f5.
+Mis à jour le 4 décembre 2026, au commit b0fa9f5 (plus la règle du kanban).
 
 ## 1. Le projet en une phrase
 
@@ -13,14 +13,16 @@ Concept actuel : un biologiste voyage dans le temps pour documenter la faune et 
 
 | Quoi | Où |
 | --- | --- |
-| Code (dépôt privé) | https://github.com/Mido509/dino-survival, branche `main` |
+| Code (dépôt public) | https://github.com/Mido509/dino-survival, branche `main` |
 | Dossier de travail de Mido | `E:\Projets_Claude\Survival_Dino` (sources d'images, notes, Godot Windows) |
 | Copie locale du dépôt chez Mido | `E:\Projets_Claude\Survival_Dino\dino-survival` (pas forcément à jour : faire `git pull`) |
 | Images sources Retro Diffusion | `E:\Projets_Claude\Survival_Dino\art\sources\retro_diffusion\` (dont `faune_trias_sources.zip`) |
 | Journal des séances | `E:\Projets_Claude\Survival_Dino\notes\journal.md` |
 | Concept validé | doc du projet claude.ai « projet de jeu vidéo » : `claude/concept_biologiste.md` |
 | Game design (GDD) | https://claude.ai/artifact/F4o7kV4iDg75uY8S1qYSvX |
-| Cahier de test | https://claude.ai/artifact/E64hFnQEzcDn1iShQNZZJf (sections jusqu'aux postes de travail seulement, à compléter) |
+| Cahier de test | https://claude.ai/artifact/E64hFnQEzcDn1iShQNZZJf (sections jusqu'aux postes de travail seulement ; les fonctions suivantes sont dans les issues #81 à #130) |
+| Tests manuels à faire (issues GitHub) | Issues #1 à #130 du dépôt, label `test` plus un label par section. #1 à #80 : cahier de test (`test:menu`, `test:recolte`, `test:combat`, `test:boss-saut`, `test:coop`, `test:palissades`, `test:carte`, `test:soute`, `test:postes`, `test:ressenti`), #80 = questionnaire de ressenti. #81 à #130 : fonctions du 3 et 4 décembre (`test:ambiance` AMB, `test:carte` FAL, `test:ponts` PNT, `test:journal` JRN, `test:peuples` PPL, `test:quetes` QST, `test:temps` TPS, `test:faune` FAU, `test:grande-carte` MER). |
+| Kanban des tests | https://github.com/users/Mido509/projects/1/views/2 (projet « Tests manuels - Dino Survival », privé, lié au dépôt). Colonnes : À tester, En cours, OK, KO, Bloqué. Toute issue avec le label `test` y entre seule, en « À tester ». Une issue fermée passe en « OK ». |
 | Atlas des 50 animaux du Trias (source) | PDF fourni par Mido, données reprises dans `data/atlas/trias.json` |
 | Tour ComfyUI (machine « m500 ») | `C:\Users\cyclo\Documents\.ComfyUI_windows_portable`, serveur sur http://127.0.0.1:8188 |
 
@@ -33,7 +35,8 @@ Concept actuel : un biologiste voyage dans le temps pour documenter la faune et 
 - Commits en français, avec les lignes d'attribution demandées par la session.
 - Ne jamais écrire dans un dossier nommé `.claude` (refusé).
 - Ne pas chercher à contourner un refus d'écriture (par exemple dans `custom_nodes` de ComfyUI) : demander à Mido de copier le fichier.
-- **Tableau kanban des tests (GitHub) : chaque fois qu'une fonction est livrée, créer une issue par test à faire en jeu**, labels `test` + `test:<section>`, titre `[PREFIXE n] étapes`, corps : section, préparation (options de lancement), étapes, résultat attendu, cases OK / KO / Bloqué, commit concerné. Elle doit arriver dans la colonne « To do » du projet GitHub. La session Claude n'a pas accès à l'API GraphQL : elle ne peut pas placer elle-même une issue dans le projet, il faut l'ajout automatique du projet (workflow « Auto-add » filtré sur `label:test`) ou un ajout manuel. Préfixes déjà pris : A B C F G H M P R T W, AMB FAL PNT JRN PPL QST TPS FAU MER (issues #81 à #130 pour les fonctions du 3 et 4 décembre).
+- **Règle du kanban : chaque fonction livrée donne une issue par test à faire en jeu**, pour qu'elle arrive dans « À tester ». Labels `test` + `test:<section>`. Titre `[PREFIXEn] étapes`. Corps : section, préparation (options de lancement), étapes, résultat attendu, cases OK / KO / Bloqué, commit concerné. Préfixes déjà pris : A B C F G H M P R T W, AMB FAL PNT JRN PPL QST TPS FAU MER.
+- GitHub depuis une session cloud : GraphQL est bloqué, donc `gh issue ...` échoue. Passer par l'API REST (`gh api repos/Mido509/dino-survival/issues ...`). Les Projects (Kanban) ne sont pas accessibles par l'API : passer par le navigateur intégré, où Mido est connecté à GitHub.
 
 ## 4. Retro Diffusion (génération des images)
 
@@ -135,7 +138,7 @@ Limites connues :
 - **Rendu** :
   - les petits mammaliaformes (9 px) sont durs à repérer ;
   - les sprites reprennent les erreurs des illustrations de l'atlas.
-- **Cahier de test** : il n'a pas de sections pour le journal, les peuples, les quêtes, le temps, la faune et la grande carte.
+- **Cahier de test** : il n'a pas de sections pour le journal, les peuples, les quêtes, le temps, la faune et la grande carte (ces cas sont dans les issues #81 à #130). La section « Carte du Trias générée » date de l'ancienne carte (9600 x 7200) : coordonnées `--spawn-at` à revoir.
 
 Pistes suivantes évoquées : modules du vaisseau, animations du joueur et des dinos façon Necesse, ère jurassique (nouvel atlas, nouveau boss, évolution des Sauriens), équilibrage, génération de carte en arrière-plan.
 
