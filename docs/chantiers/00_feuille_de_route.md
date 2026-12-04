@@ -46,5 +46,5 @@ Les chantiers 01 (carte) et 02 (faune) ont été très avancés le 3 et le 4 dé
 
 - Code : https://github.com/Mido509/dino-survival
 - Tableau des tests : https://github.com/users/Mido509/projects/1/views/2
-- Tableau du développement : projet GitHub « Développement - Dino Survival » (issues avec le label `dev`, #179 à #218 au départ)
+- Tableau du développement : https://github.com/users/Mido509/projects/3 (« Développement - Dino Survival » : toute issue avec le label `dev` y entre seule, en « Todo » ; #179 à #218 au départ)
 - État des lieux : `claude/etat_des_lieux.md`. Passation technique : `claude/passation.md`. Concept : `claude/concept_biologiste.md`.
