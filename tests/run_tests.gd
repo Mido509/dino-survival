@@ -484,8 +484,10 @@ func _test_big_map() -> void:
 	check(sea > 0 and deep > 0 and beach > 0, "there is a sea with deep water and a beach")
 	var east := true
 	for y in range(0, g.cells.y, 37):
-		east = east and g.river[g.idx(Vector2i(g.cells.x - 1, y))] == 5 and g.river[g.idx(Vector2i(2, y))] < 4
+		east = east and g.river[g.idx(Vector2i(g.cells.x - 1, y))] == 5
 	check(east, "the sea lies along the east edge")
+	check(g.river[g.idx(Vector2i(3, g.cells.y - 4))] == 5 and g.river[g.idx(Vector2i(3, 3))] < 4
+		and g.river[g.idx(Vector2i(g.cells.x / 2, g.cells.y - 4))] < 4, "a round bay fills the bottom-left corner only")
 	check(g.walkable(g.ship_cell) and g.ship_cell.x < g.coast[g.ship_cell.y] - 20, "the ship stands on land, away from the sea")
 	check(g.settlements.size() == 3 and g.pois.size() > 100, "villages and many more points of interest")
 	check(not g.walkable(Vector2i(g.cells.x - 3, g.cells.y / 2)), "nobody walks on the sea")

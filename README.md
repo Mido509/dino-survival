@@ -150,7 +150,7 @@ Concept : le joueur est un biologiste qui voyage dans le temps pour documenter l
 ## Grande carte et océan
 
 - Le Trias fait 33 280 x 24 960 px, 12 fois l'ancienne surface : 1 040 x 780 cellules. Il faut environ 17 min pour le traverser.
-- La mer longe le bord est : côte en baies et caps, eau peu profonde puis profonde (plus sombre, avec de la houle). Le sable de la plage forme le biome « plage ».
+- Deux mers : l'une longe le bord est (côte en baies et caps), l'autre remplit l'angle inférieur gauche en grande baie en arc de cercle. Eau peu profonde puis profonde (plus sombre, avec de la houle), plage de sable sur 5 cellules autour de toute mer (biome « plage »).
 - Les rivières, une par tranche de carte (deux sur le Trias), se jettent dans la mer. Les gués et les points d'intérêt sont plus nombreux en proportion. Les 3 campements et l'arène du boss restent uniques.
 - Reptiles marins dans la mer (`ocean_species`, habitat OCEAN). Amphibiens dans les rivières et les étangs.
 - **Échelle proche du réel** : environ 11 px par mètre de long (`tools/build_dino_sprites.py`, minimum de lisibilité pour les petits). Par exemple :

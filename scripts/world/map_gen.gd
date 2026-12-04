@@ -102,6 +102,48 @@ func _ocean() -> void:
 		coast[y] = clampi(cx, int(cells.x * 0.7), cells.x - 20)
 		for x in range(coast[y], cells.x):
 			river[y * cells.x + x] = 4 if x < coast[y] + 7 else 5
+	# a second sea in the bottom-left corner: a wide bay drawn as a wavy quarter circle
+	var r0 := cells.y * 0.32
+	for y in range(cells.y - int(r0 * 1.3), cells.y):
+		for x in range(0, int(r0 * 1.3)):
+			var v := Vector2(x, cells.y - 1 - y)
+			var ang := atan2(v.y, v.x)
+			var r := r0 * (1.0 + 0.1 * _drift.get_noise_1d(ang * 4000.0 + 777.0)) + _drift.get_noise_1d(ang * 20000.0 + 55.0) * 4.0
+			var d := v.length()
+			if d < r:
+				river[y * cells.x + x] = 4 if d > r - 7.0 else 5
+	_sea_distance()
+
+
+var _sea_d := PackedByteArray()   # distance to the sea in cells, capped at 255
+
+
+func _sea_distance() -> void:
+	var w := cells.x
+	var n := cells.x * cells.y
+	_sea_d.resize(n)
+	_sea_d.fill(255)
+	var q := PackedInt32Array()
+	q.resize(n)
+	var tail := 0
+	for i in n:
+		if river[i] >= 4:
+			_sea_d[i] = 0
+			q[tail] = i
+			tail += 1
+	var head := 0
+	while head < tail:
+		var i := q[head]
+		head += 1
+		if _sea_d[i] >= 14:
+			continue
+		var x := i % w
+		var nd := _sea_d[i] + 1
+		for j in [i + 1 if x + 1 < w else -1, i - 1 if x > 0 else -1, i + w if i + w < n else -1, i - w]:
+			if j >= 0 and _sea_d[j] > nd:
+				_sea_d[j] = nd
+				q[tail] = j
+				tail += 1
 
 
 ## Rivers cross the land from the west edge to the sea, meandering, 3 cells wide, with fords.
@@ -121,6 +163,8 @@ func _river() -> void:
 			y = clampf(y, 12, cells.y - 12)
 			if x >= coast[clampi(int(y), 0, cells.y - 1)]:
 				break   # the river reaches the sea
+			if river[clampi(int(y), 0, cells.y - 1) * cells.x + x] >= 4:
+				continue   # still in the western bay: the river starts on its shore
 			var is_ford := ford_x.any(func(f): return absi(f - x) <= 1)
 			if ford_x.has(x):
 				_fords.append(Vector2i(x, int(y)))
@@ -128,6 +172,7 @@ func _river() -> void:
 				var i := (int(y) + dy) * cells.x + x
 				if river[i] == 0 or river[i] == 1:
 					river[i] = 2 if is_ford else 1
+					_sea_d[i] = maxi(_sea_d[i], 1)
 
 
 func _dist_to_river(c: Vector2i, maxd: int) -> int:
@@ -160,9 +205,9 @@ func _relief() -> void:
 		if river[i] != 0:
 			level[i] = 0
 	# the coast is low ground: beach and the strip behind it
-	for y in cells.y:
-		for x in range(maxi(0, coast[y] - 12), coast[y]):
-			level[y * w + x] = 0
+	for i in n:
+		if _sea_d[i] <= 12:
+			level[i] = 0
 	for _round in 3:   # majority filter: no one-cell islands, smoother cliffs
 		var copy := level.duplicate()
 		for y in range(1, cells.y - 1):
@@ -277,7 +322,7 @@ func _biomes() -> void:
 			var p := world_of(c)
 			var i := idx(c)
 			biome[i] = [BANKS, FOREST, ARID][level[i]]
-			if river[i] == 0 and x >= coast[y] - 5:
+			if river[i] == 0 and _sea_d[i] <= 5:
 				biome[i] = BEACH
 			# dense stands: forest where the density noise is high, a few groves on the banks
 			var d := _dens.get_noise_2d(p.x, p.y)
