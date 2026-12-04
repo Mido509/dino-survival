@@ -252,9 +252,14 @@ func _habitat_steer(dir: Vector2) -> Vector2:
 	if world == null or world.biomes == null:
 		return dir
 	var ahead := global_position + dir * 14.0
-	if species.habitat == SpeciesData.Habitat.WATER:
-		if not world.biomes.is_water(ahead):
-			_wander_dir = -dir if world.biomes.is_water(global_position - dir * 14.0) else Vector2.from_angle(randf() * TAU)
+	if species.habitat == SpeciesData.Habitat.WATER or species.habitat == SpeciesData.Habitat.OCEAN:
+		var sea := species.habitat == SpeciesData.Habitat.OCEAN
+		var margin := maxf(14.0, species.placeholder_size.x * 0.6)   # big swimmers keep their whole body in
+		ahead = global_position + dir * margin
+		var ok: bool = world.biomes.is_ocean(ahead) if sea else world.biomes.is_water(ahead)
+		if not ok:
+			var back: bool = world.biomes.is_ocean(global_position - dir * margin) if sea else world.biomes.is_water(global_position - dir * margin)
+			_wander_dir = -dir if back else Vector2.from_angle(randf() * TAU)
 			_wander_t = randf_range(1.0, 2.5)
 			_target = null
 			return Vector2.ZERO
@@ -279,7 +284,7 @@ func _process(delta: float) -> void:
 		SpeciesData.Habitat.AIR:
 			_gfx.position.y = base_y + roundf(sin(_anim_t * 0.6) * 2.0)
 			_gfx.scale.y = species.sprite_scale * (0.85 + 0.15 * absf(sin(_anim_t * 0.9)))
-		SpeciesData.Habitat.WATER:
+		SpeciesData.Habitat.WATER, SpeciesData.Habitat.OCEAN:
 			_gfx.position.y = roundf(sin(_anim_t * 0.4) * 1.0)
 		_:
 			_gfx.position.y = -roundf(absf(sin(_anim_t)) * 1.5) if _moving else 0.0
@@ -404,7 +409,7 @@ func _draw() -> void:
 	if _gfx:
 		var w := _gfx.texture.get_width() * _gfx.scale.x
 		var h := _gfx.texture.get_height() * _gfx.scale.y
-		var water := species.habitat == SpeciesData.Habitat.WATER
+		var water := species.habitat == SpeciesData.Habitat.WATER or species.habitat == SpeciesData.Habitat.OCEAN
 		draw_set_transform(Vector2(0, 1), 0.0, Vector2(1.0, 0.3))
 		draw_circle(Vector2.ZERO, w * (0.3 if species.habitat == SpeciesData.Habitat.AIR else 0.42), Color(0, 0, 0, 0.12 if water else 0.25))
 		draw_set_transform(Vector2.ZERO)

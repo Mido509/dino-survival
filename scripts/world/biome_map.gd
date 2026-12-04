@@ -10,9 +10,11 @@ var _noise := FastNoiseLite.new()
 var _ids: Array[String] = []
 ## Structured map (relief, river, paths), or null for the classic noise map.
 var gen: MapGen = null
-const GEN_BIOMES := ["plaine_aride", "foret_fougeres", "berges"]   # MapGen.ARID, FOREST, BANKS
+const GEN_BIOMES := ["plaine_aride", "foret_fougeres", "berges", "plage"]   # MapGen.ARID, FOREST, BANKS, BEACH
 ## Debug/tests: force the classic map even for structured eras (--map=classic).
 static var force_classic := false
+## Tests: structured map at a smaller size (--map=small), so they start in a few seconds.
+static var size_override := Vector2i.ZERO
 
 
 func _init(p_era_id: String, world_seed: int) -> void:
@@ -20,6 +22,8 @@ func _init(p_era_id: String, world_seed: int) -> void:
 	var f := FileAccess.open("res://data/eras/%s.json" % era_id, FileAccess.READ)
 	era = JSON.parse_string(f.get_as_text())
 	size = Vector2(era["size"][0], era["size"][1])
+	if size_override != Vector2i.ZERO:
+		size = Vector2(size_override)
 	_noise.seed = world_seed
 	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_noise.frequency = float(era.get("noise_frequency", 0.004))
@@ -62,6 +66,14 @@ func is_water(pos: Vector2) -> bool:
 		return false
 	var c := Vector2i(pos) / MapGen.CELL
 	return gen.inside(c) and gen.river[gen.idx(c)] in [1, 2, 3]
+
+
+## Sea water at this world position.
+func is_ocean(pos: Vector2) -> bool:
+	if gen == null:
+		return false
+	var c := Vector2i(pos) / MapGen.CELL
+	return gen.inside(c) and gen.river[gen.idx(c)] >= 4
 
 
 ## Can a dino or a player stand here? (water and cliffs are blocked)
@@ -122,14 +134,16 @@ func terrain_image() -> Image:
 		for x in gen.cells.x:
 			var c := Vector2i(x, y)
 			var i := gen.idx(c)
-			var t := int(gen.biome[i])
+			var t := int(gen.biome[i]) if gen.biome[i] != MapGen.BEACH else MapGen.BANKS
 			var wall := 0.0
 			if gen.cliff[i] == 2:
 				t = 4
 			elif gen.cliff[i] == 1:
 				var below := c + Vector2i(0, 1)
 				wall = 1.0 if gen.inside(below) and gen.level[gen.idx(below)] < gen.level[i] else 0.5
-			if gen.river[i] == 1 or gen.river[i] == 3:
+			if gen.river[i] == 5:
+				t = 6   # deep sea (water, darker)
+			elif MapGen.is_deep(gen.river[i]) or gen.river[i] == 3:
 				t = 3   # water (a bridge deck is drawn over it)
 			elif gen.river[i] == 2:
 				t = 5   # ford: shallow water
@@ -174,14 +188,14 @@ func cell_terrains(with_paths := true) -> PackedByteArray:
 	for y in gen.cells.y:
 		for x in gen.cells.x:
 			var i := gen.idx(Vector2i(x, y))
-			var v: int = [T_TERRE, T_FORET, T_BERGES][gen.biome[i]]
+			var v: int = [T_TERRE, T_FORET, T_BERGES, T_SENTIER][gen.biome[i]]   # beach: sand
 			if not with_paths and gen.river[i] == 3:
 				v = T_EAU   # under a bridge
 			elif not with_paths and gen.river[i] == 2:
 				v = T_EAU   # ford: water in the atlas, the shader draws the shallow crossing along the trail
 			elif (with_paths and gen.path[i] == 1) or gen.cliff[i] == 2 or gen.river[i] == 2:
 				v = T_SENTIER
-			elif gen.river[i] == 1:
+			elif MapGen.is_deep(gen.river[i]):
 				v = T_EAU
 			t[i] = v
 	if not with_paths:
@@ -209,68 +223,93 @@ func cell_terrains(with_paths := true) -> PackedByteArray:
 ## low_only: tiles that straddle a level change are built from the lowest cells only (the higher cells take the
 ## terrain of a low one), for the ground seen at the foot of a cliff.
 func dual_tile_image(atlas: Dictionary, low_only := false) -> Image:
-	var t := cell_terrains(false)
+	if _terrains_cache.is_empty():
+		_terrains_cache = cell_terrains(false)
+	var t := _terrains_cache
 	var sets: Array = atlas["sets"]
 	var masks: Dictionary = atlas["masks"]
 	var rows := int(atlas["rows_per_set"])
 	var w := gen.cells.x + 1
 	var h := gen.cells.y + 1
+	var cw := gen.cells.x
 	var img := Image.create(w, h, false, Image.FORMAT_RG8)
+	var data := PackedByteArray()
+	data.resize(w * h * 2)
+	var memo := {}   # 4 corner terrains (+ variant) -> [column, row]
 	for y in h:
+		var y0 := maxi(y - 1, 0)
+		var y1 := mini(y, gen.cells.y - 1)
 		for x in w:
-			var cs := []
-			var lv := []
-			for o in [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 0)]:
-				var c: Vector2i = (Vector2i(x, y) + o).clamp(Vector2i.ZERO, gen.cells - Vector2i.ONE)
-				cs.append(t[gen.idx(c)])
-				lv.append(-1 if gen.cliff[gen.idx(c)] == 2 else gen.level[gen.idx(c)])   # ramps keep their path
+			var x0 := maxi(x - 1, 0)
+			var x1 := mini(x, cw - 1)
+			var ids := [y0 * cw + x0, y0 * cw + x1, y1 * cw + x0, y1 * cw + x1]
+			var cs := [t[ids[0]], t[ids[1]], t[ids[2]], t[ids[3]]]
 			if low_only:
-				var minl: int = 9
-				for l in lv:
+				var lv := []
+				var minl := 9
+				for k in 4:
+					var l: int = -1 if gen.cliff[ids[k]] == 2 else gen.level[ids[k]]   # ramps keep their path
+					lv.append(l)
 					if l >= 0 and l < minl:
 						minl = l
 				var low_t: int = cs[lv.find(minl)] if minl < 9 else cs[0]
 				for k in 4:
 					if lv[k] > minl:
 						cs[k] = low_t
-			var up: int = cs.max()
-			var low: int = -1
-			for v in cs:
-				if v != up and v > low:
-					low = v
-			var key := ""
-			var mask := ""
-			if low == -1:
-				# one terrain: a full tile from any set where it appears
-				for k in sets:
-					var parts: PackedStringArray = k.split("_")
-					if parts[0] == T_NAMES[up]:
-						key = k
-						mask = "1111"
-						break
-					if parts[1] == T_NAMES[up]:
-						key = k
-						mask = "0000"
-						break
-			else:
-				key = "%s_%s" % [T_NAMES[up], T_NAMES[low]]
-				if not key in sets:
-					key = "%s_berges" % T_NAMES[up]   # rare pairs fall back on banks
-					if not key in sets:
-						key = sets[0]
-				for v in cs:
-					mask += "1" if v == up else "0"
-			var choices: Array = masks[mask]
-			var pick: Array = choices[(x * 7 + y * 13) % choices.size()]
-			var row: int = sets.find(key) * rows + int(pick[1])
-			img.set_pixel(x, y, Color8(int(pick[0]), row, 0))
+			var variant := (x * 7 + y * 13)
+			var key: int = cs[0] | (cs[1] << 3) | (cs[2] << 6) | (cs[3] << 9) | ((variant % 6) << 12)
+			var tile: Array = memo.get(key, [])
+			if tile.is_empty():
+				tile = _dual_tile(cs, variant, sets, masks, rows)
+				memo[key] = tile
+			var o := (y * w + x) * 2
+			data[o] = tile[0]
+			data[o + 1] = tile[1]
+	img.set_data(w, h, false, Image.FORMAT_RG8, data)
 	return img
+
+
+var _terrains_cache := PackedByteArray()
+
+
+## Atlas tile (column, row) for 4 corner terrains.
+func _dual_tile(cs: Array, variant: int, sets: Array, masks: Dictionary, rows: int) -> Array:
+	var up: int = cs.max()
+	var low: int = -1
+	for v in cs:
+		if v != up and v > low:
+			low = v
+	var key := ""
+	var mask := ""
+	if low == -1:
+		# one terrain: a full tile from any set where it appears
+		for k in sets:
+			var parts: PackedStringArray = k.split("_")
+			if parts[0] == T_NAMES[up]:
+				key = k
+				mask = "1111"
+				break
+			if parts[1] == T_NAMES[up]:
+				key = k
+				mask = "0000"
+				break
+	else:
+		key = "%s_%s" % [T_NAMES[up], T_NAMES[low]]
+		if not key in sets:
+			key = "%s_berges" % T_NAMES[up]   # rare pairs fall back on banks
+			if not key in sets:
+				key = sets[0]
+		for v in cs:
+			mask += "1" if v == up else "0"
+	var choices: Array = masks[mask]
+	var pick: Array = choices[variant % choices.size()]
+	return [int(pick[0]), sets.find(key) * rows + int(pick[1])]
 
 
 ## Structured map without shaders (headless, tests): flat colours.
 func terrain_color_image() -> Image:
 	var cols := [Color(0.62, 0.45, 0.33), Color(0.30, 0.40, 0.20), Color(0.42, 0.45, 0.38),
-		Color(0.22, 0.42, 0.62), Color(0.78, 0.68, 0.48), Color(0.3, 0.25, 0.22)]
+		Color(0.22, 0.42, 0.62), Color(0.78, 0.68, 0.48), Color(0.3, 0.25, 0.22), Color(0.1, 0.22, 0.38)]
 	var src := terrain_image()
 	var img := Image.create(src.get_width(), src.get_height(), false, Image.FORMAT_RGB8)
 	for y in src.get_height():

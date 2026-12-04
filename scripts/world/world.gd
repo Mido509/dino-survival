@@ -490,8 +490,10 @@ func _clear_map_visuals() -> void:
 
 
 @rpc("authority", "reliable")
-func _receive_map(p_era: String, p_seed: int, classic := false) -> void:
+func _receive_map(p_era: String, p_seed: int, classic := false, size_override := Vector2i.ZERO) -> void:
 	BiomeMap.force_classic = classic   # the client follows the host's map type
+	BiomeMap.size_override = size_override
+	# built right away (no waiting for a frame): the host's next messages need the map to exist
 	build_map(p_era, p_seed)
 	if biomes:
 		_log("Arrivée : %s" % biomes.era["name"])
@@ -613,6 +615,8 @@ func _handle_cmdline() -> void:
 			work_speed = float(a.get_slice("=", 1))
 		elif a.begins_with("--offline-skew=") and OS.is_debug_build():
 			offline_skew = float(a.get_slice("=", 1))
+		elif a == "--map=small":
+			BiomeMap.size_override = Vector2i(9600, 7200)   # tests: structured map, original size
 		elif a == "--map=classic":
 			BiomeMap.force_classic = true   # tests: small noise map instead of the structured one
 		elif a == "--fresh":
@@ -633,6 +637,9 @@ func _on_session_started(is_host: bool) -> void:
 	hud.show()
 	_log("Session %s (id %d)" % ["hôte" if is_host else "client", multiplayer.get_unique_id()])
 	if is_host:
+		_log("Génération de la carte…")
+		await get_tree().process_frame   # let the message show before the long build
+		await get_tree().process_frame
 		if not _fresh and SaveGame.exists(world_name) and load_world():
 			_log("Monde « %s » chargé" % world_name)
 		else:
@@ -661,7 +668,7 @@ func _on_player_registered(peer_id: int, sid: String) -> void:
 	if not multiplayer.is_server():
 		return
 	if peer_id != 1:
-		_receive_map.rpc_id(peer_id, era_id, world_seed, BiomeMap.force_classic)
+		_receive_map.rpc_id(peer_id, era_id, world_seed, BiomeMap.force_classic, BiomeMap.size_override)
 		_sync_hold.rpc_id(peer_id, ship_hold.to_dict())
 		if res_field:
 			res_field.send_full_state(peer_id)
@@ -935,7 +942,7 @@ func jump_to(target: String) -> void:
 	var state: Dictionary = era_states.get(target, {})
 	era_states.erase(target)
 	_load_era(target, state)
-	_receive_map.rpc(era_id, world_seed, BiomeMap.force_classic)
+	_receive_map.rpc(era_id, world_seed, BiomeMap.force_classic, BiomeMap.size_override)
 	if res_field:
 		for p in players_root.get_children():
 			if (p as Player).peer_id != 1:
@@ -1098,6 +1105,7 @@ func _wildlife_bubble() -> void:
 			near += 1
 		_spawn_habitat(p, players, rng, "water_species", "water_per_player", SpeciesData.Habitat.WATER)
 		_spawn_habitat(p, players, rng, "air_species", "air_per_player", SpeciesData.Habitat.AIR)
+		_spawn_habitat(p, players, rng, "ocean_species", "ocean_per_player", SpeciesData.Habitat.OCEAN)
 		_spawn_hidden(p, rng)
 
 
@@ -1207,13 +1215,23 @@ func _spawn_zoo() -> void:
 		return
 	var land: Array[String] = []
 	var water: Array[String] = []
+	var sea: Array[String] = []
 	for sid in era_species():
 		if sid == era_boss():
 			continue
 		var sp: SpeciesData = load("res://data/species/%s.tres" % sid)
-		(water if sp.habitat == SpeciesData.Habitat.WATER else land).append(sid)
+		if sp.habitat == SpeciesData.Habitat.OCEAN:
+			sea.append(sid)
+		else:
+			(water if sp.habitat == SpeciesData.Habitat.WATER else land).append(sid)
+	var k := 0
 	for i in land.size():
-		var d := spawn_wild(StringName(land[i]), me.position + Vector2((i % 8) * 64 - 224, (i / 8) * 56 - 150))
+		var pos := me.position + Vector2((k % 8) * 64 - 224, (k / 8) * 56 - 150)
+		while not biomes.walkable_at(pos) and k < 200:
+			k += 1
+			pos = me.position + Vector2((k % 12) * 64 - 352, (k / 12) * 56 - 150)
+		k += 1
+		var d := spawn_wild(StringName(land[i]), pos)
 		d.species.aggressive = false
 	var spots: Array[Vector2] = []
 	for y in range(-12, 13):
@@ -1224,6 +1242,15 @@ func _spawn_zoo() -> void:
 	for i in water.size():
 		if not spots.is_empty():
 			spawn_wild(StringName(water[i]), spots[(i * 7) % spots.size()])
+	var sea_spots: Array[Vector2] = []
+	for y in range(-14, 15):
+		for x in range(-22, 23):
+			var pos := me.position + Vector2(x, y) * 32.0
+			if biomes.is_ocean(pos):
+				sea_spots.append(pos)
+	for i in sea.size():
+		if not sea_spots.is_empty():
+			spawn_wild(StringName(sea[i]), sea_spots[(i * 37) % sea_spots.size()])
 
 
 ## Host. Swimmers in the rivers and ponds near a player, fliers in the sky around them.
@@ -1244,6 +1271,8 @@ func _spawn_habitat(p: Node2D, players: Array[Node2D], rng: RandomNumberGenerato
 		if pos.x < 40 or pos.y < 40 or pos.x > world_size.x - 40 or pos.y > world_size.y - 40:
 			continue
 		if habitat == SpeciesData.Habitat.WATER and not biomes.is_water(pos):
+			continue
+		if habitat == SpeciesData.Habitat.OCEAN and not biomes.is_ocean(pos):
 			continue
 		if players.any(func(o): return o.position.distance_to(pos) < 300.0):
 			continue
@@ -1274,7 +1303,7 @@ func hidden_place_ok(rule: String, pos: Vector2) -> bool:
 	var i := g.idx(c)
 	match rule:
 		"aube", "riviere":
-			return g.river[i] == 1
+			return g.river[i] == 1   # river or pond, not the sea
 		"pluie":
 			return g.biome[i] == MapGen.BANKS and g.walkable(c) and g.river[i] == 0
 		"nuit":
@@ -1397,7 +1426,7 @@ func era_species() -> Array[String]:
 		for sid in b.get("species", {}):
 			if not out.has(sid):
 				out.append(sid)
-	for key in ["water_species", "air_species", "hidden"]:
+	for key in ["water_species", "ocean_species", "air_species", "hidden"]:
 		for sid in biomes.era.get(key, {}):
 			if not out.has(sid):
 				out.append(sid)

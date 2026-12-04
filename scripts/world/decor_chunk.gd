@@ -8,6 +8,7 @@ const TABLE := {
 	MapGen.FOREST: {"herbe1": 0.05, "herbe2": 0.04, "mousse": 0.02, "feuilles": 0.015, "champignons": 0.007,
 		"fleurs_violettes": 0.008, "brindilles": 0.008},
 	MapGen.BANKS: {"roseaux": 0.04, "herbe2": 0.035, "cailloux": 0.015, "fleurs_jaunes": 0.01},
+	MapGen.BEACH: {"plage1": 0.008, "plage2": 0.008, "cailloux": 0.01, "herbe_seche": 0.006},
 }
 const STEP := 10
 

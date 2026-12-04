@@ -26,6 +26,7 @@ func _init() -> void:
 	_test_villages()
 	_test_clock()
 	_test_atlas()
+	_test_big_map()
 	print("\n%d checks, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -175,6 +176,7 @@ func _test_weapons() -> void:
 
 func _test_biomes() -> void:
 	print("biomes")
+	BiomeMap.size_override = Vector2i(9600, 7200)   # same rules, smaller map: quick
 	var a := BiomeMap.new("trias", 1234)
 	var b := BiomeMap.new("trias", 1234)
 	var c := BiomeMap.new("trias", 99)
@@ -182,7 +184,7 @@ func _test_biomes() -> void:
 	var differs := false
 	var seen := {}
 	for i in 400:
-		var p := Vector2((i * 37) % 1600, (i * 53) % 1200)
+		var p := Vector2((i * 937) % 9600, (i * 653) % 7200)
 		if a.biome_at(p) != b.biome_at(p):
 			same = false
 		if a.biome_at(p) != c.biome_at(p):
@@ -191,6 +193,7 @@ func _test_biomes() -> void:
 	check(same, "same seed gives the same map (host and clients agree)")
 	check(differs, "another seed gives another map")
 	check(seen.size() == a.biome_ids().size(), "every Trias biome appears (%s)" % str(seen))
+	BiomeMap.size_override = Vector2i.ZERO
 	for id in a.biome_ids():
 		var bi := a.biome(id)
 		for sp in bi.get("species", {}):
@@ -451,11 +454,38 @@ func _test_atlas() -> void:
 	for b in era["biomes"].values():
 		for sid in b["species"]:
 			placed[sid] = true
-	for key in ["water_species", "air_species", "hidden"]:
+	for key in ["water_species", "ocean_species", "air_species", "hidden"]:
 		for sid in era[key]:
 			placed[sid] = true
 	placed["postosuchus"] = true   # the era boss
 	check(placed.size() == 50, "every atlas animal can be met in the Trias")
 	var tany: SpeciesData = load("res://data/species/tanystropheus.tres")
 	var ptero: SpeciesData = load("res://data/species/eudimorphodon.tres")
-	check(tany.habitat == SpeciesData.Habitat.WATER and not tany.tameable and ptero.habitat == SpeciesData.Habitat.AIR, "swimmers and fliers have their habitat and are not tamed")
+	var shoni: SpeciesData = load("res://data/species/shonisaurus.tres")
+	check(tany.habitat == SpeciesData.Habitat.WATER and not tany.tameable and ptero.habitat == SpeciesData.Habitat.AIR
+		and shoni.habitat == SpeciesData.Habitat.OCEAN, "swimmers, sea creatures and fliers have their habitat and are not tamed")
+
+
+func _test_big_map() -> void:
+	print("big map with a sea")
+	var era: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/eras/trias.json"))
+	var g := MapGen.new(7, Vector2i(int(era["size"][0]), int(era["size"][1])))
+	check(g.cells.x * g.cells.y >= 12 * 67500 * 0.95, "the Trias map is about 12 times the old one")
+	var sea := 0
+	var deep := 0
+	var beach := 0
+	for i in g.river.size():
+		if g.river[i] >= 4:
+			sea += 1
+		if g.river[i] == 5:
+			deep += 1
+		if g.biome[i] == MapGen.BEACH:
+			beach += 1
+	check(sea > 0 and deep > 0 and beach > 0, "there is a sea with deep water and a beach")
+	var east := true
+	for y in range(0, g.cells.y, 37):
+		east = east and g.river[g.idx(Vector2i(g.cells.x - 1, y))] == 5 and g.river[g.idx(Vector2i(2, y))] < 4
+	check(east, "the sea lies along the east edge")
+	check(g.walkable(g.ship_cell) and g.ship_cell.x < g.coast[g.ship_cell.y] - 20, "the ship stands on land, away from the sea")
+	check(g.settlements.size() == 3 and g.pois.size() > 100, "villages and many more points of interest")
+	check(not g.walkable(Vector2i(g.cells.x - 3, g.cells.y / 2)), "nobody walks on the sea")

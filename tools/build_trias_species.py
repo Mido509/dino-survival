@@ -21,7 +21,7 @@ def stats(s):
     hp = round(min(400, 18 + 26 * m))
     if kind == "land":
         speed = 95 if m < 1.6 else (80 if m < 3 else (62 if m < 6 else 50))
-    elif kind == "water":
+    elif kind in ("water", "ocean"):
         speed = 55 if m < 3 else 45
     elif kind == "air":
         speed = 75
@@ -71,7 +71,7 @@ for s in atlas["species"]:
     path = os.path.join(ROOT, "data/species/%s.tres" % s["id"])
     keep = existing(path)
     st = stats(s)
-    habitat = {"land": 0, "tiny": 0, "water": 1, "air": 2}[s["kind"]]
+    habitat = {"land": 0, "tiny": 0, "water": 1, "air": 2, "ocean": 3}[s["kind"]]
     activity = 0
     if s["kind"] == "tiny":
         activity = 2   # small early mammals come out at night (game choice)
@@ -95,6 +95,7 @@ for s in atlas["species"]:
               "tameable = %s" % fmt(st["tameable"] and not s.get("boss")), 'hidden = "%s"' % s.get("hidden", ""),
               "sprite_scale = %s" % fmt(float(s.get("scale", 1.0)))]
     lines.append("placeholder_color = %s" % vals.get("placeholder_color", "Color(0.6, 0.5, 0.4, 1)"))
-    lines.append("placeholder_size = %s" % vals.get("placeholder_size", "Vector2(%d, %d)" % (max(8, min(40, 6 + 4 * s["m"])), max(6, min(22, 5 + 2 * s["m"])))))
+    sz = json.load(open("/tmp/sizes.json")).get(s["id"])
+    lines.append("placeholder_size = Vector2(%d, %d)" % ((max(6, round(sz[0] * 0.7)), max(5, round(sz[1] * 0.45))) if sz else (12, 8)))
     open(path, "w").write("\n".join(lines) + "\n")
 print("ok", len(atlas["species"]))

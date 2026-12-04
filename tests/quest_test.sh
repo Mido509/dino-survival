@@ -5,9 +5,9 @@
 set -u
 G="${GODOT:-godot}"
 cd "$(dirname "$0")/.."
-"$G" --headless --path . -- --seed=7 --world=questtest --fresh --profile=quest --godmode \
+"$G" --headless --path . -- --map=small --seed=7 --world=questtest --fresh --profile=quest --godmode \
   --give=pierre:10,fibre:6 --bot=quest --host --quit-after=9 > /tmp/quest1.log 2>&1
-"$G" --headless --path . -- --world=questtest --profile=quest --godmode --bot=quest --host --quit-after=5 > /tmp/quest2.log 2>&1
+"$G" --headless --path . -- --map=small --world=questtest --profile=quest --godmode --bot=quest --host --quit-after=5 > /tmp/quest2.log 2>&1
 a=$(grep "^QUEST" /tmp/quest1.log); b=$(grep "^QUEST" /tmp/quest2.log)
 echo "$a"; echo "$b"
 ok=1

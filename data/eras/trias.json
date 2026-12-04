@@ -1,8 +1,8 @@
 {
   "name": "Trias",
   "size": [
-    9600,
-    7200
+    33280,
+    24960
   ],
   "generator": "structured",
   "wild_per_player": 12,
@@ -107,21 +107,34 @@
         "placerias": 1,
         "exaeretodon": 1
       }
+    },
+    "plage": {
+      "name": "Plage",
+      "ground": [
+        0.78,
+        0.7,
+        0.5
+      ],
+      "ground_alt": [
+        0.74,
+        0.66,
+        0.47
+      ],
+      "resources": {
+        "rocher": 1,
+        "cycas": 1
+      },
+      "species": {
+        "hyperodapedon": 2,
+        "proterosuchus": 2,
+        "aetosaurus": 1
+      }
     }
   },
   "water_species": {
-    "nothosaurus": 3,
-    "placodus": 2,
-    "mixosaurus": 3,
-    "keichousaurus": 3,
-    "henodus": 2,
-    "atopodentatus": 1.5,
-    "sclerocormus": 2,
     "metoposaurus": 2.5,
     "cyclotosaurus": 2,
-    "gerrothorax": 2.5,
-    "cymbospondylus": 0.5,
-    "shonisaurus": 0.3
+    "gerrothorax": 2.5
   },
   "air_species": {
     "eudimorphodon": 2,
@@ -153,5 +166,17 @@
       "rule": "riviere",
       "chance": 0.05
     }
-  }
+  },
+  "ocean_species": {
+    "nothosaurus": 3,
+    "placodus": 2,
+    "mixosaurus": 3,
+    "keichousaurus": 3,
+    "henodus": 2,
+    "atopodentatus": 1.5,
+    "sclerocormus": 2,
+    "cymbospondylus": 0.5,
+    "shonisaurus": 0.3
+  },
+  "ocean_per_player": 5
 }

@@ -42,8 +42,9 @@ func _ready() -> void:
 		_gfx = Sprite2D.new()
 		_gfx.texture = tex
 		_gfx.centered = false
-		_gfx.offset = Vector2(-floorf(tex.get_width() / 2.0), -tex.get_height() + radius() * 0.5)
+		_gfx.offset = Vector2(-floorf(tex.get_width() / 2.0), -tex.get_height() + radius() * 0.5 / float(def.get("scale", 1)))
 		_gfx.material = Ambience.sway_material(kind)
+		_gfx.scale = Vector2.ONE * float(def.get("scale", 1))   # Trias conifers tower over the player
 		add_child(_gfx)
 	if field:
 		set_physics_process(false)   # regrowth is handled by the field; shaking re-enables it
@@ -130,7 +131,7 @@ func _draw() -> void:
 		var sz := tex.get_size()
 		if not depleted:
 			draw_set_transform(Vector2(0, radius() * 0.5 - 1.0), 0.0, Vector2(1.0, 0.4))
-			draw_circle(Vector2.ZERO, sz.x * 0.42, Color(0, 0, 0, 0.22))
+			draw_circle(Vector2.ZERO, sz.x * 0.42 * float(def.get("scale", 1)), Color(0, 0, 0, 0.22))
 			draw_set_transform(Vector2.ZERO)
 		if _gfx:
 			_gfx.position = Vector2(randf_range(-1, 1), 0).round() if _shake > 0.0 else Vector2.ZERO

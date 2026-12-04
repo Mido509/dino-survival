@@ -4,7 +4,7 @@
 set -u
 G="${GODOT:-godot}"
 cd "$(dirname "$0")/.."
-"$G" --headless --path . -- --seed=7 --world=faunatest --fresh --profile=fauna --godmode \
+"$G" --headless --path . -- --map=small --seed=7 --world=faunatest --fresh --profile=fauna --godmode \
   --spawn-at=3680,3780 --bot=fauna --host --quit-after=8 > /tmp/fauna.log 2>&1
 a=$(grep "^FAUNA" /tmp/fauna.log); echo "$a"
 ok=1

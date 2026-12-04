@@ -54,7 +54,16 @@ func is_host() -> bool:
 	return multiplayer.has_multiplayer_peer() and multiplayer.is_server()
 
 
+## Building a big map blocks the game for a while (the client builds it when it joins, everyone
+## builds a new one on a time jump): keep the connection alive through it.
+func _patient(peer_id: int) -> void:
+	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if enet and enet.get_peer(peer_id):
+		enet.get_peer(peer_id).set_timeout(64, 120000, 240000)
+
+
 func _on_connected_to_server() -> void:
+	_patient(1)
 	session_started.emit(false)
 	_register.rpc_id(1, stable_id)
 
@@ -68,8 +77,9 @@ func _register(sid: String) -> void:
 	player_registered.emit(peer_id, sid)
 
 
-func _on_peer_connected(_id: int) -> void:
-	pass  # the player is spawned once it has registered its stable id
+func _on_peer_connected(id: int) -> void:
+	if multiplayer.is_server():
+		_patient(id)   # the player is spawned once it has registered its stable id
 
 
 func _on_peer_disconnected(id: int) -> void:

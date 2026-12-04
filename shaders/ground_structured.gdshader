@@ -68,7 +68,7 @@ vec4 tex_of(int t, vec2 px, float time) {
 	if (t == 0) return texture(tex0, uv);
 	if (t == 1) return texture(tex1, uv);
 	if (t == 2) return texture(tex2, uv);
-	if (t == 3) return texture(tex3, uv + vec2(time * 0.01, sin(time * 0.6 + px.y * 0.05) * 0.004));
+	if (t == 3 || t == 6) return texture(tex3, uv + vec2(time * 0.01, sin(time * 0.6 + px.y * 0.05) * 0.004)) * (t == 6 ? 0.7 : 1.0);
 	if (t == 5) {
 		// ford: shallow water over sand, with stepping stones
 		vec4 wv = texture(tex3, uv + vec2(time * 0.01, 0.0));
@@ -197,7 +197,7 @@ void fragment() {
 	vec2 cf = px / cell - 0.5;          // position in cell-centre space
 	vec2 c0 = floor(cf);
 	vec2 f = cf - c0;
-	float w[6] = float[6](0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+	float w[8] = float[8](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
 	vec4 m00 = cell_at(c0); vec4 m10 = cell_at(c0 + vec2(1, 0));
 	vec4 m01 = cell_at(c0 + vec2(0, 1)); vec4 m11 = cell_at(c0 + vec2(1, 1));
 	w[terrain_of(m00)] += (1.0 - f.x) * (1.0 - f.y);
@@ -206,7 +206,7 @@ void fragment() {
 	w[terrain_of(m11)] += f.x * f.y;
 	float n = (vnoise(px / 9.0) - 0.5) * 0.28 + (vnoise(px / 3.0) - 0.5) * 0.08;
 	int best = 0; float bw = -1.0; float second = -1.0;
-	for (int t = 0; t < 6; t++) {
+	for (int t = 0; t < 7; t++) {
 		float v = w[t] + (w[t] > 0.0 ? n * float(t + 1) * 0.35 : -1.0);
 		if (v > bw) { second = bw; bw = v; best = t; }
 		else if (v > second) { second = v; }
@@ -217,6 +217,13 @@ void fragment() {
 		c = atlas_px(px);
 		margin = 1.0;
 		best = -1;
+		// the sea gets darker and bluer away from the shore, with slow swell
+		float deep = dot(vec4((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y),
+			vec4(equal(vec4(float(terrain_of(m00)), float(terrain_of(m10)), float(terrain_of(m01)), float(terrain_of(m11))), vec4(6.0))));
+		if (deep > 0.0) {
+			float swell = 0.5 + 0.5 * sin(px.x * 0.035 + px.y * 0.02 + TIME * 0.8);
+			c.rgb = mix(c.rgb, vec3(0.1, 0.22, 0.38) * (0.9 + 0.15 * swell), deep * 0.75);
+		}
 		if (smooth_trails) {
 			float tv = texture(trails_soft, world / (map_cells * cell)).r;
 			float thr = 0.42 + 0.22 * vnoise(px / 7.0);

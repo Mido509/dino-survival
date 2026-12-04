@@ -30,4 +30,4 @@ tameable = true
 hidden = "plateau"
 sprite_scale = 1.0
 placeholder_color = Color(0.6, 0.5, 0.4, 1)
-placeholder_size = Vector2(18, 10)
+placeholder_size = Vector2(10, 5)

@@ -16,7 +16,7 @@ var cells := Vector2i.ZERO
 var rng := RandomNumberGenerator.new()
 
 var biome: PackedByteArray        # 0 arid, 1 forest, 2 banks
-var river: PackedByteArray        # 1 water, 2 ford, 3 bridge deck
+var river: PackedByteArray        # 1 water, 2 ford, 3 bridge deck, 4 sea (shallow), 5 sea (deep)
 var path: PackedByteArray         # 1 path
 var clearing: PackedByteArray     # 1 clearing (no trees)
 var dense: PackedByteArray        # 1 dense stand
@@ -30,7 +30,7 @@ var bridges: Array[Dictionary] = []
 var settlements: Array[Dictionary] = []   # {people, cell}: villages of the 3 peoples
 var village: PackedByteArray      # 1 inside a village (no resources, no decor, no wildlife spawn)   # {x, y0, y1}: deck column and its first / last cell
 
-var _ford_x: Array[int] = []
+var _fords: Array[Vector2i] = []   # (column, row) at the middle of each ford
 var _raw_trails: Array[PackedVector2Array] = []
 
 var _moist := FastNoiseLite.new()
@@ -40,6 +40,15 @@ var _drift := FastNoiseLite.new()
 const ARID := 0
 const FOREST := 1
 const BANKS := 2
+const BEACH := 3
+
+## Water you cannot walk in (river, pond, sea).
+static func is_deep(r: int) -> bool:
+	return r == 1 or r == 4 or r == 5
+
+
+var coast: PackedInt32Array      # per row: first sea column
+var _area_k := 1.0               # map area compared to the original 300 x 225 cells
 
 
 func _init(world_seed: int, p_size := Vector2i(9600, 7200)) -> void:
@@ -59,6 +68,8 @@ func _init(world_seed: int, p_size := Vector2i(9600, 7200)) -> void:
 		var a := PackedByteArray()
 		a.resize(n)
 		set(arr, a)
+	_area_k = float(cells.x * cells.y) / 67500.0
+	_ocean()
 	_river()
 	_relief()
 	_biomes()
@@ -81,20 +92,42 @@ func world_of(c: Vector2i) -> Vector2:
 	return Vector2(c) * CELL + Vector2(CELL, CELL) / 2.0
 
 
-## River: crosses the map from left to right, meandering; 3 cells wide; 4 fords.
+## Sea along the east edge: a wavy coast, shallow water first, then deep water. A sandy beach inland.
+func _ocean() -> void:
+	coast.resize(cells.y)
+	for y in cells.y:
+		# broad bays and headlands, plus a little detail
+		var cx := int(cells.x * 0.84 + _drift.get_noise_1d(y * CELL * 0.18 + 9000.0) * cells.x * 0.08
+			+ _drift.get_noise_1d(y * CELL * 0.9 + 3000.0) * cells.x * 0.012)
+		coast[y] = clampi(cx, int(cells.x * 0.7), cells.x - 20)
+		for x in range(coast[y], cells.x):
+			river[y * cells.x + x] = 4 if x < coast[y] + 7 else 5
+
+
+## Rivers cross the land from the west edge to the sea, meandering, 3 cells wide, with fords.
+## One river on the original map size, more on bigger maps.
 func _river() -> void:
-	var y := cells.y * (0.3 + rng.randf() * 0.4)
-	var ford_x: Array[int] = []
-	for i in 4:
-		ford_x.append(int(cells.x * (0.12 + 0.25 * i) + rng.randi_range(-6, 6)))
-	_ford_x = ford_x
-	for x in cells.x:
-		y += _drift.get_noise_1d(x * CELL) * 1.6
-		y = clampf(y, 12, cells.y - 12)
-		for dy in range(-1, 2):
-			var c := Vector2i(x, int(y) + dy)
+	var count := maxi(1, int(round(sqrt(_area_k) * 0.6)))
+	_fords = []
+	for r in count:
+		var y := cells.y * ((r + 0.5) / count + (rng.randf() - 0.5) * 0.3 / count)
+		var mouth := int(cells.x * 0.84)
+		var fords := maxi(4, int(round(4.0 * sqrt(_area_k) / count * 0.9)))
+		var ford_x: Array[int] = []
+		for i in fords:
+			ford_x.append(int(mouth * (0.08 + 0.84 * i / maxf(1.0, fords - 1.0)) + rng.randi_range(-6, 6)))
+		for x in cells.x:
+			y += _drift.get_noise_1d(x * CELL + r * 50000.0) * 1.6
+			y = clampf(y, 12, cells.y - 12)
+			if x >= coast[clampi(int(y), 0, cells.y - 1)]:
+				break   # the river reaches the sea
 			var is_ford := ford_x.any(func(f): return absi(f - x) <= 1)
-			river[idx(c)] = 2 if is_ford else 1
+			if ford_x.has(x):
+				_fords.append(Vector2i(x, int(y)))
+			for dy in range(-1, 2):
+				var i := (int(y) + dy) * cells.x + x
+				if river[i] == 0 or river[i] == 1:
+					river[i] = 2 if is_ford else 1
 
 
 func _dist_to_river(c: Vector2i, maxd: int) -> int:
@@ -109,48 +142,58 @@ func _dist_to_river(c: Vector2i, maxd: int) -> int:
 ## Height = distance to the river (valley) + noise, cut into 3 levels, smoothed.
 func _relief() -> void:
 	var dist := _river_distance()
+	var w := cells.x
+	var n := cells.x * cells.y
 	var h := PackedFloat32Array()
-	h.resize(cells.x * cells.y)
+	h.resize(n)
 	for y in cells.y:
 		for x in cells.x:
-			var c := Vector2i(x, y)
-			var p := world_of(c)
-			h[idx(c)] = minf(dist[idx(c)] / 60.0, 0.7) + _moist.get_noise_2d(p.x, p.y) * 1.6
+			var i := y * w + x
+			h[i] = minf(dist[i] / 60.0, 0.7) + _moist.get_noise_2d(x * CELL + CELL / 2.0, y * CELL + CELL / 2.0) * 1.6
 	# levels by share of the map: 25 % valley, 45 % mid, 30 % plateau
 	var sorted := h.duplicate()
 	sorted.sort()
 	var t1 := sorted[int(sorted.size() * 0.25)]
 	var t2 := sorted[int(sorted.size() * 0.70)]
+	for i in n:
+		level[i] = 0 if h[i] < t1 else (1 if h[i] < t2 else 2)
+		if river[i] != 0:
+			level[i] = 0
+	# the coast is low ground: beach and the strip behind it
 	for y in cells.y:
-		for x in cells.x:
-			var i := idx(Vector2i(x, y))
-			level[i] = 0 if h[i] < t1 else (1 if h[i] < t2 else 2)
-			if river[i] != 0:
-				level[i] = 0
+		for x in range(maxi(0, coast[y] - 12), coast[y]):
+			level[y * w + x] = 0
 	for _round in 3:   # majority filter: no one-cell islands, smoother cliffs
 		var copy := level.duplicate()
 		for y in range(1, cells.y - 1):
 			for x in range(1, cells.x - 1):
-				var cnt := [0, 0, 0]
-				for dy in range(-1, 2):
-					for dx in range(-1, 2):
-						cnt[copy[idx(Vector2i(x + dx, y + dy))]] += 1
-				var best := 0
-				for l in 3:
-					if cnt[l] > cnt[best]:
-						best = l
-				if cnt[best] >= 5:
-					level[idx(Vector2i(x, y))] = best
+				var i := y * w + x
+				var c0 := 0
+				var c1 := 0
+				var c2 := 0
+				for j in [i - w - 1, i - w, i - w + 1, i - 1, i, i + 1, i + w - 1, i + w, i + w + 1]:
+					var l := copy[j]
+					if l == 0:
+						c0 += 1
+					elif l == 1:
+						c1 += 1
+					else:
+						c2 += 1
+				if c0 >= 5:
+					level[i] = 0
+				elif c1 >= 5:
+					level[i] = 1
+				elif c2 >= 5:
+					level[i] = 2
 	_basins()
 	# cliff cells: the upper side of a level change
 	for y in cells.y:
 		for x in cells.x:
-			var c := Vector2i(x, y)
-			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-				var cc: Vector2i = c + d
-				if inside(cc) and level[idx(cc)] < level[idx(c)]:
-					cliff[idx(c)] = 1
-					break
+			var i := y * w + x
+			var l := level[i]
+			if (x + 1 < w and level[i + 1] < l) or (x > 0 and level[i - 1] < l) \
+					or (y + 1 < cells.y and level[i + w] < l) or (y > 0 and level[i - w] < l):
+				cliff[i] = 1
 
 
 ## Low basins away from the river: half become ponds (water in the middle, banks around), half are filled in.
@@ -198,26 +241,32 @@ func _basins() -> void:
 					river[idx(c)] = 1
 
 
-## Distance (in cells) from every cell to the river, breadth-first.
+## Distance (in cells) from every cell to water (river, pond, sea), breadth-first.
 func _river_distance() -> PackedFloat32Array:
+	var w := cells.x
+	var n := cells.x * cells.y
 	var d := PackedFloat32Array()
-	d.resize(cells.x * cells.y)
+	d.resize(n)
 	d.fill(1e9)
-	var q: Array[Vector2i] = []
-	for y in cells.y:
-		for x in cells.x:
-			if river[idx(Vector2i(x, y))] != 0:
-				d[idx(Vector2i(x, y))] = 0
-				q.append(Vector2i(x, y))
+	var q := PackedInt32Array()
+	q.resize(n)
+	var tail := 0
+	for i in n:
+		if river[i] != 0:
+			d[i] = 0
+			q[tail] = i
+			tail += 1
 	var head := 0
-	while head < q.size():
-		var c := q[head]
+	while head < tail:
+		var i := q[head]
 		head += 1
-		for dd in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var n: Vector2i = c + dd
-			if inside(n) and d[idx(n)] > d[idx(c)] + 1:
-				d[idx(n)] = d[idx(c)] + 1
-				q.append(n)
+		var x := i % w
+		var nd := d[i] + 1
+		for j in [i + 1 if x + 1 < w else -1, i - 1 if x > 0 else -1, i + w if i + w < n else -1, i - w]:
+			if j >= 0 and d[j] > nd:
+				d[j] = nd
+				q[tail] = j
+				tail += 1
 	return d
 
 
@@ -228,6 +277,8 @@ func _biomes() -> void:
 			var p := world_of(c)
 			var i := idx(c)
 			biome[i] = [BANKS, FOREST, ARID][level[i]]
+			if river[i] == 0 and x >= coast[y] - 5:
+				biome[i] = BEACH
 			# dense stands: forest where the density noise is high, a few groves on the banks
 			var d := _dens.get_noise_2d(p.x, p.y)
 			if biome[i] == FOREST and d > 0.18:
@@ -243,15 +294,22 @@ func _ship() -> void:
 	# never in the water: move away from the river
 	var best := ship_cell
 	var best_d := INF
-	for y in range(8, cells.y - 8, 2):
-		for x in range(8, cells.x - 8, 2):
-			var c := Vector2i(x, y)
-			if level[idx(c)] != 1 or _dist_to_river(c, 4) < 4 or _near_cliff(c, 7):
-				continue
-			var dd := Vector2(c - cells / 2).length()
-			if dd < best_d:
-				best_d = dd
-				best = c
+	# nearest suitable spot to the centre, searched in rings so the search stops early
+	var centre := Vector2i(int(cells.x * 0.42), cells.y / 2)   # west of the centre: the sea is east
+	ship_cell = centre
+	for r in range(0, maxi(cells.x, cells.y), 2):
+		if best_d < INF:
+			break
+		for k in range(-r, r + 1, 2):
+			for c in [centre + Vector2i(k, -r), centre + Vector2i(k, r), centre + Vector2i(-r, k), centre + Vector2i(r, k)]:
+				if c.x < 8 or c.y < 8 or c.x >= cells.x - 8 or c.y >= cells.y - 8:
+					continue
+				if level[idx(c)] != 1 or _dist_to_river(c, 4) < 4 or _near_cliff(c, 7):
+					continue
+				var dd := Vector2(c - centre).length()
+				if dd < best_d:
+					best_d = dd
+					best = c
 	ship_cell = best
 	_clear_circle(ship_cell, 7)
 
@@ -309,18 +367,18 @@ func _pois() -> void:
 					if inside(cc) and dx * dx + dy * dy <= 36:
 						village[idx(cc)] = 1
 						dense[idx(cc)] = 0
-	for i in 14:
+	for i in int(14 * _area_k):
 		_add_poi("clairiere", _random_cell(FOREST, 25), rng.randi_range(4, 6))
-	for i in 6:
+	for i in int(6 * _area_k):
 		_add_poi("carriere", _random_cell(ARID, 25), 4)
-	for i in 5:
+	for i in int(5 * _area_k):
 		_add_poi("prairie_prele", _random_cell(BANKS, 25), 4)
 	# fords are points of interest too: paths cross the river there
 	var seen := {}
 	for y in cells.y:
 		for x in cells.x:
 			if river[idx(Vector2i(x, y))] == 2:
-				var key := x / 8
+				var key := Vector2i(x / 8, y / 16)
 				if not seen.has(key):
 					seen[key] = true
 					pois.append({"kind": "gue", "cell": Vector2i(x + 1, y + 1)})
@@ -336,7 +394,7 @@ func _paths() -> void:
 		for x in cells.x:
 			var c := Vector2i(x, y)
 			var i := idx(c)
-			if river[i] == 1:
+			if is_deep(river[i]):
 				astar.set_point_solid(c)
 			elif cliff[i] == 1:
 				astar.set_point_weight_scale(c, 40.0)   # crossed only where needed: becomes a ramp
@@ -363,14 +421,15 @@ func _paths() -> void:
 		in_tree[best[1]] = true
 		_carve(astar, pts[best[0]], pts[best[1]])
 	# main trails (the tree) that cross the river at a ford get a bridge there
-	for fx in _ford_x:
-		var rows := _river_rows(fx)
+	for f in _fords:
+		var fx := f.x
+		var rows := _river_rows(fx, f.y)
 		if rows.is_empty():
 			continue
 		var y0: int = rows[0]
 		var y1: int = rows[rows.size() - 1]
 		if _path_near(fx, y0 - 1) or _path_near(fx, y1 + 1):
-			bridges.append({"x": fx, "y0": y0, "y1": y1})
+			bridges.append({"x": fx, "y0": y0, "y1": y1, "y": f.y})
 	# a few loops: link each point to its 2nd nearest neighbour when close, so there are shortcuts
 	for a in pts.size():
 		var order := range(pts.size())
@@ -416,13 +475,13 @@ func settlement_at(pos: Vector2, radius := 6.0 * CELL) -> Dictionary:
 
 
 ## Water cells of a column around its ford, top to bottom (one unbroken run, ponds elsewhere left out).
-func _river_rows(x: int) -> Array[int]:
+func _river_rows(x: int, near_y: int) -> Array[int]:
 	var out: Array[int] = []
 	var mid := -1
-	for y in cells.y:
-		if river[idx(Vector2i(x, y))] == 2:
-			mid = y
-			break
+	for d in 12:
+		for yy in [near_y - d, near_y + d]:
+			if mid < 0 and yy >= 0 and yy < cells.y and river[idx(Vector2i(x, yy))] == 2:
+				mid = yy
 	if mid < 0:
 		return out
 	var y0 := mid
@@ -449,7 +508,8 @@ func _path_near(x: int, y: int) -> bool:
 func _build_bridges() -> void:
 	for b in bridges:
 		var fx: int = b["x"]
-		var runs := [_river_rows(fx - 1), _river_rows(fx), _river_rows(fx + 1)]
+		var fy: int = b["y"]
+		var runs := [_river_rows(fx - 1, fy), _river_rows(fx, fy), _river_rows(fx + 1, fy)]
 		for k in 3:
 			var x := fx - 1 + k
 			for y in runs[k]:
@@ -494,47 +554,56 @@ func _carve(astar: AStarGrid2D, a: Vector2i, b: Vector2i) -> void:
 
 func walkable(c: Vector2i) -> bool:
 	var i := idx(c)
-	return river[i] != 1 and cliff[i] != 1
+	return not is_deep(river[i]) and cliff[i] != 1
 
 
 ## Every area must be reachable from the ship: add ramps until it is.
 func _connect_all() -> void:
-	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var w := cells.x
+	var n := cells.x * cells.y
+	var walk := PackedByteArray()
+	walk.resize(n)
 	for _round in 200:
+		for i in n:
+			walk[i] = 1 if not is_deep(river[i]) and cliff[i] != 1 else 0
 		var seen := PackedByteArray()
-		seen.resize(cells.x * cells.y)
-		var q: Array[Vector2i] = [ship_cell]
-		seen[idx(ship_cell)] = 1
+		seen.resize(n)
+		var q := PackedInt32Array()
+		q.resize(n)
+		var start := idx(ship_cell)
+		q[0] = start
+		seen[start] = 1
+		var tail := 1
 		var head := 0
-		while head < q.size():
-			var c := q[head]
+		while head < tail:
+			var i := q[head]
 			head += 1
-			for d in dirs:
-				var n: Vector2i = c + d
-				if inside(n) and seen[idx(n)] == 0 and walkable(n):
-					seen[idx(n)] = 1
-					q.append(n)
+			var x := i % w
+			for j in [i + 1 if x + 1 < w else -1, i - 1 if x > 0 else -1, i + w if i + w < n else -1, i - w]:
+				if j >= 0 and seen[j] == 0 and walk[j] == 1:
+					seen[j] = 1
+					q[tail] = j
+					tail += 1
 		# a cliff cell between a reached cell and an unreached walkable one becomes a ramp
 		var added := 0
 		var done := {}
 		for y in range(1, cells.y - 1):
 			for x in range(1, cells.x - 1):
-				var c := Vector2i(x, y)
-				if cliff[idx(c)] != 1:
+				var i := y * w + x
+				if cliff[i] != 1:
 					continue
 				var reach := false
 				var other := false
-				for d in dirs:
-					var n: Vector2i = c + d
-					if seen[idx(n)] == 1:
+				for j in [i + 1, i - 1, i + w, i - w]:
+					if seen[j] == 1:
 						reach = true
-					elif walkable(n):
+					elif walk[j] == 1:
 						other = true
 				if reach and other:
 					var key := Vector2i(x / 40, y / 40)   # at most one ramp per area and round
 					if not done.has(key):
 						done[key] = true
-						_ramp(c)
+						_ramp(Vector2i(x, y))
 						added += 1
 		if added == 0:
 			return
@@ -568,6 +637,7 @@ func _resources() -> void:
 		ARID: {"arbre": 0.004, "rocher": 0.018, "cycas": 0.012, "buisson": 0.008},
 		FOREST: {"arbre": 0.02, "fougere": 0.03, "buisson": 0.012, "rocher": 0.003},
 		BANKS: {"prele": 0.035, "buisson": 0.012, "arbre": 0.006},
+		BEACH: {"rocher": 0.004, "cycas": 0.004},
 	}
 	for y in range(0, size.y, step):
 		for x in range(0, size.x, step):

@@ -72,6 +72,7 @@ static func sway_material(kind: String) -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.shader = SWAY
 		m.set_shader_parameter("amp", a)
+		m.set_shader_parameter("fade", kind == "arbre")
 		_materials[a] = m
 	return _materials[a]
 
@@ -82,6 +83,8 @@ static func _ensure_wind() -> void:
 	_wind_ready = true
 	if not "wind" in RenderingServer.global_shader_parameter_get_list():
 		RenderingServer.global_shader_parameter_add("wind", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(1, 0.25, 0.4, 1.3))
+	if not "player_pos" in RenderingServer.global_shader_parameter_get_list():
+		RenderingServer.global_shader_parameter_add("player_pos", RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2(-9999, -9999))
 
 
 func setup(p_world: Node) -> Ambience:
@@ -148,6 +151,7 @@ func _process(delta: float) -> void:
 		_target_strength = randf_range(0.15, 1.0)
 		wind_dir = wind_dir.rotated(randf_range(-0.4, 0.4)).normalized()
 	wind_strength = move_toward(wind_strength, _target_strength, delta * 0.15)
+	RenderingServer.global_shader_parameter_set("player_pos", me.position)
 	RenderingServer.global_shader_parameter_set("wind", Vector4(wind_dir.x, wind_dir.y, wind_strength, 1.3))
 	# leaves in the forest, dust on the arid plain, carried by the wind around the camera
 	var biome: String = world.biomes.biome_at(me.position)
@@ -207,7 +211,7 @@ func _tick_fish(delta: float, centre: Vector2) -> void:
 	for _try in 12:
 		var p := centre + Vector2(randf_range(-300, 300), randf_range(-170, 170))
 		var c := Vector2i(p) / MapGen.CELL
-		if g.inside(c) and g.river[g.idx(c)] == 1:
+		if g.inside(c) and MapGen.is_deep(g.river[g.idx(c)]):
 			splash(p, 1.4)
 			return
 

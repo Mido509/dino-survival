@@ -7,7 +7,7 @@ enum Diet { HERBIVORE, CARNIVORE, PISCIVORE }
 enum Role { MONTURE, RECOLTE, COMBAT, EXPLORATION, BASE }
 enum Acquisition { CAPTURE, OEUF }
 enum Activity { ALWAYS, DAY, NIGHT }
-enum Habitat { LAND, WATER, AIR }
+enum Habitat { LAND, WATER, AIR, OCEAN }
 
 @export var id: StringName
 @export var display_name: String
@@ -67,7 +67,7 @@ func peaceful_taming() -> bool:
 @export_multiline var description: String = ""
 ## Known only from fragments: its look in game is a guess.
 @export var fragmentary: bool = false
-## LAND walks, WATER stays in rivers and ponds, AIR flies over everything.
+## LAND walks, WATER stays in rivers and ponds, OCEAN in the sea, AIR flies over everything.
 @export var habitat: Habitat = Habitat.LAND
 @export var tameable: bool = true
 ## Hidden species: spawn rule id ("" = ordinary species, see World.hidden_rules).

@@ -4,7 +4,7 @@
 set -u
 G="${GODOT:-godot}"
 cd "$(dirname "$0")/.."
-"$G" --headless --path . -- --seed=7 --world=bridgetest --fresh --profile=bridge --bot=bridge --host --quit-after=9 > /tmp/bridge.log 2>&1
+"$G" --headless --path . -- --map=small --seed=7 --world=bridgetest --fresh --profile=bridge --bot=bridge --host --quit-after=9 > /tmp/bridge.log 2>&1
 line=$(grep "^BRIDGE" /tmp/bridge.log); echo "$line"
 ok=1
 for want in crossed=true stays_on_deck=true; do

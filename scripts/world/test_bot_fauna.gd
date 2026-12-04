@@ -38,7 +38,7 @@ func _physics_process(delta: float) -> void:
 			_log("water_found", water != Vector2.INF)
 			if water == Vector2.INF:
 				return
-			_swimmer = world.spawn_wild(&"nothosaurus", water)
+			_swimmer = world.spawn_wild(&"metoposaurus", water)
 			var c: Clock = world.clock
 			var day := float(Clock.data()["day_seconds"])
 			c.t = day * 0.01

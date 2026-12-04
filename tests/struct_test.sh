@@ -5,7 +5,7 @@
 set -u
 G="${GODOT:-godot}"
 cd "$(dirname "$0")/.."
-"$G" --headless --path . -- --seed=7 --world=structtest --fresh --profile=shost --godmode --bot=struct --host --quit-after=30 > /tmp/struct_host.log 2>&1 &
+"$G" --headless --path . -- --map=small --seed=7 --world=structtest --fresh --profile=shost --godmode --bot=struct --host --quit-after=30 > /tmp/struct_host.log 2>&1 &
 sleep 6
 "$G" --headless --path . -- --join=127.0.0.1 --profile=sclient --godmode --bot=struct --quit-after=24 > /tmp/struct_client.log 2>&1
 wait

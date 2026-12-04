@@ -147,6 +147,22 @@ Concept : le joueur est un biologiste qui voyage dans le temps pour documenter l
 - **Flore** : documentée à la première récolte (conifère, buisson, fougère, prêle, cycas).
 - Réglages : `data/codex.json`. Logique : `scripts/world/codex.gd`. Test : `tests/codex_test.sh`.
 
+## Grande carte et océan
+
+- Le Trias fait 33 280 x 24 960 px, 12 fois l'ancienne surface : 1 040 x 780 cellules. Il faut environ 17 min pour le traverser.
+- La mer longe le bord est : côte en baies et caps, eau peu profonde puis profonde (plus sombre, avec de la houle). Le sable de la plage forme le biome « plage ».
+- Les rivières, une par tranche de carte (deux sur le Trias), se jettent dans la mer. Les gués et les points d'intérêt sont plus nombreux en proportion. Les 3 campements et l'arène du boss restent uniques.
+- Reptiles marins dans la mer (`ocean_species`, habitat OCEAN). Amphibiens dans les rivières et les étangs.
+- **Échelle proche du réel** : environ 11 px par mètre de long (`tools/build_dino_sprites.py`, minimum de lisibilité pour les petits). Par exemple :
+  - Plateosaurus 72 px ;
+  - Fasolasuchus 88 px ;
+  - Shonisaurus 165 px (régénéré en grand) ;
+  - joueur environ 16 px.
+
+  Les conifères sont affichés deux fois plus grands, et ils deviennent transparents quand ils cachent le joueur.
+- Génération : environ 18 à 20 s, plus la construction des images. L'hôte affiche « Génération de la carte… ». La connexion réseau tolère cette pause : le client génère la même carte en rejoignant.
+- Tests : `--map=small` garde l'ancienne taille, sur les mêmes règles, pour que les tests démarrent vite. Un test unitaire génère la vraie carte (mer à l'est, plage, vaisseau sur la terre).
+
 ## Faune du Trias (atlas, 50 animaux)
 
 - Source : l'atlas « Les animaux du Trias » (`data/atlas/trias.json`, texte repris tel quel dans le journal : taille, régime, gisements, période, description). L'atlas précise que ses illustrations et ses chiffres ne sont pas validés scientifiquement.

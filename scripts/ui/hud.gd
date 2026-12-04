@@ -793,6 +793,8 @@ func _fauna_entry(sid: String, lv: int, world: Node) -> Label:
 			habitat.append(b["name"])
 	if world.biomes.era.get("water_species", {}).has(sid) or sp.habitat == SpeciesData.Habitat.WATER:
 		habitat.append("rivières et étangs")
+	if sp.habitat == SpeciesData.Habitat.OCEAN:
+		habitat.append("océan")
 	if sp.habitat == SpeciesData.Habitat.AIR:
 		habitat.append("dans les airs")
 	var where := ", ".join(habitat) if not habitat.is_empty() else ("arène du gardien" if boss else "lieu secret")
