@@ -138,6 +138,9 @@ func _on_down(source: int) -> void:
 		var killer := _find_player(source)
 		if killer:
 			killer.give("viande", 1 + int(species.max_health / 40.0))
+			var w := get_tree().get_first_node_in_group("world")
+			if w:
+				w.codex_sample_drop(String(species_id), killer)
 	if is_tamed():
 		# design: tamed dinos never die, they go back to the ship (stasis). Prototype: removed from the field.
 		var world := get_tree().get_first_node_in_group("world")

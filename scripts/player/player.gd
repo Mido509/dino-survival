@@ -505,6 +505,7 @@ func _harvest_in_front() -> void:
 		var res := best.harvest(inventory)
 		if res[1] > 0:
 			give(res[0], res[1])
+			get_tree().get_first_node_in_group("world").codex_harvested(best.kind)
 
 
 func _do_capture() -> void:
@@ -545,6 +546,7 @@ func _do_capture() -> void:
 	if record:
 		best.become_tamed(peer_id, record)
 		world.notify.rpc("%s apprivoisé par J%d !" % [best.species.display_name, peer_id])
+		world.codex_tamed(String(best.species_id))
 	else:
 		world.notify.rpc_id(peer_id, "Il recrache le breuvage (%d %%)" % roundi(chance * 100.0))
 
@@ -742,6 +744,19 @@ func _tick_recall(delta: float) -> void:
 			dino.position = dest + Vector2(randf_range(-20, 20), randf_range(8, 24))
 	position = dest
 	world.notify.rpc_id(peer_id, "De retour au vaisseau (-%d énergie)" % int(cost))
+
+
+func request_lab(action: String, item_id: String) -> void:
+	if multiplayer.is_server():
+		get_tree().get_first_node_in_group("world").lab_request(self, action, item_id)
+	else:
+		_server_lab.rpc_id(1, action, item_id)
+
+
+@rpc("any_peer", "reliable")
+func _server_lab(action: String, item_id: String) -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
+		get_tree().get_first_node_in_group("world").lab_request(self, action, item_id)
 
 
 func request_hold(action: String, item_id: String) -> void:

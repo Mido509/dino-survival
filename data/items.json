@@ -131,5 +131,48 @@
   "poste_travail": {
     "name": "Poste de travail",
     "placeable": "poste"
+  },
+  "echantillon_allosaurus": {
+    "name": "Échantillon : Allosaurus",
+    "sample": true
+  },
+  "echantillon_brachiosaurus": {
+    "name": "Échantillon : Brachiosaurus",
+    "sample": true
+  },
+  "echantillon_coelophysis": {
+    "name": "Échantillon : Coelophysis",
+    "sample": true
+  },
+  "echantillon_desmatosuchus": {
+    "name": "Échantillon : Desmatosuchus",
+    "sample": true
+  },
+  "echantillon_dilophosaurus": {
+    "name": "Échantillon : Dilophosaurus",
+    "sample": true
+  },
+  "echantillon_eoraptor": {
+    "name": "Échantillon : Eoraptor",
+    "sample": true
+  },
+  "echantillon_herrerasaurus": {
+    "name": "Échantillon : Herrerasaurus",
+    "sample": true
+  },
+  "echantillon_plateosaurus": {
+    "name": "Échantillon : Plateosaurus",
+    "sample": true
+  },
+  "echantillon_postosuchus": {
+    "name": "Échantillon : Postosuchus géant",
+    "sample": true
+  },
+  "echantillon_stegosaurus": {
+    "name": "Échantillon : Stegosaurus",
+    "sample": true
+  },
+  "module_labo": {
+    "name": "Module d'analyse avancée"
   }
 }

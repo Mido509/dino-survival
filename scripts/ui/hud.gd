@@ -3,7 +3,7 @@ extends CanvasLayer
 ## In-game interface, built in code (no art yet). Viewport is 640x360, scaled up.
 ## Top: health + biome (left), boss bar (center), allies (right).
 ## Bottom: weapon/brew hotbar (center), messages (left), hints (right).
-## Panels: crafting [C], inventory [I], pause menu [Esc].
+## Panels: crafting [C], inventory [I], journal [J], pause menu [Esc].
 
 signal craft_requested(recipe_key: int)
 signal place_requested(item_id: String)
@@ -12,6 +12,7 @@ signal ship_level_requested(level: int)
 signal hold_requested(action: String, item_id: String)
 signal post_requested(action: String)
 signal jump_requested(era: String)
+signal lab_requested(action: String, item_id: String)
 signal vote_cast(yes: bool)
 signal resume_requested
 signal save_requested
@@ -112,7 +113,7 @@ func _ready() -> void:
 	field_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(field_label)
 
-	var hints := _label("[C] fabriquer  [I] inventaire  [B] palissade [G] portail [X] démonter [V] envoyer [T] retour  [R] ordre  [F] vaisseau  [Échap] menu")
+	var hints := _label("[C] fabriquer  [I] inventaire  [J] journal  [B] palissade [G] portail [X] démonter [V] envoyer [T] retour  [R] ordre  [F] vaisseau  [Échap] menu")
 	hints.modulate = Color(1, 1, 1, 0.6)
 	hints.position = Vector2(6, 348)
 	add_child(hints)
@@ -122,6 +123,7 @@ func _ready() -> void:
 	_build_pause_panel()
 	_build_ship_panel()
 	_build_post_panel()
+	_build_codex_panel()
 	_build_vote_panel()
 
 
@@ -135,6 +137,8 @@ func refresh(me: Player, world: Node) -> void:
 	health_text.text = " %d/%d" % [me.health.current_health, me.health.max_health]
 	if world.biomes:
 		biome_label.text = world.biomes.biome(world.biomes.biome_at(me.position))["name"]
+	if codex_panel and codex_panel.visible:
+		_refresh_codex(me, world)
 	# boss
 	var bosses := world.get_tree().get_nodes_in_group("bosses")
 	boss_box.visible = not bosses.is_empty()
@@ -247,7 +251,8 @@ func toggle_pause(can_save: bool) -> void:
 
 
 func any_panel_open() -> bool:
-	return craft_panel.visible or inv_panel.visible or pause_panel.visible or ship_panel.visible or post_panel.visible
+	return craft_panel.visible or inv_panel.visible or pause_panel.visible or ship_panel.visible or post_panel.visible \
+		or codex_panel.visible
 
 
 func close_panels() -> void:
@@ -256,6 +261,7 @@ func close_panels() -> void:
 	pause_panel.hide()
 	ship_panel.hide()
 	post_panel.hide()
+	codex_panel.hide()
 
 
 var post_panel: PanelContainer
@@ -615,3 +621,141 @@ func _panel(size: Vector2, title: String) -> PanelContainer:
 	p.hide()
 	add_child(p)
 	return p
+
+
+
+# --- Journal [J] -------------------------------------------------------------------------------
+
+const DIETS := ["herbivore", "carnivore", "piscivore"]
+const ROLES := ["monture", "récolte", "combat", "exploration", "base"]
+var codex_panel: PanelContainer
+var _codex_list: VBoxContainer
+var _codex_lab: VBoxContainer
+var _codex_title: Label
+var _codex_hash := 0
+
+
+func toggle_codex() -> void:
+	craft_panel.hide()
+	inv_panel.hide()
+	ship_panel.hide()
+	post_panel.hide()
+	codex_panel.visible = not codex_panel.visible
+	_codex_hash = 0
+
+
+func _build_codex_panel() -> void:
+	codex_panel = _panel(Vector2(330, 250), "Journal de l'expédition  [J]")
+	var body: VBoxContainer = codex_panel.get_meta("body")
+	_codex_title = _label("")
+	body.add_child(_codex_title)
+	_codex_lab = VBoxContainer.new()
+	body.add_child(_codex_lab)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(318, 160)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(scroll)
+	_codex_list = VBoxContainer.new()
+	_codex_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_codex_list)
+
+
+func _refresh_codex(me: Player, world: Node) -> void:
+	var codex: Codex = world.codex
+	var near: bool = world.near_ship(me.position)
+	var fauna: Array[String] = world.era_species()
+	var flora: Array[String] = world.era_flora()
+	var h := [codex.to_dict(), near, me.inv_view, world.field.energy >= codex.cost_of(false), snappedf(codex.progress(), 0.02)].hash()
+	if h == _codex_hash:
+		return
+	_codex_hash = h
+	_codex_title.text = "%s : faune %d/%d complète, flore %d/%d" % [GameData.era_name(world.era_id),
+		codex.count(fauna, Codex.COMPLETE), fauna.size(), codex.count(flora.map(func(k): return Codex.flora_id(k)), Codex.COMPLETE), flora.size()]
+	# lab
+	for c in _codex_lab.get_children():
+		c.queue_free()
+	var status := "libre"
+	if codex.busy():
+		var left := int(ceil(float(codex.lab["left"])))
+		status = "analyse de %s, %d %% (reste %d:%02d)" % [GameData.item_name(StringName(codex.lab["sample"])).replace("Échantillon : ", ""),
+			int(codex.progress() * 100.0), left / 60, left % 60]
+	var lab_l := _label("Labo (niveau %d) : %s" % [codex.lab_level, status])
+	lab_l.modulate = Color(0.6, 0.85, 1.0)
+	_codex_lab.add_child(lab_l)
+	if not near:
+		_codex_lab.add_child(_label("Rapproche-toi du vaisseau pour utiliser le labo."))
+	else:
+		var row := HFlowContainer.new()
+		_codex_lab.add_child(row)
+		for id in me.inv_view:
+			var sid := Codex.species_of_sample(id)
+			if sid == "":
+				continue
+			var boss: bool = world.is_boss_species(sid)
+			var b := Button.new()
+			b.text = "Analyser %s (%d én.)" % [GameData.item_name(StringName(id)).replace("Échantillon : ", ""), int(codex.cost_of(boss))]
+			b.add_theme_font_size_override("font_size", FONT)
+			b.focus_mode = Control.FOCUS_NONE
+			var why := codex.refusal(id, boss, world.field.energy)
+			b.disabled = why != ""
+			b.tooltip_text = why
+			var item_id: String = id
+			b.pressed.connect(func(): lab_requested.emit("analyse", item_id))
+			row.add_child(b)
+		var module: String = Codex.data()["lab"]["module"]
+		if codex.lab_level < int(Codex.data()["lab"]["boss_level"]) and int(me.inv_view.get(module, 0)) > 0:
+			var up := Button.new()
+			up.text = "Installer : " + GameData.item_name(StringName(module))
+			up.add_theme_font_size_override("font_size", FONT)
+			up.focus_mode = Control.FOCUS_NONE
+			up.pressed.connect(func(): lab_requested.emit("install", module))
+			row.add_child(up)
+		if row.get_child_count() == 0:
+			row.add_child(_label("Aucun échantillon : tue un spécimen pour en prélever un."))
+	# entries
+	for c in _codex_list.get_children():
+		c.queue_free()
+	var head := _label("Faune")
+	head.modulate = Color(1, 0.85, 0.4)
+	_codex_list.add_child(head)
+	for sid in fauna:
+		_codex_list.add_child(_fauna_entry(sid, codex.level(sid), world))
+	var head2 := _label("Flore")
+	head2.modulate = Color(1, 0.85, 0.4)
+	_codex_list.add_child(head2)
+	for kind in flora:
+		var lv := codex.level(Codex.flora_id(kind))
+		var l := _label(("  %s : documentée" % Codex.data()["flora"][kind]) if lv >= Codex.COMPLETE else "  ??? (à récolter)")
+		l.modulate = Color(1, 1, 1, 1.0 if lv >= Codex.COMPLETE else 0.5)
+		_codex_list.add_child(l)
+
+
+func _fauna_entry(sid: String, lv: int, world: Node) -> Label:
+	var sp: SpeciesData = load("res://data/species/%s.tres" % sid)
+	var l := _label("")
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(310, 0)
+	if sp == null:
+		return l
+	var boss: bool = world.is_boss_species(sid)
+	if lv == 0:
+		l.text = "  ???%s" % ("  (gardien de l'ère)" if boss else "")
+		l.modulate = Color(1, 1, 1, 0.45)
+		return l
+	var habitat: Array[String] = []
+	for b in world.biomes.era["biomes"].values():
+		if b.get("species", {}).has(sid):
+			habitat.append(b["name"])
+	var where := ", ".join(habitat) if not habitat.is_empty() else "arène du gardien"
+	if lv == Codex.OBSERVED:
+		l.text = "  %s : observé. Habitat : %s. (Apprivoiser ou analyser un échantillon pour compléter)" % [sp.display_name, where]
+		l.modulate = Color(0.85, 0.85, 0.85)
+		return l
+	var roles: Array[String] = []
+	for r in sp.roles:
+		roles.append(ROLES[r])
+	l.text = "  %s : COMPLET. %s, %d PV, attaque %d, vitesse %d. Habitat : %s. Rôles : %s. Apprivoisement : %s." % [
+		sp.display_name, DIETS[sp.diet], int(sp.max_health), int(sp.attack_damage), int(sp.move_speed), where,
+		", ".join(roles) if not roles.is_empty() else "aucun", GameData.item_name(sp.brew_id())]
+	l.modulate = Color(0.75, 1.0, 0.7)
+	return l

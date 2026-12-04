@@ -1,0 +1,17 @@
+{
+  "observe_seconds": 3,
+  "observe_range": 120,
+  "lab": {
+    "energy": {"normal": 15, "boss": 40},
+    "seconds": {"normal": 90, "boss": 300},
+    "boss_level": 2,
+    "module": "module_labo"
+  },
+  "flora": {
+    "arbre": "Conifère",
+    "buisson": "Buisson",
+    "fougere": "Fougère",
+    "prele": "Prêle",
+    "cycas": "Cycas"
+  }
+}

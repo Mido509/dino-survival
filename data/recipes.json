@@ -156,5 +156,16 @@
     "count": 1,
     "key": 17,
     "station": "etabli"
+  },
+  "module_labo": {
+    "inputs": {
+      "pierre": 12,
+      "charbon": 6,
+      "bois": 6,
+      "fibre": 4
+    },
+    "count": 1,
+    "key": 18,
+    "station": "four"
   }
 }

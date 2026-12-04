@@ -132,6 +132,21 @@ Tout est local à chaque joueur, rien ne passe par le réseau. Désactivé en he
 - Plaine aride désaturée vers un ocre poussiéreux (couleurs retouchées dans `trias_atlas.png`, l'original RD est gardé dans les sources).
 - Texture de roche : `assets/decor/falaise_roche.png` (Retro Diffusion). Éboulis, rochers et touffes posés au pied et sur le rebord par `DecorChunk._cliff_decor`.
 
+## Journal de l'expédition et labo  [J]
+
+Concept : le joueur est un biologiste qui voyage dans le temps pour documenter la faune et la flore de chaque ère. Le journal est commun à tout le groupe (l'hôte le tient, les clients en reçoivent une copie) et il est sauvegardé.
+
+- **Faune**, deux niveaux :
+  - *observée* : rester 3 s à moins de 120 px d'un dino sauvage. On obtient le nom et l'habitat.
+  - *complète* : on obtient régime, stats, rôles et breuvage. Deux voies : l'apprivoiser, ou le tuer et analyser l'échantillon au labo.
+- **Échantillon** : un dino sauvage tué donne `echantillon_<espèce>` tant que sa fiche n'est pas complète. Le boss en donne un à son tueur.
+- **Labo** : il est dans le vaisseau, on l'utilise près de la console.
+  - Il analyse un échantillon à la fois et prélève l'énergie du vaisseau au lancement : 15 pour une espèce, 40 pour un boss.
+  - Une analyse dure 90 s, ou 300 s pour un boss. Elle continue hors ligne, avec le même plafond que les postes.
+- **Spécimens de boss** : il faut installer le *module d'analyse avancée* (recette au four).
+- **Flore** : documentée à la première récolte (conifère, buisson, fougère, prêle, cycas).
+- Réglages : `data/codex.json`. Logique : `scripts/world/codex.gd`. Test : `tests/codex_test.sh`.
+
 ## Ponts
 
 - Chaque gué rejoint par un sentier de l'arbre principal (les liaisons du vaisseau et des points d'intérêt, pas les raccourcis) devient un pont en bois sur pilotis (`MapGen._build_bridges`).

@@ -79,7 +79,7 @@ func _setup_input() -> void:
 		"equip_1": [KEY_1], "equip_2": [KEY_2], "equip_3": [KEY_3], "equip_4": [KEY_4], "equip_5": [KEY_5],
 		"build_wall": [KEY_B], "build_gate": [KEY_G], "dismantle": [KEY_X],
 		"send_home": [KEY_V], "recall": [KEY_T],
-		"ui_craft": [KEY_C], "ui_inventory": [KEY_I], "ui_pause": [KEY_ESCAPE], "use_item": [KEY_F],
+		"ui_craft": [KEY_C], "ui_inventory": [KEY_I], "ui_codex": [KEY_J], "ui_pause": [KEY_ESCAPE], "use_item": [KEY_F],
 		"save": [KEY_F5], "weapon_next": [KEY_TAB],
 	}
 	for action in keys:
@@ -172,6 +172,10 @@ func _build_scene() -> void:
 		var me := local_player()
 		if me:
 			me.request_post(action))
+	hud.lab_requested.connect(func(action, item_id):
+		var me := local_player()
+		if me:
+			me.request_lab(action, item_id))
 	hud.hold_requested.connect(func(action, item_id):
 		var me := local_player()
 		if me:
@@ -454,7 +458,9 @@ func _handle_cmdline() -> void:
 				elif which == "ship":
 					hud.toggle_ship()
 				elif which == "post":
-					hud.toggle_post())
+					hud.toggle_post()
+				elif which == "codex":
+					hud.toggle_codex())
 		elif a.begins_with("--defeated=") and OS.is_debug_build():
 			for b in a.get_slice("=", 1).split(","):
 				bosses_defeated.append(b)
@@ -468,6 +474,8 @@ func _handle_cmdline() -> void:
 			_godmode = true
 		elif a == "--bot=work":
 			add_child(preload("res://scripts/world/test_bot_work.gd").new())
+		elif a == "--bot=codex":
+			add_child(preload("res://scripts/world/test_bot_codex.gd").new())
 		elif a == "--bot=bridge":
 			add_child(preload("res://scripts/world/test_bot_bridge.gd").new())
 		elif a == "--bot=home":
@@ -540,6 +548,7 @@ func _on_player_registered(peer_id: int, sid: String) -> void:
 		if res_field:
 			res_field.send_full_state(peer_id)
 		_sync_progress.rpc_id(peer_id, bosses_defeated)
+		_sync_codex.rpc_id(peer_id, codex.to_dict())
 	var saved: Dictionary = known_players.get(sid, {})
 	var pos := SaveGame.a2v(saved["pos"]) if saved.has("pos") else ship_position() + Vector2(players_root.get_child_count() * 20, 0)
 	if _debug_spawn != Vector2.INF:
@@ -632,6 +641,10 @@ func load_world() -> bool:
 	field.level = int(data["field"]["level"])
 	field.energy = float(data["field"]["energy"])
 	ship_hold.items = data.get("hold", {}).duplicate()
+	codex.load_dict(data.get("codex", {}))
+	if codex.busy() and data.has("saved_unix"):
+		# the lab kept working while nobody was here (same cap as the work posts)
+		codex.tick(WorkRules.offline_minutes(Time.get_unix_time_from_system() - float(data["saved_unix"]) + offline_skew) * 60.0)
 	era_states = data["eras"].duplicate(true)
 	var current: String = data["current_era"]
 	var state: Dictionary = era_states.get(current, {})
@@ -1020,6 +1033,158 @@ func ship_position() -> Vector2:
 	return biomes.ship_position() if biomes else world_size / 2.0
 
 
+## Expedition journal (host owns it, every peer gets a copy).
+var codex := Codex.new()
+var _watch := {}           # "peer:species" -> seconds spent observing (host)
+var _watch_t := 0.0
+
+
+## Species that live in the current era (wild ones from the biomes, then the era's boss).
+func era_species() -> Array[String]:
+	var out: Array[String] = []
+	if biomes == null:
+		return out
+	for b in biomes.era["biomes"].values():
+		for sid in b.get("species", {}):
+			if not out.has(sid):
+				out.append(sid)
+	var boss := era_boss()
+	if boss != "" and not out.has(boss):
+		out.append(boss)
+	return out
+
+
+## Boss guarding the current era ("" if none): the species that unlocks the next era.
+func era_boss() -> String:
+	var idx: Dictionary = GameData.eras_index()
+	var order: Array = idx["order"]
+	var i := order.find(era_id)
+	if i < 0 or i + 1 >= order.size():
+		return ""
+	return String(idx["unlock"].get(order[i + 1], ""))
+
+
+static func is_boss_species(sid: String) -> bool:
+	return GameData.eras_index()["unlock"].values().has(sid)
+
+
+## Plants of the current era that have a journal entry.
+func era_flora() -> Array[String]:
+	var out: Array[String] = []
+	if biomes == null:
+		return out
+	for b in biomes.era["biomes"].values():
+		for kind in b.get("resources", {}):
+			if Codex.is_flora(kind) and not out.has(kind):
+				out.append(kind)
+	return out
+
+
+@rpc("authority", "call_local", "reliable")
+func _sync_codex(d: Dictionary) -> void:
+	if not multiplayer.is_server():
+		codex.load_dict(d)
+
+
+func _push_codex() -> void:
+	_sync_codex.rpc(codex.to_dict())
+
+
+## Host. Players near a wild species for a few seconds note it in the journal.
+func _tick_observation(delta: float) -> void:
+	_watch_t -= delta
+	if _watch_t > 0.0:
+		return
+	var step := 0.5 - _watch_t
+	_watch_t = 0.5
+	var rng := float(Codex.data()["observe_range"])
+	var need := float(Codex.data()["observe_seconds"])
+	var seen := {}
+	for p in players_root.get_children():
+		var pl := p as Player
+		for d in dinos_root.get_children():
+			var dino := d as Dino
+			if dino.is_tamed() or dino.is_queued_for_deletion():
+				continue
+			var sid := String(dino.species_id)
+			if codex.level(sid) >= Codex.OBSERVED or dino.position.distance_to(pl.position) > rng:
+				continue
+			var key := "%d:%s" % [pl.peer_id, sid]
+			seen[key] = true
+			_watch[key] = float(_watch.get(key, 0.0)) + step
+			if _watch[key] >= need and codex.observe(sid):
+				notify.rpc("Journal : %s observé" % dino.species.display_name)
+				_push_codex()
+	for k in _watch.keys():
+		if not seen.has(k):
+			_watch.erase(k)
+
+
+## Host. Called when a species gets tamed: its entry is complete.
+func codex_tamed(sid: String) -> void:
+	codex.observe(sid)
+	if codex.complete(sid):
+		notify.rpc("Journal : fiche complète (apprivoisement)")
+		_push_codex()
+
+
+## Host. A plant harvested for the first time is documented.
+func codex_harvested(kind: String) -> void:
+	if Codex.is_flora(kind) and codex.complete(Codex.flora_id(kind)):
+		notify.rpc("Journal : %s documenté" % Codex.data()["flora"][kind])
+		_push_codex()
+
+
+## Host. Sample dropped by a wild dino killed by `peer` (only while its entry is not complete).
+func codex_sample_drop(sid: String, killer: Player) -> void:
+	if killer == null or codex.level(sid) >= Codex.COMPLETE:
+		return
+	codex.observe(sid)
+	killer.give(Codex.sample_of(sid), 1)
+	_push_codex()
+
+
+## Host. Lab request from a player at the ship: "analyse" a sample, or "install" the lab module.
+func lab_request(pl: Player, action: String, item_id: String) -> void:
+	if not near_ship(pl.position):
+		notify.rpc_id(pl.peer_id, "Le labo est dans le vaisseau")
+		return
+	if action == "install":
+		var module: String = Codex.data()["lab"]["module"]
+		if codex.lab_level >= int(Codex.data()["lab"]["boss_level"]):
+			notify.rpc_id(pl.peer_id, "Le labo est déjà amélioré")
+		elif pl.inventory.count(module) <= 0:
+			notify.rpc_id(pl.peer_id, "Il te faut : " + GameData.item_name(StringName(module)))
+		else:
+			pl.inventory.remove(module)
+			pl._push_inventory()
+			codex.lab_level = int(Codex.data()["lab"]["boss_level"])
+			notify.rpc("Labo amélioré : les spécimens de boss peuvent être analysés")
+			_push_codex()
+		return
+	if action != "analyse" or pl.inventory.count(item_id) <= 0:
+		return
+	var boss := is_boss_species(Codex.species_of_sample(item_id))
+	var why := codex.refusal(item_id, boss, field.energy)
+	if why != "":
+		notify.rpc_id(pl.peer_id, why)
+		return
+	pl.inventory.remove(item_id)
+	pl._push_inventory()
+	field.energy = maxf(0.0, field.energy - codex.start(item_id, boss))
+	_sync_field.rpc(field.level, field.energy)
+	notify.rpc("Labo : analyse lancée (%s)" % GameData.item_name(StringName(item_id)))
+	_push_codex()
+
+
+func _tick_lab(delta: float) -> void:
+	var done := codex.tick(delta)
+	if done != "":
+		var sp: SpeciesData = load("res://data/species/%s.tres" % done)
+		notify.rpc("Labo : analyse terminée, fiche complète (%s)" % (sp.display_name if sp else done))
+		_push_codex()
+
+
 ## Ship force field (host simulates, clients get level/energy). Replaces the fixed safe zone.
 var field := ForceField.new()
 var _field_sync_t := 0.0
@@ -1071,6 +1236,8 @@ func _physics_process(delta: float) -> void:
 	if field.tick(delta):
 		_field_down()
 	_tick_work(delta)
+	_tick_observation(delta)
+	_tick_lab(delta)
 	if not _vote.is_empty():
 		_vote["t_left"] -= delta
 		if _vote["t_left"] <= 0.0:
@@ -1119,6 +1286,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.toggle_craft(me.inv_view)
 	elif event.is_action_pressed("ui_inventory") and me:
 		hud.toggle_inventory(me.inv_view)
+	elif event.is_action_pressed("ui_codex") and me:
+		hud.toggle_codex()
 	elif event.is_action_pressed("ui_pause"):
 		if hud.any_panel_open() and not hud.pause_panel.visible:
 			hud.close_panels()
@@ -1155,7 +1324,7 @@ func _quit_with_report() -> void:
 			items += int(me.inv_view[id])
 	var fb := get_tree().get_first_node_in_group("bot")
 	if fb and "log_lines" in fb:
-		var tag := "BRIDGE " if "_bridge" in fb else "WORK " if "_post" in fb else "HOME " if "_e0" in fb else "STRUCT " if "_uid" in fb else ("WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP "))
+		var tag := "CODEX " if "_codex_run" in fb else "BRIDGE " if "_bridge" in fb else "WORK " if "_post" in fb else "HOME " if "_e0" in fb else "STRUCT " if "_uid" in fb else ("WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP "))
 		print(tag, " ".join(fb.log_lines))
 	var wb := get_tree().get_first_node_in_group("bot")
 	if wb and "arrows_fired" in wb:

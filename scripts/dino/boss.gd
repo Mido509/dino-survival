@@ -141,11 +141,15 @@ func take_hit(amount: float, from: Node2D, knockback: Vector2 = Vector2.ZERO) ->
 	_target = null
 
 
-func _on_down(_source: int) -> void:
+func _on_down(source: int) -> void:
 	if not multiplayer.is_server():
 		return
 	var world := get_tree().get_first_node_in_group("world")
 	world.on_boss_defeated(String(species_id))
+	var killer := _find_player(source)
+	if killer == null and world.players_root.get_child_count() > 0:
+		killer = world.players_root.get_child(0)
+	world.codex_sample_drop(String(species_id), killer)
 	queue_free()
 
 
