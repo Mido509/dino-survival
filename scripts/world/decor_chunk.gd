@@ -57,8 +57,45 @@ func setup(gen: MapGen, world_seed: int, chunk: Vector2i, chunk_px: int, terrain
 							add_child(layer)
 						_layers[mat].items.append([t, at])
 					break
+	_cliff_decor(gen, world_seed, chunk, chunk_px)
 	position = Vector2(origin)
 	return self
+
+
+## Life around the cliffs: scree and boulders at the foot of the faces, tufts on the rim. One roll per cell, seeded like the rest.
+func _cliff_decor(gen: MapGen, world_seed: int, chunk: Vector2i, chunk_px: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([world_seed, chunk.x, chunk.y, "falaises"])
+	var origin := chunk * chunk_px
+	var n := chunk_px / MapGen.CELL
+	for cy in n:
+		for cx in n:
+			var c := chunk * n + Vector2i(cx, cy)
+			var roll := rng.randf()
+			var rx := rng.randf()
+			var pick := rng.randi() % 2 + 1
+			if not gen.inside(c) or not gen.inside(c + Vector2i(0, 1)) or not gen.inside(c - Vector2i(0, 1)):
+				continue
+			var i := gen.idx(c)
+			var top := Vector2(c * MapGen.CELL - origin)
+			var x := floorf(top.x + 4.0 + rx * 24.0)
+			var above := gen.idx(c - Vector2i(0, 1))
+			var below := gen.idx(c + Vector2i(0, 1))
+			var wall := gen.cliff[i] == 1 and gen.level[below] < gen.level[i]
+			if wall:
+				if roll < 0.12:
+					var t := tex("touffe_falaise%d" % pick)
+					_put(t, Vector2(x - 16.0, top.y + 14.0 - t.get_height()))
+			elif gen.cliff[i] == 0 and gen.river[i] == 0 and gen.path[i] != 1 \
+					and gen.cliff[above] == 1 and gen.level[above] > gen.level[i]:
+				if roll < 0.22:
+					_put(tex("eboulis%d" % pick), Vector2(x - 16.0, top.y - 4.0))
+				elif roll < 0.3:
+					_put(tex("rocher_falaise%d" % pick), Vector2(x - 24.0, top.y - 14.0))
+
+
+func _put(t: Texture2D, at: Vector2) -> void:
+	_items.append([t, at])
 
 
 func _draw() -> void:

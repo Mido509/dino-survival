@@ -120,6 +120,13 @@ Tout est local à chaque joueur, rien ne passe par le réseau. Désactivé en he
 - Poisson qui saute de temps en temps sur l'eau visible.
 - Éclaboussures et rond dans l'eau quand un joueur ou un dino traverse un gué. `Ambience.splash(pos, taille)` est réutilisable.
 
+## Falaises organiques
+
+- Le shader du sol (`cliffs()` dans `shaders/ground_structured.gdshader`) calcule un relief lissé entre les centres des cellules, avec un seuil qui ondule au bruit : les bords des plateaux sont courbes au lieu de suivre la grille. L'ondulation ne mord que dans la cellule haute, celle qui est bloquée, donc le gameplay ne change pas.
+- Vue 3/4 : face rocheuse haute sur les chutes vers le sud (bord éclairé en haut, sombre au pied, facettes et fissures), faces de côté étroites à l'est (ombre) et à l'ouest (lumière), rebord fin sur les chutes vers le nord, ombre portée au pied.
+- Au pied des falaises, le sol bas reprend la tuile pleine de son terrain (`_full_tiles` dans world.gd) : plus d'herbe du plateau qui descend en escalier.
+- Texture de roche : `assets/decor/falaise_roche.png` (Retro Diffusion). Éboulis, rochers et touffes posés au pied et sur le rebord par `DecorChunk._cliff_decor`.
+
 ## Boss du Trias : Postosuchus géant
 - Invocation : offrande (4 viandes, 2 cycas, 3 pierres), à poser en plaine aride avec F.
 - Attaques annoncées au sol : charge (ligne rouge), morsure (cône rouge), temps de récupération après chaque attaque.

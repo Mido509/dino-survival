@@ -290,6 +290,7 @@ func _build_structured_ground(ground: Sprite2D, tex: Array[Texture2D]) -> void:
 		mat.set_shader_parameter("atlas", load(atlas_json.replace(".json", ".png")))
 		mat.set_shader_parameter("dual_map", ImageTexture.create_from_image(biomes.dual_tile_image(atlas)))
 		mat.set_shader_parameter("has_atlas", true)
+		mat.set_shader_parameter("full_tile", _full_tiles(atlas))
 		var wpath := atlas_json.replace("_atlas.json", "_water.png")
 		if ResourceLoader.exists(wpath):
 			mat.set_shader_parameter("water_mask", load(wpath))
@@ -298,6 +299,9 @@ func _build_structured_ground(ground: Sprite2D, tex: Array[Texture2D]) -> void:
 		mat.set_shader_parameter("cliff_side", load("res://assets/decor/falaise_cote.png"))
 		mat.set_shader_parameter("cliff_top", load("res://assets/decor/falaise_bord.png"))
 		mat.set_shader_parameter("has_edges", true)
+	if ResourceLoader.exists("res://assets/decor/falaise_roche.png"):
+		mat.set_shader_parameter("rock", load("res://assets/decor/falaise_roche.png"))
+		mat.set_shader_parameter("has_rock", true)
 	if ResourceLoader.exists("res://assets/decor/falaise_paroi.png"):
 		mat.set_shader_parameter("wall", load("res://assets/decor/falaise_paroi.png"))
 		mat.set_shader_parameter("has_wall", true)
@@ -314,6 +318,23 @@ func _build_structured_ground(ground: Sprite2D, tex: Array[Texture2D]) -> void:
 
 
 ## Water and cliffs block everyone: one rectangle per horizontal run of blocked cells.
+## For each index-map terrain (arid, forest, banks, water, ramp, ford), the atlas tile filled with it.
+func _full_tiles(atlas: Dictionary) -> PackedVector2Array:
+	var names := ["terre", "foret", "berges", "eau", "sentier", "sentier"]
+	var out := PackedVector2Array()
+	var rows: int = atlas["rows_per_set"]
+	for n in names:
+		var tile := Vector2.ZERO
+		for i in atlas["sets"].size():
+			var pair: PackedStringArray = String(atlas["sets"][i]).split("_")
+			if pair[0] == n or pair[1] == n:
+				var m: Array = atlas["masks"]["1111" if pair[0] == n else "0000"][0]
+				tile = Vector2(m[0], m[1] + i * rows)
+				break
+		out.append(tile)
+	return out
+
+
 func _terrain_body(g: MapGen) -> StaticBody2D:
 	var body := StaticBody2D.new()
 	body.name = "Terrain"

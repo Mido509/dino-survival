@@ -22,6 +22,9 @@ uniform bool has_water_mask = false;
 uniform sampler2D cliff_side : filter_nearest, repeat_enable;   // rock strip for east / west drops
 uniform sampler2D cliff_top : filter_nearest, repeat_enable;    // grass rim + rock lip for north drops
 uniform bool has_edges = false;
+uniform sampler2D rock : filter_nearest, repeat_enable;   // cliff face texture for the organic cliffs
+uniform bool has_rock = false;
+uniform vec2 full_tile[6];   // atlas tile (column, row) filled with one terrain, per index-map terrain
 uniform sampler2D trails : filter_nearest;
 uniform sampler2D index_map : filter_nearest;   // same image as the sprite texture
 uniform vec2 map_cells;
@@ -37,6 +40,19 @@ float vnoise(vec2 p) {
 
 vec4 cell_at(vec2 c) {
 	return texture(index_map, (clamp(c, vec2(0.0), map_cells - 1.0) + 0.5) / map_cells);
+}
+
+// Height level at a pixel, with organic contours: the cell levels are blended between cell centres
+// and the threshold wobbles with noise, so cliff edges curve instead of following the grid.
+// The wobble only pushes edges into the upper cell (that cell is the blocked cliff cell).
+float lev(vec2 p) {
+	vec2 q = p / cell - 0.5;
+	vec2 i = floor(q); vec2 f = fract(q);
+	float a = cell_at(i).g; float b = cell_at(i + vec2(1, 0)).g;
+	float c = cell_at(i + vec2(0, 1)).g; float d = cell_at(i + vec2(1, 1)).g;
+	float h = mix(mix(a, b, f.x), mix(c, d, f.x), f.y) * 2.0;
+	float n = 0.04 + 0.34 * vnoise(p / 13.0) + 0.08 * vnoise(p / 4.0);
+	return floor(h + 0.5 - n);
 }
 
 int terrain_of(vec4 m) { return int(floor(m.r * 8.0 + 0.5)); }
@@ -57,6 +73,127 @@ vec4 tex_of(int t, vec2 px, float time) {
 		return c;
 	}
 	return texture(tex4, uv);
+}
+
+vec4 atlas_tile(vec2 t, vec2 local, vec2 px) {
+	vec2 asz = vec2(textureSize(atlas, 0));
+	vec2 auv = (t * cell + local + 0.5) / asz;
+	vec4 c = texture(atlas, auv);
+	if (has_water_mask) {
+		vec4 wm = texture(water_mask, auv);
+		if (wm.r > 0.5) {
+			// slow light waves and short-lived sparkles
+			c.rgb *= 1.0 + 0.06 * sin(px.x * 0.12 + px.y * 0.07 + TIME * 1.4);
+			float cellt = floor(TIME * 1.2 + hash(floor(px / 6.0)) * 9.0);
+			if (hash(floor(px / 2.0) + cellt * 3.1) > 0.993) c.rgb += vec3(0.25, 0.28, 0.3);
+			// foam breathing along the shore
+			if (wm.g > 0.5) c.rgb = mix(c.rgb, vec3(0.86, 0.93, 0.95), 0.25 + 0.25 * sin(TIME * 2.2 + px.x * 0.35 + px.y * 0.2));
+		}
+	}
+	return c;
+}
+
+// Ground from the autotile atlas (dual grid: the tile under a pixel sits on the cell corners), water animated.
+vec4 atlas_px(vec2 px) {
+	vec2 dp = px + cell * 0.5;
+	vec2 dc = floor(dp / cell);
+	vec2 local = dp - dc * cell;
+	vec2 dsz = vec2(textureSize(dual_map, 0));
+	vec2 t = floor(texture(dual_map, (dc + 0.5) / dsz).rg * 255.0 + 0.5);
+	return atlas_tile(t, local, px);
+}
+
+
+// Organic cliffs seen from the south (3/4 view): a tall rock face on south drops, narrow side faces
+// on east / west drops, a rock lip on north drops, and a shadow cast on the ground below.
+vec4 cliffs(vec4 c, vec2 px, vec4 here) {
+	vec2 cc = floor(px / cell);
+	bool near = here.b > 0.4 || cell_at(cc + vec2(0, -1)).b > 0.4 || cell_at(cc + vec2(-1, 0)).b > 0.4
+		|| cell_at(cc + vec2(1, 0)).b > 0.4 || cell_at(cc + vec2(0, 1)).b > 0.4
+		|| cell_at(cc + vec2(-1, -1)).b > 0.4 || cell_at(cc + vec2(1, -1)).b > 0.4
+		|| cell_at(cc + vec2(-1, 1)).b > 0.4 || cell_at(cc + vec2(1, 1)).b > 0.4;
+	if (!near) return c;
+	float L = lev(px);
+	if (has_atlas) {
+		// the dual-grid tile under this pixel may mix in a higher plateau (grass running down the cliff);
+		// on the lower ground, take the ground from further away from the higher cells instead
+		vec2 dc = floor((px + cell * 0.5) / cell);
+		vec2 away = vec2(0.0);
+		bool mixed = false;
+		for (int j = 0; j < 4; j++) {
+			vec2 k = dc - vec2(float(j % 2), float(j / 2));
+			if (cell_at(k).g * 2.0 > L + 0.5) { away += (px - (k + 0.5) * cell); mixed = true; }
+		}
+		if (mixed) {
+			// terrain of this level: the cell itself, else the nearest neighbour on this level, towards "away" first
+			vec2 h = floor(px / cell);
+			vec2 d = abs(away.x) > abs(away.y) ? vec2(sign(away.x), 0.0) : vec2(0.0, away.y < 0.0 ? -1.0 : 1.0);
+			vec2 pick = vec2(1e5);
+			if (cell_at(h).g * 2.0 <= L + 0.5) pick = h;
+			else if (cell_at(h + d).g * 2.0 <= L + 0.5) pick = h + d;
+			else {
+				for (int j = 0; j < 8; j++) {
+					vec2 o = vec2(float(j % 3) - 1.0, float(j / 3) - 1.0);
+					if (j >= 4) o = vec2(float((j + 1) % 3) - 1.0, float((j + 1) / 3) - 1.0);
+					if (cell_at(h + o).g * 2.0 <= L + 0.5) { pick = h + o; break; }
+				}
+			}
+			int tl = pick.x < 1e4 ? terrain_of(cell_at(pick)) : -1;
+			if (tl >= 0) {
+				c = atlas_tile(full_tile[tl], mod(px, cell), px);
+				c.rgb *= 1.0 + 0.06 * L;
+			}
+		}
+	}
+	vec2 rs = vec2(textureSize(rock, 0));
+	vec3 warm = vec3(1.08, 0.98, 0.86);
+	// south face: a lower level within H px below
+	float H = 17.0 + 6.0 * vnoise(vec2(px.x / 9.0, L * 7.0));
+	for (int k = 1; k <= 24; k++) {
+		if (float(k) > H) break;
+		if (lev(px + vec2(0.0, float(k))) < L) {
+			float v = H - float(k);   // depth below the top of the face
+			vec2 tuv = vec2(px.x, v + L * 23.0);
+			vec3 r = texture(rock, (mod(tuv, rs) + 0.5) / rs).rgb * warm;
+			// vertical facets and cracks give the face volume
+			float facet = vnoise(vec2(px.x / 5.0, v / 14.0 + L));
+			r *= 0.78 + 0.4 * facet;
+			if (fract(px.x / 13.0 + vnoise(vec2(px.x, v) / 6.0) * 0.4) < 0.06) r *= 0.6;
+			r *= mix(1.1, 0.62, clamp(v / H, 0.0, 1.0));   // lit at the top, dark at the foot
+			if (v < 1.0) r = c.rgb * 0.45;              // dark outline under the grass rim
+			else if (v < 3.0) r = mix(r, vec3(0.86, 0.8, 0.66), 0.45);   // worn lit edge
+			return vec4(r, 1.0);
+		}
+	}
+	// side faces: drop to the west (lit) or to the east (shaded)
+	for (int k = 1; k <= 7; k++) {
+		float side = 0.0;
+		if (lev(px + vec2(-float(k), 0.0)) < L) side = 0.95;
+		else if (lev(px + vec2(float(k), 0.0)) < L) side = 0.62;
+		if (side > 0.0) {
+			vec3 r = texture(rock, (mod(px + vec2(0.0, L * 23.0), rs) + 0.5) / rs).rgb * warm * side;
+			r *= 0.85 + 0.3 * vnoise(vec2(px.x / 3.0, px.y / 9.0));
+			if (k == 1) r *= 0.6;
+			if (k == 7) r = mix(r, c.rgb, 0.35);
+			return vec4(r, 1.0);
+		}
+	}
+	// back edge: drop to the north, a thin rock lip with a dark crack
+	for (int k = 1; k <= 3; k++) {
+		if (lev(px + vec2(0.0, -float(k))) < L) {
+			if (k == 1) return vec4(c.rgb * 0.4, 1.0);
+			vec3 r = texture(rock, (mod(px, rs) + 0.5) / rs).rgb * warm * 1.15;
+			return vec4(mix(r, c.rgb, k == 3 ? 0.5 : 0.15), 1.0);
+		}
+	}
+	// shadow cast by a face onto the ground below it
+	for (int k = 1; k <= 9; k++) {
+		if (lev(px + vec2(-float(k) * 0.4, -float(k))) > L) {
+			c.rgb *= mix(0.55, 0.85, float(k) / 9.0);
+			break;
+		}
+	}
+	return c;
 }
 
 void fragment() {
@@ -82,28 +219,9 @@ void fragment() {
 	vec4 c = tex_of(best, px, TIME);
 	float margin = bw - second;
 	if (has_atlas) {
-		// dual grid: the tile under this pixel sits on the cell corners
-		vec2 dp = px + cell * 0.5;
-		vec2 dc = floor(dp / cell);
-		vec2 local = dp - dc * cell;
-		vec2 dsz = vec2(textureSize(dual_map, 0));
-		vec2 t = floor(texture(dual_map, (dc + 0.5) / dsz).rg * 255.0 + 0.5);
-		vec2 asz = vec2(textureSize(atlas, 0));
-		vec2 auv = (t * cell + local + 0.5) / asz;
-		c = texture(atlas, auv);
+		c = atlas_px(px);
 		margin = 1.0;
 		best = -1;
-		if (has_water_mask) {
-			vec4 wm = texture(water_mask, auv);
-			if (wm.r > 0.5) {
-				// slow light waves and short-lived sparkles
-				c.rgb *= 1.0 + 0.06 * sin(px.x * 0.12 + px.y * 0.07 + TIME * 1.4);
-				float cellt = floor(TIME * 1.2 + hash(floor(px / 6.0)) * 9.0);
-				if (hash(floor(px / 2.0) + cellt * 3.1) > 0.993) c.rgb += vec3(0.25, 0.28, 0.3);
-				// foam breathing along the shore
-				if (wm.g > 0.5) c.rgb = mix(c.rgb, vec3(0.86, 0.93, 0.95), 0.25 + 0.25 * sin(TIME * 2.2 + px.x * 0.35 + px.y * 0.2));
-			}
-		}
 	}
 	// trails (8 px mask) over land
 	if (!has_atlas && best != 3 && best != 5) {
@@ -123,6 +241,9 @@ void fragment() {
 	float lvl = here.g * 2.0;
 	c.rgb *= 1.0 + 0.06 * lvl;
 	float ly = mod(px.y, cell);
+	if (has_rock) {
+		c = cliffs(c, px, here);
+	} else {
 	if (here.b > 0.9 && has_wall) {
 		// south-facing cliff: drawn face (grass rim included), darker towards the foot
 		vec2 ws = vec2(textureSize(wall, 0));
@@ -169,5 +290,6 @@ void fragment() {
 	// shadow at the foot of a wall
 	vec4 above = cell_at(floor(px / cell) + vec2(0, -1));
 	if (above.b > 0.9 && ly < 9.0) c.rgb *= mix(0.55, 0.85, ly / 9.0);
+	}
 	COLOR = c;
 }
