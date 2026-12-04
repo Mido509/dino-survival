@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dedicated server: no player of its own, wrong password refused, right password joins,
+# Dedicated server: map_mode "explored" by default (server.cfg), no player of its own, wrong password refused, right password joins,
 # pauses when the last player leaves (clock frozen), commands file (save, stop),
 # and with --pause-when-empty=false the world keeps running while empty.
 # Usage: GODOT=/path/to/godot tests/server_test.sh
@@ -20,6 +20,8 @@ grep -q "mot de passe incorrect" /tmp/server_bad.log || { echo "mauvais mot de p
 grep -q "REPORT role=client players=1" /tmp/server_good.log || { echo "le bon mot de passe n'a pas permis de jouer"; ok=0; }
 sleep 2
 grep -q "Monde en pause" /tmp/server_a.log || { echo "pas de pause"; ok=0; }
+grep -q "Carte des joueurs : explored" /tmp/server_a.log || { echo "carte : le serveur n'est pas en mode exploré par défaut"; ok=0; }
+grep -q "map_mode" "$D/a/server.cfg" || { echo "map_mode absent de server.cfg"; ok=0; }
 grep -q "Monde relancé" /tmp/server_a.log || { echo "pas de reprise à l'arrivée du joueur"; ok=0; }
 cmd "$D/a" save; t1=$(clock "$D/a"); sleep 4; cmd "$D/a" save; t2=$(clock "$D/a")
 [ "$t1" = "$t2" ] || { echo "l'horloge tourne en pause ($t1 -> $t2)"; ok=0; }

@@ -302,6 +302,7 @@ var _memo := {}
 func prepare_ground() -> void:
 	if gen == null:
 		return
+	map_image()
 	terrain_image()
 	trail_image()
 	var atlas_json := "res://assets/tiles/%s_atlas.json" % era_id
@@ -346,6 +347,43 @@ func _dual_tile(cs: Array, variant: int, sets: Array, masks: Dictionary, rows: i
 
 
 ## Structured map without shaders (headless, tests): flat colours.
+## Drawn map for the map screen [M]: one pixel per cell, biomes, water, relief, cliffs, paths.
+func map_image() -> Image:
+	if not _memo.has("map"):
+		_memo["map"] = _make_map_image()
+	return _memo["map"]
+
+
+func _make_map_image() -> Image:
+	var base := [Color(0.72, 0.58, 0.40), Color(0.28, 0.42, 0.20), Color(0.42, 0.50, 0.32), Color(0.86, 0.78, 0.56)]
+	var water := {1: Color(0.27, 0.50, 0.72), 2: Color(0.42, 0.62, 0.78), 3: Color(0.55, 0.40, 0.24),
+		4: Color(0.24, 0.47, 0.70), 5: Color(0.11, 0.25, 0.44)}
+	var path_col := Color(0.86, 0.76, 0.55)
+	var n := gen.cells.x * gen.cells.y
+	var data := PackedByteArray()
+	data.resize(n * 3)
+	for i in n:
+		var c: Color
+		var r := gen.river[i]
+		if r != 0:
+			c = water[r]
+		elif gen.edge.size() == n and gen.edge[i] == 1:
+			c = Color(0.13, 0.22, 0.12)
+		elif gen.path[i] == 1:
+			c = path_col
+		else:
+			c = base[gen.biome[i]]
+			if gen.dense[i] == 1 and gen.clearing[i] == 0:
+				c = c.darkened(0.25)
+			c = c.lightened(0.07 * gen.level[i])
+			if gen.cliff[i] == 1:
+				c = c.darkened(0.45)
+		data[i * 3] = int(c.r * 255.0)
+		data[i * 3 + 1] = int(c.g * 255.0)
+		data[i * 3 + 2] = int(c.b * 255.0)
+	return Image.create_from_data(gen.cells.x, gen.cells.y, false, Image.FORMAT_RGB8, data)
+
+
 func terrain_color_image() -> Image:
 	var cols := [Color(0.62, 0.45, 0.33), Color(0.30, 0.40, 0.20), Color(0.42, 0.45, 0.38),
 		Color(0.22, 0.42, 0.62), Color(0.78, 0.68, 0.48), Color(0.3, 0.25, 0.22), Color(0.1, 0.22, 0.38)]

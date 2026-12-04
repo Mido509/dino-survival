@@ -69,7 +69,7 @@ window.rd = async (body)=>{ const c=await fetch('/rd/cost',{method:'POST',header
 
 - Godot (session cloud) : `/home/claude/tools/godot`. Chez Mido : `E:\Projets_Claude\Survival_Dino\godot\`.
 - Après tout ajout d'image : `godot --headless --import --path .`
-- Tous les tests : `GODOT=<godot> tests/run_all.sh`. Ce sont 18 suites d'intégration plus les tests unitaires `tests/run_tests.gd` (226 vérifications).
+- Tous les tests : `GODOT=<godot> tests/run_all.sh`. Ce sont 18 suites d'intégration plus les tests unitaires `tests/run_tests.gd` (235 vérifications).
 - `weapons_test` échoue parfois (environ une fois sur six) : le scénario dépend du hasard des combats. Le relancer avant de chercher une régression.
 - Dans une session cloud, chaque commande est limitée à 600 s. Lancer les suites par lots de 4 ou 5, avec `timeout 170` par suite.
 - Le test unitaire de la grande carte prend environ 20 s.
@@ -92,6 +92,8 @@ window.rd = async (body)=>{ const c=await fetch('/rd/cost',{method:'POST',header
 | `--ui=codex\|talk\|ship\|craft` | Ouvre un panneau au départ |
 | `--bot=...` | Scénarios de test automatiques |
 | `--server` | Serveur dédié (voir section 9) |
+| `--map-mode=off\|explored\|full` | Carte [M] : désactivée, découverte en explorant, ou entière (défaut : `full` dans l'éditeur, `explored` dans un jeu exporté) |
+| `--ui=map\|keys` | Ouvre la carte ou le menu des touches au départ |
 | `--join=IP:PORT --join-password=X` | Rejoindre un serveur sur un autre port, avec mot de passe |
 
 ## 6. Architecture (fichiers clés)
@@ -122,7 +124,7 @@ window.rd = async (body)=>{ const c=await fetch('/rd/cost',{method:'POST',header
 
 Principe réseau : l'hôte simule tout. Un joueur qui rejoint passe d'abord par une poignée de main (`Net._on_auth`) : version du jeu, mot de passe, place libre. Pendant cette poignée de main, l'hôte lui envoie la carte elle-même (2,2 Mo compressés pour le Trias), avant tout autre message.
 
-Carte enregistrée : la carte structurée est générée une seule fois, dans un thread, avec un écran de chargement. Elle est enregistrée à côté de la sauvegarde (`saves/<monde>.<ère>.<graine>.map`, `MapGen.to_bytes()`). Relire un monde prend environ 4,5 s au lieu de 25 s. Un monde garde sa carte même si le générateur change ensuite. Si on change ce que le générateur produit, augmenter `MapGen.VERSION`.
+Carte enregistrée : la carte structurée est générée une seule fois, dans un thread, avec un écran de chargement. Elle est enregistrée à côté de la sauvegarde (`saves/<monde>.<ère>.<graine>.map`, `MapGen.to_bytes()`). Relire un monde prend environ 4,5 s au lieu de 25 s. Un monde garde sa carte même si le générateur change ensuite. Si on change ce que le générateur produit, augmenter `MapGen.VERSION` (version 2 : bande de forêt infranchissable de 5 cases le long des bords terrestres, `MapGen.edge`). La caméra ne montre jamais au-delà des bords.
 
 Ensuite les clients reçoivent les états (ressources épuisées, journal, quêtes, horloge, soute) par RPC. Les PNJ et l'ambiance sont purement locaux.
 
@@ -162,7 +164,13 @@ Pistes suivantes évoquées : modules du vaisseau, animations du joueur et des d
 - Le forfait Retro Diffusion est partagé : chaque session garde son propre plafond de séance.
 - Mettre à jour ce fichier et `notes/journal.md` à la fin de chaque séance.
 
-## 9. Serveur dédié
+## 9. Carte [M] et touches
+
+- Carte : image dessinée depuis la carte générée (`BiomeMap.map_image()`, une case = un pixel), vaisseau, campements, arène, pierres actives, joueurs.
+- Brouillard (`Exploration`) : grille de carrés de 128 px, levée à 420 px autour de chaque joueur par l'hôte, envoyée aux clients, sauvegardée par ère (`explored`).
+- Touches : `user://controls.cfg`, section `[keys]`, une ligne par action changée. Menu Pause → Touches pour les changer en jeu (`Controls`).
+
+## 10. Serveur dédié
 
 - Lancement : `godot --headless --path . -- --server --data-dir=DOSSIER`. Sans `--data-dir`, la config est à côté de l'exécutable exporté, ou dans `user://` depuis l'éditeur.
 - Le serveur n'a pas de joueur : toutes les places (`max_players`) sont pour les joueurs qui rejoignent.
@@ -170,7 +178,8 @@ Pistes suivantes évoquées : modules du vaisseau, animations du joueur et des d
   - `port`, `world` (nom de la sauvegarde), `seed` (0 = au hasard, seulement à la création) ;
   - `password`, `max_players` ;
   - `pause_when_empty` : si vrai, tout s'arrête quand personne n'est connecté (horloge, labo, postes, faune). Le monde est sauvegardé au départ du dernier joueur et repart dès qu'un joueur se connecte ;
-  - `autosave_minutes`.
+  - `autosave_minutes` ;
+  - `map_mode` : `off`, `explored` (par défaut : brouillard levé par le groupe, partagé, sauvegardé par ère) ou `full`.
 - Chaque valeur peut être donnée en ligne de commande et passe avant le fichier : `--port=24680 --password=abc --pause-when-empty=false`.
 - Commandes : écrire une ligne dans `server_commands.txt`, dans le dossier de la config : `save`, `stop` (sauvegarde puis arrêt), `status`, `players`. Le fichier est lu chaque seconde, même en pause.
 - Le journal de la console est horodaté.

@@ -55,6 +55,11 @@ var _fresh := false
 var dedicated := false
 var server_cfg: ServerConfig
 var pause_when_empty := false   # dedicated server: the world stops while nobody is connected
+## Map screen [M]: "off" (no map), "explored" (fog, revealed by the group), "full" (all visible).
+## Decided by the host: server.cfg map_mode, or --map-mode=; development builds default to "full".
+var map_mode := "full" if OS.is_debug_build() else "explored"
+var exploration: Exploration
+var _explore_t := 0.0
 var _debug_give := {}
 var _godmode := false
 ## Bosses defeated in this world (unlocks the next era).
@@ -80,9 +85,14 @@ func _ready() -> void:
 		if not _session_ready:
 			return {"refused": "l'hôte prépare encore la carte, réessaie dans un instant"}
 		return {"era": era_id, "seed": world_seed, "classic": BiomeMap.force_classic,
-			"size": BiomeMap.size_override, "map": _map_bytes}
+			"size": BiomeMap.size_override, "map": _map_bytes, "map_mode": map_mode,
+			"explored": exploration.explored if exploration else PackedByteArray()}
 	Net.welcome_handler = func(w: Dictionary) -> void:
 		_receive_map(w["era"], int(w["seed"]), bool(w["classic"]), w["size"], w["map"])
+		map_mode = String(w.get("map_mode", "explored"))
+		var ex: PackedByteArray = w.get("explored", PackedByteArray())
+		if exploration and ex.size() == exploration.explored.size():
+			exploration.explored = ex
 	Net.session_failed.connect(func(r):
 		_log("Erreur réseau : " + r)
 		if menu and menu.visible:
@@ -99,7 +109,7 @@ func _setup_input() -> void:
 		"build_wall": [KEY_B], "build_gate": [KEY_G], "dismantle": [KEY_X],
 		"send_home": [KEY_V], "recall": [KEY_T], "sprint": [KEY_SHIFT],
 		"ui_craft": [KEY_C], "ui_inventory": [KEY_I], "ui_codex": [KEY_J], "ui_pause": [KEY_ESCAPE], "use_item": [KEY_F],
-		"save": [KEY_F5], "weapon_next": [KEY_TAB],
+		"save": [KEY_F5], "weapon_next": [KEY_TAB], "ui_map": [KEY_M],
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -108,6 +118,7 @@ func _setup_input() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = k
 			InputMap.action_add_event(action, ev)
+	Controls.load_bindings()
 
 
 func _build_scene() -> void:
@@ -311,6 +322,12 @@ func build_map(p_era: String, p_seed: int, prepared: BiomeMap = null) -> void:
 	world_seed = p_seed
 	biomes = prepared if prepared else BiomeMap.new(era_id, world_seed)
 	world_size = biomes.size
+	# the camera never shows past the edges of the map
+	camera.limit_left = 0
+	camera.limit_top = 0
+	camera.limit_right = int(world_size.x)
+	camera.limit_bottom = int(world_size.y)
+	exploration = Exploration.new().setup(world_size)
 	var ground := Sprite2D.new()
 	_ground = ground
 	ground.name = "Ground"
@@ -549,6 +566,35 @@ func travel_destinations() -> Array:
 	return out
 
 
+## Host only. Reveals the map around the players and tells everyone which squares are new.
+func _tick_exploration(delta: float) -> void:
+	_explore_t -= delta
+	if _explore_t > 0.0 or exploration == null or map_mode != "explored":
+		return
+	_explore_t = 0.5
+	var fresh := PackedInt32Array()
+	for p in players_root.get_children():
+		fresh.append_array(exploration.reveal((p as Node2D).position))
+	if not fresh.is_empty():
+		_fog_reveal.rpc(fresh)
+
+
+@rpc("authority", "call_local", "reliable")
+func _fog_reveal(indices: PackedInt32Array) -> void:
+	if exploration:
+		exploration.apply(indices)
+		if hud:
+			hud.fog_changed()
+
+
+@rpc("authority", "call_local", "reliable")
+func _sync_explored(data: PackedByteArray) -> void:
+	if exploration and data.size() == exploration.explored.size():
+		exploration.explored = data
+		if hud:
+			hud.fog_changed()
+
+
 ## Host only. Switches on the stones players walk up to.
 func _tick_waystones(delta: float) -> void:
 	_waystone_t -= delta
@@ -745,6 +791,10 @@ func _handle_cmdline() -> void:
 					hud.toggle_post()
 				elif which == "codex":
 					hud.toggle_codex()
+				elif which == "map":
+					hud.toggle_map(self)
+				elif which == "keys":
+					hud.open_keys()
 				elif which == "talk":
 					var v := villager_near(me.position) if me else null
 					if v == null and _villages:
@@ -819,6 +869,8 @@ func _handle_cmdline() -> void:
 			BiomeMap.force_classic = true   # tests: small noise map instead of the structured one
 		elif a == "--fresh":
 			_fresh = true
+		elif a.begins_with("--map-mode="):
+			map_mode = a.get_slice("=", 1)
 		elif a.begins_with("--seed="):
 			world_seed = int(a.get_slice("=", 1))
 			seed(world_seed)
@@ -844,9 +896,11 @@ func _start_dedicated() -> void:
 	Net.max_players = int(server_cfg.get_value("max_players"))
 	Net.server_password = String(server_cfg.get_value("password"))
 	pause_when_empty = bool(server_cfg.get_value("pause_when_empty"))
+	map_mode = String(server_cfg.get_value("map_mode"))
 	_server_log("Serveur dédié %s : monde « %s », port %d, %d joueurs max, mot de passe %s, pause si vide : %s (config : %s)" % [
 		Net.game_version(), world_name, int(server_cfg.get_value("port")), Net.max_players,
 		"oui" if Net.server_password != "" else "non", "oui" if pause_when_empty else "non", server_cfg.path])
+	_server_log("Carte des joueurs : %s" % map_mode)
 	(multiplayer as SceneMultiplayer).peer_authenticating.connect(func(_id):
 		_set_world_paused(false))   # someone is coming: the world runs again for them
 	(multiplayer as SceneMultiplayer).peer_authentication_failed.connect(func(_id):
@@ -937,6 +991,9 @@ func _on_session_started(is_host: bool) -> void:
 			get_tree().create_timer(0.5).timeout.connect(_spawn_zoo)
 		_show_loading.rpc("")
 		_session_ready = true
+		if _host_sid != "":
+			_on_player_registered(1, _host_sid)
+			_host_sid = ""
 		if dedicated:
 			_server_log("Prêt : les joueurs peuvent se connecter")
 			_set_world_paused(true)
@@ -952,8 +1009,14 @@ func _on_session_started(is_host: bool) -> void:
 		add_child(t)
 
 
+var _host_sid := ""   # the listen host's own player waits for the map to exist
+
+
 func _on_player_registered(peer_id: int, sid: String) -> void:
 	if not multiplayer.is_server():
+		return
+	if peer_id == 1 and not _session_ready:
+		_host_sid = sid   # spawned once the world is loaded, at the ship or where they left
 		return
 	if peer_id != 1:
 		_sync_hold.rpc_id(peer_id, ship_hold.to_dict())
@@ -1097,6 +1160,7 @@ func _load_era(target: String, state: Dictionary) -> void:
 	build_map(target, int(state["seed"]), await _prepare_biomes(target, int(state["seed"]), true))
 	waystones_on.assign(state.get("waystones_on", []))
 	_apply_waystones()
+	exploration.load_save(String(state.get("explored", "")))
 	if res_field:
 		res_field.load_state(state.get("res_depleted", {}))
 	for st in state.get("structures", []):
@@ -1237,6 +1301,7 @@ func jump_to(target: String) -> void:
 	era_states.erase(target)
 	await _load_era(target, state)
 	_receive_map.rpc(era_id, world_seed, BiomeMap.force_classic, BiomeMap.size_override, _map_bytes)
+	_sync_explored.rpc(exploration.explored)
 	if res_field:
 		for p in players_root.get_children():
 			if (p as Player).peer_id != 1:
@@ -1933,6 +1998,7 @@ func _physics_process(delta: float) -> void:
 	_tick_observation(delta)
 	_tick_lab(delta)
 	_tick_waystones(delta)
+	_tick_exploration(delta)
 	if not _vote.is_empty():
 		_vote["t_left"] -= delta
 		if _vote["t_left"] <= 0.0:
@@ -1983,6 +2049,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.toggle_inventory(me.inv_view)
 	elif event.is_action_pressed("ui_codex") and me:
 		hud.toggle_codex()
+	elif event.is_action_pressed("ui_map") and me:
+		if map_mode == "off":
+			_log("La carte est désactivée sur ce serveur")
+		else:
+			hud.toggle_map(self)
 	elif event.is_action_pressed("ui_pause"):
 		if hud.any_panel_open() and not hud.pause_panel.visible:
 			hud.close_panels()

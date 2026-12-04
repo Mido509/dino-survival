@@ -77,14 +77,10 @@ static func sway_material(kind: String) -> ShaderMaterial:
 	return _materials[a]
 
 
+## The global shader values "wind" and "player_pos" are declared in project.godot ([shader_globals]):
+## adding them at run time needs a call that Godot reserves for the editor.
 static func _ensure_wind() -> void:
-	if _wind_ready:
-		return
-	_wind_ready = true
-	if not "wind" in RenderingServer.global_shader_parameter_get_list():
-		RenderingServer.global_shader_parameter_add("wind", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(1, 0.25, 0.4, 1.3))
-	if not "player_pos" in RenderingServer.global_shader_parameter_get_list():
-		RenderingServer.global_shader_parameter_add("player_pos", RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2(-9999, -9999))
+	pass
 
 
 func setup(p_world: Node) -> Ambience:

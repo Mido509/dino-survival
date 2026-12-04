@@ -11,12 +11,13 @@ extends RefCounted
 ## password = ""                ; "" = no password
 ## max_players = 4
 ## pause_when_empty = true      ; the world stops (clock, lab, work posts, wildlife) when nobody is connected
+## map_mode = "explored"         ; map screen [M]: "off", "explored" (revealed as the group explores) or "full"
 ## autosave_minutes = 5
 
 const FILE := "server.cfg"
 const DEFAULTS := {
 	"port": 24680, "world": "serveur", "seed": 0, "password": "", "max_players": 4,
-	"pause_when_empty": true, "autosave_minutes": 5,
+	"pause_when_empty": true, "autosave_minutes": 5, "map_mode": "explored",
 }
 
 var values := DEFAULTS.duplicate()

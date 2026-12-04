@@ -12,7 +12,7 @@ extends RefCounted
 const CELL := 32
 ## Bump when the generator changes what it produces: saved maps keep their old layout,
 ## the number only tells which generator made them.
-const VERSION := 1
+const VERSION := 2   # 2: impassable forest band along the land edges
 ## Phase of the generation in progress, for the loading screen (written by the generating
 ## thread, read by the main thread).
 static var progress := ""
@@ -34,6 +34,10 @@ var nodes: Array[Dictionary] = [] # {kind, pos}
 var trails: Array[PackedVector2Array] = []   # smoothed path lines, world px (for drawing)
 var bridges: Array[Dictionary] = []
 var settlements: Array[Dictionary] = []   # {people, cell}: villages of the 3 peoples
+## 1 = edge of the world: a band of impassable old forest along the land borders
+## (the map ends in trees, not in a void).
+var edge: PackedByteArray
+const EDGE_CELLS := 5
 var village: PackedByteArray      # 1 inside a village (no resources, no decor, no wildlife spawn)   # {x, y0, y1}: deck column and its first / last cell
 
 var _fords: Array[Vector2i] = []   # (column, row) at the middle of each ford
@@ -70,7 +74,7 @@ func _init(world_seed: int, p_size := Vector2i(9600, 7200), generate := true) ->
 	_dens.fractal_octaves = 2
 	_drift.frequency = 0.0006
 	var n := cells.x * cells.y
-	for arr in ["biome", "river", "path", "clearing", "dense", "level", "cliff", "village"]:
+	for arr in ["biome", "river", "path", "clearing", "dense", "level", "cliff", "village", "edge"]:
 		var a := PackedByteArray()
 		a.resize(n)
 		set(arr, a)
@@ -85,6 +89,7 @@ func _init(world_seed: int, p_size := Vector2i(9600, 7200), generate := true) ->
 	_relief()
 	progress = "Biomes"
 	_biomes()
+	_edges()
 	_ship()
 	progress = "Sentiers"
 	_pois()
@@ -386,6 +391,24 @@ func _river_distance() -> PackedFloat32Array:
 	return d
 
 
+## Land cells close to the map border become impassable old forest (dense, no clearing).
+## The sea edges stay open water: the deep sea already blocks.
+func _edges() -> void:
+	for y in cells.y:
+		for x in cells.x:
+			var d := mini(mini(x, y), mini(cells.x - 1 - x, cells.y - 1 - y))
+			if d >= EDGE_CELLS:
+				continue
+			var i := y * cells.x + x
+			if river[i] >= 4:
+				continue   # sea
+			edge[i] = 1
+			river[i] = 0   # rivers end in the forest, not in the void
+			dense[i] = 1
+			clearing[i] = 0
+			cliff[i] = 0
+
+
 func _biomes() -> void:
 	for y in cells.y:
 		for x in cells.x:
@@ -450,7 +473,7 @@ func _clear_circle(c: Vector2i, r: int) -> void:
 
 func _random_cell(want_biome: int, min_from_ship: float, tries := 400) -> Vector2i:
 	for t in tries:
-		var c := Vector2i(rng.randi_range(8, cells.x - 9), rng.randi_range(8, cells.y - 9))
+		var c := Vector2i(rng.randi_range(EDGE_CELLS + 10, cells.x - EDGE_CELLS - 11), rng.randi_range(EDGE_CELLS + 10, cells.y - EDGE_CELLS - 11))
 		if biome[idx(c)] != want_biome or river[idx(c)] != 0 or _near_cliff(c, 5):
 			continue
 		if Vector2(c - ship_cell).length() < min_from_ship:
@@ -691,7 +714,7 @@ func _carve(astar: AStarGrid2D, a: Vector2i, b: Vector2i) -> void:
 
 func walkable(c: Vector2i) -> bool:
 	var i := idx(c)
-	return not is_deep(river[i]) and cliff[i] != 1
+	return not is_deep(river[i]) and cliff[i] != 1 and (edge.is_empty() or edge[i] == 0)
 
 
 ## Every area must be reachable from the ship: add ramps until it is.

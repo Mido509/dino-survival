@@ -160,6 +160,11 @@ func _ready() -> void:
 	_build_codex_panel()
 	_build_talk_panel()
 	_build_travel_panel()
+	map_view = MapView.new()
+	map_view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	map_view.hide()
+	add_child(map_view)
+	_build_keys_panel()
 	_build_vote_panel()
 
 
@@ -306,10 +311,13 @@ func toggle_pause(can_save: bool) -> void:
 
 func any_panel_open() -> bool:
 	return craft_panel.visible or inv_panel.visible or pause_panel.visible or ship_panel.visible or post_panel.visible \
-		or codex_panel.visible or talk_panel.visible or travel_panel.visible
+		or codex_panel.visible or talk_panel.visible or travel_panel.visible or map_view.visible or keys_panel.visible
 
 
 func close_panels() -> void:
+	map_view.hide()
+	keys_panel.hide()
+	_rebinding = ""
 	craft_panel.hide()
 	inv_panel.hide()
 	pause_panel.hide()
@@ -649,9 +657,83 @@ func _fill_inventory(inv: Dictionary) -> void:
 			inv_grid.add_child(_label("%s  x%d" % [GameData.item_name(StringName(id)), int(inv[id])]))
 
 
+# --- Map [M] and keys ------------------------------------------------------------------------
+
+var map_view: MapView
+var keys_panel: PanelContainer
+var _keys_list: GridContainer
+var _rebinding := ""   # action waiting for its new key
+
+
+func toggle_map(world: Node) -> void:
+	var open := not map_view.visible
+	close_panels()
+	if open:
+		map_view.world = world
+		map_view.show()
+
+
+func fog_changed() -> void:
+	if map_view:
+		map_view.fog_changed()
+
+
+func _build_keys_panel() -> void:
+	keys_panel = _panel(Vector2(300, 250), "Touches (clique puis appuie sur la nouvelle touche)")
+	var body: VBoxContainer = keys_panel.get_meta("body")
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(290, 220)
+	body.add_child(scroll)
+	_keys_list = GridContainer.new()
+	_keys_list.columns = 2
+	scroll.add_child(_keys_list)
+
+
+func open_keys() -> void:
+	close_panels()
+	_refresh_keys()
+	keys_panel.show()
+
+
+func _refresh_keys() -> void:
+	for c in _keys_list.get_children():
+		c.queue_free()
+	for action in Controls.NAMES:
+		_keys_list.add_child(_label(Controls.NAMES[action]))
+		var b := Button.new()
+		b.text = "…" if action == _rebinding else Controls.key_name(action)
+		b.custom_minimum_size = Vector2(90, 0)
+		b.add_theme_font_size_override("font_size", FONT)
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(func():
+			_rebinding = action
+			_refresh_keys())
+		_keys_list.add_child(b)
+
+
+## Captures the next key while an action is being rebound (Échap cancels).
+func _input(event: InputEvent) -> void:
+	if _rebinding == "" or not (event is InputEventKey) or not event.pressed:
+		return
+	get_viewport().set_input_as_handled()
+	var code := (event as InputEventKey).physical_keycode
+	if code != KEY_ESCAPE:
+		var other := Controls.used_by(code, _rebinding)
+		Controls.rebind(_rebinding, code)
+		if other != "":
+			message("Attention : %s est aussi la touche de « %s »" % [OS.get_keycode_string(code), Controls.NAMES[other]])
+	_rebinding = ""
+	_refresh_keys()
+
+
 func _build_pause_panel() -> void:
-	pause_panel = _panel(Vector2(140, 90), "Pause")
+	pause_panel = _panel(Vector2(140, 110), "Pause")
 	var body: VBoxContainer = pause_panel.get_meta("body")
+	var keys_btn := Button.new()
+	keys_btn.text = "Touches"
+	keys_btn.add_theme_font_size_override("font_size", FONT)
+	keys_btn.focus_mode = Control.FOCUS_NONE
+	keys_btn.pressed.connect(open_keys)
 	for spec in [["Reprendre", resume_requested], ["Sauvegarder", save_requested], ["Quitter", quit_requested]]:
 		var b := Button.new()
 		b.text = spec[0]
@@ -662,6 +744,7 @@ func _build_pause_panel() -> void:
 		body.add_child(b)
 		if spec[0] == "Sauvegarder":
 			pause_panel.set_meta("save", b)
+			body.add_child(keys_btn)
 
 
 # ---------------------------------------------------------------- widgets
