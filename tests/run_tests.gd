@@ -27,6 +27,8 @@ func _init() -> void:
 	_test_clock()
 	_test_atlas()
 	_test_big_map()
+	_test_balance()
+	_test_stamina()
 	print("\n%d checks, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -491,3 +493,70 @@ func _test_big_map() -> void:
 	check(g.walkable(g.ship_cell) and g.ship_cell.x < g.coast[g.ship_cell.y] - 20, "the ship stands on land, away from the sea")
 	check(g.settlements.size() == 3 and g.pois.size() > 100, "villages and many more points of interest")
 	check(not g.walkable(Vector2i(g.cells.x - 3, g.cells.y / 2)), "nobody walks on the sea")
+	# passage stones: one per village and one by the arena, all on free land
+	var spots := []
+	for st in g.settlements:
+		spots.append(g.free_spot(g.world_of(st["cell"]) + Vector2(46, 38), 0, 4))
+	for poi in g.pois:
+		if poi["kind"] == "arene_boss":
+			spots.append(g.free_spot(g.world_of(poi["cell"]), 7, 14))
+	var free := spots.size() == 4
+	for sp in spots:
+		var c := Vector2i(sp / MapGen.CELL)
+		free = free and g.walkable(c) and g.river[g.idx(c)] == 0 and g.cliff[g.idx(c)] == 0
+	check(free, "4 passage stones (3 villages + arena), all on walkable land")
+
+
+func _test_balance() -> void:
+	print("balance")
+	var atlas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/atlas/trias.json"))
+	var boss: SpeciesData = load("res://data/species/postosuchus.tres")
+	var night_k: float = Clock.data()["night"]["speed_mult"]
+	var max_wild := 0.0
+	var apex_slow := true
+	var mounts := []
+	var by_size := []
+	for e in atlas["species"]:
+		var sp: SpeciesData = load("res://data/species/%s.tres" % e["id"])
+		if sp.id == boss.id:
+			continue
+		max_wild = maxf(max_wild, sp.max_health)
+		if sp.habitat == SpeciesData.Habitat.LAND and sp.aggressive and float(e["m"]) >= 3.0:
+			apex_slow = apex_slow and sp.move_speed * night_k < Player.SPEED
+		if sp.roles.has(SpeciesData.Role.MONTURE) and sp.tameable:
+			mounts.append(String(sp.id))
+		if sp.habitat == SpeciesData.Habitat.LAND and sp.diet == SpeciesData.Diet.CARNIVORE:
+			by_size.append([float(e["m"]), sp.max_health])
+	check(boss.max_health > max_wild, "the boss is tougher than any wild animal")
+	check(apex_slow, "big land predators are slower than a walking player, even at night")
+	by_size.sort()
+	var grows := true
+	for i in range(1, by_size.size()):
+		grows = grows and by_size[i][1] >= by_size[i - 1][1]
+	check(grows, "one formula: bigger carnivores have more health")
+	mounts.sort()
+	check(mounts.has("plateosaurus") and mounts.has("desmatosuchus") and mounts.has("placerias"), "big herbivores can be ridden")
+	var prog: SpeciesData = load("res://data/species/proganochelys.tres")
+	check(prog.diet == SpeciesData.Diet.HERBIVORE, "Proganochelys is not a carnivore")
+	var fas: SpeciesData = load("res://data/species/fasolasuchus.tres")
+	var coe: SpeciesData = load("res://data/species/coelophysis.tres")
+	check(fas.is_apex() and not coe.is_apex(), "Fasolasuchus is a big predator, Coelophysis is not")
+
+
+func _test_stamina() -> void:
+	print("stamina")
+	var p := Player.new()
+	p.input_dir = Vector2.RIGHT
+	p.sprinting = true
+	var s1 := p._tick_speed(1.0)
+	var t := 0.0
+	while not p._exhausted and t < 20.0:
+		p._tick_speed(0.1)
+		t += 0.1
+	check(s1 == Player.SPRINT_SPEED and t > 4.0 and t < 6.0, "sprint lasts about 5 s from full")
+	check(p._tick_speed(0.1) == Player.SPEED, "out of breath: back to walking")
+	p.sprinting = false
+	for i in 40:
+		p._tick_speed(0.1)
+	check(p.stamina >= Player.STAMINA_RESTART and not p._exhausted, "stamina comes back after a rest")
+	p.free()

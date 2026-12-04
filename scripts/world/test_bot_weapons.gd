@@ -2,7 +2,8 @@ extends Node
 ## Weapons scenario for headless tests (--bot=weapons, use with --give=...).
 ## 1. club an aggressive carnivore down to low health (never kills it)
 ## 2. craft the meat brew and tame it
-## 3. switch to the bow and shoot another wild dino
+## 3. let the new ally heal in the ship's safe zone (it was tamed almost K.O.)
+## 4. switch to the bow and shoot another wild dino
 
 var wanted_dir := Vector2.ZERO
 var phase := 0
@@ -46,7 +47,7 @@ func _physics_process(delta: float) -> void:
 				_victim = null
 				return
 			if _victim.is_tamed():
-				phase = 3
+				phase = 4
 				return
 			if int(me.inv_view.get("breuvage_carnivore", 0)) == 0:
 				var world := get_tree().get_first_node_in_group("world")
@@ -59,6 +60,13 @@ func _physics_process(delta: float) -> void:
 					me.request_craft(3)
 				return
 			_go_and(me, _victim, 14.0, func(): me.request_capture())
+		4:   # heal the ally in the safe zone first: a hurt ally holds back from fights
+			var world := get_tree().get_first_node_in_group("world")
+			if not is_instance_valid(_victim) or _victim.health.ratio() >= 0.6:
+				phase = 3
+				return
+			var to_ship: Vector2 = world.ship_position() + Vector2(0, 30) - me.global_position
+			wanted_dir = to_ship.normalized() if to_ship.length() > 12.0 else Vector2.ZERO
 		3:   # bow
 			if me.equipped != "arc":
 				if _cool <= 0.0:

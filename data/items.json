@@ -174,5 +174,8 @@
   },
   "module_labo": {
     "name": "Module d'analyse avancée"
+  },
+  "ancre_retour": {
+    "name": "Ancre de retour"
   }
 }

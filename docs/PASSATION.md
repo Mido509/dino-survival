@@ -1,7 +1,7 @@
 # Passation : tout ce qu'il faut savoir pour reprendre le développement
 
 À lire en premier par toute nouvelle conversation ou session de travail.
-Mis à jour le 4 décembre 2026, au commit b0fa9f5 (plus la règle du kanban).
+Mis à jour le 4 décembre 2026 (équilibrage grande carte : stats, course, monture, pierres de passage).
 
 ## 1. Le projet en une phrase
 
@@ -21,7 +21,7 @@ Concept actuel : un biologiste voyage dans le temps pour documenter la faune et 
 | Concept validé | doc du projet claude.ai « projet de jeu vidéo » : `claude/concept_biologiste.md` |
 | Game design (GDD) | https://claude.ai/artifact/F4o7kV4iDg75uY8S1qYSvX |
 | Cahier de test | https://claude.ai/artifact/E64hFnQEzcDn1iShQNZZJf (sections jusqu'aux postes de travail seulement ; les fonctions suivantes sont dans les issues #81 à #130) |
-| Tests manuels à faire (issues GitHub) | Issues #1 à #130 du dépôt, label `test` plus un label par section. #1 à #80 : cahier de test (`test:menu`, `test:recolte`, `test:combat`, `test:boss-saut`, `test:coop`, `test:palissades`, `test:carte`, `test:soute`, `test:postes`, `test:ressenti`), #80 = questionnaire de ressenti. #81 à #130 : fonctions du 3 et 4 décembre (`test:ambiance` AMB, `test:carte` FAL, `test:ponts` PNT, `test:journal` JRN, `test:peuples` PPL, `test:quetes` QST, `test:temps` TPS, `test:faune` FAU, `test:grande-carte` MER). |
+| Tests manuels à faire (issues GitHub) | Issues #1 à #130 du dépôt (plus les suivantes), label `test` plus un label par section. #1 à #80 : cahier de test (`test:menu`, `test:recolte`, `test:combat`, `test:boss-saut`, `test:coop`, `test:palissades`, `test:carte`, `test:soute`, `test:postes`, `test:ressenti`), #80 = questionnaire de ressenti. #81 à #130 : fonctions du 3 et 4 décembre (`test:ambiance` AMB, `test:carte` FAL, `test:ponts` PNT, `test:journal` JRN, `test:peuples` PPL, `test:quetes` QST, `test:temps` TPS, `test:faune` FAU, `test:grande-carte` MER). |
 | Kanban des tests | https://github.com/users/Mido509/projects/1/views/2 (projet « Tests manuels - Dino Survival », privé, lié au dépôt). Colonnes : À tester, En cours, OK, KO, Bloqué. Toute issue avec le label `test` y entre seule, en « À tester ». Une issue fermée passe en « OK ». |
 | Atlas des 50 animaux du Trias (source) | PDF fourni par Mido, données reprises dans `data/atlas/trias.json` |
 | Tour ComfyUI (machine « m500 ») | `C:\Users\cyclo\Documents\.ComfyUI_windows_portable`, serveur sur http://127.0.0.1:8188 |
@@ -69,7 +69,7 @@ window.rd = async (body)=>{ const c=await fetch('/rd/cost',{method:'POST',header
 
 - Godot (session cloud) : `/home/claude/tools/godot`. Chez Mido : `E:\Projets_Claude\Survival_Dino\godot\`.
 - Après tout ajout d'image : `godot --headless --import --path .`
-- Tous les tests : `GODOT=<godot> tests/run_all.sh`. Ce sont 16 suites d'intégration plus les tests unitaires `tests/run_tests.gd` (213 vérifications).
+- Tous les tests : `GODOT=<godot> tests/run_all.sh`. Ce sont 17 suites d'intégration plus les tests unitaires `tests/run_tests.gd` (223 vérifications).
 - Dans une session cloud, chaque commande est limitée à 600 s. Lancer les suites par lots de 4 ou 5, avec `timeout 170` par suite.
 - Le test unitaire de la grande carte prend environ 20 s.
 - Capture d'écran : `tests/shot.sh SORTIE.png SECONDES <arguments du jeu>` (Xvfb). Sur la grande carte, attendre au moins 45 s, le temps de la génération.
@@ -127,13 +127,17 @@ Fait et testé :
 - **Faune** : les 50 animaux de l'atlas, à une échelle proche du réel. Nageurs, animaux marins, volants, petits nocturnes, 5 espèces cachées.
 - **Journal et labo** : observation, puis fiche complète par apprivoisement ou par analyse d'échantillon (énergie et durée, continue hors ligne, module requis pour les boss).
 - **Peuples et quêtes** : 3 peuples avec campements, 9 PNJ, 9 quêtes, réputation avec rivalité, indices.
-- **Base et économie** : soute du vaisseau, balise de renvoi, retour au vaisseau, postes de travail, palissades et portails.
+- **Base et économie** : soute du vaisseau, balise de renvoi, postes de travail, palissades et portails.
+- **Équilibrage** : une seule formule pour les 50 espèces (`tools/build_trias_species.py`, depuis la taille et le régime). Boss 600 PV, au-dessus de tous les sauvages. Les grands carnivores (`SpeciesData.is_apex()` : agressifs, attaque 12 ou plus) sont plus lents qu'un joueur qui marche, même la nuit. Ils n'apparaissent pas à moins de 2500 px du vaisseau et sont au complet à partir de 7000 px (`apex_near_ship` dans `data/eras/trias.json`).
+- **Se déplacer** :
+  - course avec Maj : 140 au lieu de 90, environ 5 s d'endurance (barre jaune sous la vie) ;
+  - monture : F près de son herbivore apprivoisé de 3 m ou plus (rôle MONTURE : Plateosaurus, Desmatosuchus, Placerias), vitesse 150, F pour descendre, désarçonné par un coup de 12 ou plus ;
+  - pierres de passage : une par village et une près de l'arène. Elles s'activent quand on s'en approche. F près d'une pierre active, ou la console du vaisseau, permet de voyager (4 d'énergie, 3 s sans bouger). Elles sont sauvegardées par ère ;
+  - ancre de retour (établi : 4 pierre, 2 fibre, 2 charbon) : T, 20 s sans bouger, annulé si on bouge ou si on est frappé, puis retour au vaisseau (5 d'énergie). Sans ancre, T ne fait rien : ce n'est plus une échappatoire.
 
 Limites connues :
 - **Chargement** : la génération de la grande carte prend 35 à 40 s et fige le jeu. Il faudrait la faire en arrière-plan (thread).
-- **Équilibrage** :
-  - les stats des 44 nouvelles espèces sont calculées depuis la taille et le régime, sans réglage à la main ;
-  - les distances, l'énergie et le nombre d'animaux n'ont pas été revus pour la grande carte.
+- **Équilibrage** : la formule des espèces est posée mais pas encore jouée. Les valeurs (PV, vitesses, coûts d'énergie, rayon des grands carnivores) se règlent dans les JSON et dans le script de formule, à ajuster après les tests en jeu.
 - **Sauvegardes** : celles d'avant la grande carte se rechargent sur une carte différente.
 - **Rendu** :
   - les petits mammaliaformes (9 px) sont durs à repérer ;

@@ -6,6 +6,7 @@
   ],
   "generator": "structured",
   "wild_per_player": 12,
+  "apex_near_ship": {"radius_min": 2500, "radius_full": 7000},
   "noise_frequency": 0.0013,
   "wild_count": 22,
   "node_count": 230,

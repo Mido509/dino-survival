@@ -15,6 +15,7 @@ signal jump_requested(era: String)
 signal lab_requested(action: String, item_id: String)
 signal quest_requested(action: String, qid: String)
 signal vote_cast(yes: bool)
+signal travel_requested(dest_id: String)
 signal resume_requested
 signal save_requested
 signal quit_requested
@@ -29,6 +30,7 @@ const MISSING := Color(1.0, 0.45, 0.4)
 
 var health_bar: ProgressBar
 var health_text: Label
+var stamina_bar: ProgressBar
 var biome_label: Label
 var boss_box: VBoxContainer
 var boss_name: Label
@@ -70,6 +72,9 @@ func _ready() -> void:
 	hb.add_child(health_bar)
 	health_text = _label("")
 	hb.add_child(health_text)
+	stamina_bar = _bar(Vector2(80, 3), Color(0.95, 0.8, 0.3))
+	stamina_bar.max_value = Player.STAMINA_MAX
+	top_left.add_child(stamina_bar)
 	biome_label = _label("")
 	biome_label.modulate = Color(1, 1, 0.8)
 	top_left.add_child(biome_label)
@@ -120,7 +125,7 @@ func _ready() -> void:
 	field_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(field_label)
 
-	var hints := _label("[C] fabriquer  [I] inventaire  [J] journal  [B] palissade [G] portail [X] démonter [V] envoyer [T] retour  [R] ordre  [F] vaisseau  [Échap] menu")
+	var hints := _label("[C] fabriquer [I] inventaire [J] journal [B]/[G] palissade/portail [X] démonter [V] envoyer [T] ancre [Maj] courir [R] ordre [F] utiliser [Échap] menu")
 	hints.modulate = Color(1, 1, 1, 0.6)
 	hints.position = Vector2(6, 348)
 	add_child(hints)
@@ -132,6 +137,7 @@ func _ready() -> void:
 	_build_post_panel()
 	_build_codex_panel()
 	_build_talk_panel()
+	_build_travel_panel()
 	_build_vote_panel()
 
 
@@ -143,6 +149,8 @@ func refresh(me: Player, world: Node) -> void:
 	health_bar.max_value = me.health.max_health
 	health_bar.value = me.health.current_health
 	health_text.text = " %d/%d" % [me.health.current_health, me.health.max_health]
+	stamina_bar.value = me.stamina
+	stamina_bar.visible = me.stamina < Player.STAMINA_MAX - 0.5
 	if world.biomes:
 		biome_label.text = world.biomes.biome(world.biomes.biome_at(me.position))["name"]
 	if codex_panel and codex_panel.visible:
@@ -167,6 +175,8 @@ func refresh(me: Player, world: Node) -> void:
 			tamed += 1
 	var orders := ["suivre", "attaquer", "rester"]
 	allies_label.text = "Dinos : %d   Ordre : %s" % [tamed, orders[me.ally_order]] if tamed else "Aucun dino apprivoisé"
+	if me.mount_name != "":
+		allies_label.text += "   (à dos de dino)"
 	var ck: Clock = world.clock
 	clock_label.text = "Jour %d, %s, %s %s%s" % [ck.day_index(), ck.season()["name"].to_lower(), ck.phase_name(), ck.hour_text(), ", pluie" if ck.raining else ""]
 	clock_label.modulate = Color(0.75, 0.8, 1.0) if ck.is_night() else Color(1, 0.95, 0.8)
@@ -181,6 +191,11 @@ func refresh(me: Player, world: Node) -> void:
 		field_label.modulate = Color(1, 0.45, 0.4)
 	if post_panel.visible:
 		_refresh_post(world, me)
+	if travel_panel.visible:
+		if not is_instance_valid(_travel_from) or me.position.distance_to(_travel_from.position) > Waystone.USE_RANGE * 2.0:
+			travel_panel.hide()
+		else:
+			_refresh_travel_row(_travel_list, world, _travel_from.id)
 	if ship_panel.visible:
 		if not world.near_ship(me.position):
 			ship_panel.hide()
@@ -189,6 +204,7 @@ func refresh(me: Player, world: Node) -> void:
 			ship_bar.value = f.energy
 			_refresh_eras(world)
 			_refresh_hold(world)
+			_refresh_travel_row(ship_travel_row, world, "vaisseau")
 			ship_info.text = "Niveau %d / %d   rayon %d px   %s\nCharbon porté : %d" % [f.level, f.max_level(), f.radius(),
 				"consommation %d/min" % int(f.data["levels"][f.level]["per_minute"]) if f.level > 0 else "éteint", int(me.inv_view.get("charbon", 0))]
 	# hotbar
@@ -268,7 +284,7 @@ func toggle_pause(can_save: bool) -> void:
 
 func any_panel_open() -> bool:
 	return craft_panel.visible or inv_panel.visible or pause_panel.visible or ship_panel.visible or post_panel.visible \
-		or codex_panel.visible or talk_panel.visible
+		or codex_panel.visible or talk_panel.visible or travel_panel.visible
 
 
 func close_panels() -> void:
@@ -279,6 +295,7 @@ func close_panels() -> void:
 	post_panel.hide()
 	codex_panel.hide()
 	talk_panel.hide()
+	travel_panel.hide()
 
 
 var post_panel: PanelContainer
@@ -366,6 +383,74 @@ func _build_ship_panel() -> void:
 	ship_panel.set_meta("jump_title", t)
 	era_row = HBoxContainer.new()
 	body.add_child(era_row)
+	var tt := _label("Pierres de passage (%d énergie)" % 4)
+	tt.modulate = Color(1, 0.85, 0.4)
+	body.add_child(tt)
+	ship_panel.set_meta("travel_title", tt)
+	ship_travel_row = HFlowContainer.new()
+	body.add_child(ship_travel_row)
+
+
+var ship_travel_row: HFlowContainer
+var travel_panel: PanelContainer
+var _travel_list: HFlowContainer
+var _travel_from: Waystone
+var _travel_hashes := {}
+
+
+func _build_travel_panel() -> void:
+	travel_panel = _panel(Vector2(240, 70), "Pierre de passage  [F]")
+	var body: VBoxContainer = travel_panel.get_meta("body")
+	var info := _label("")
+	body.add_child(info)
+	travel_panel.set_meta("info", info)
+	_travel_list = HFlowContainer.new()
+	body.add_child(_travel_list)
+
+
+## F next to a passage stone: where it can take you (or why not yet).
+func open_travel(ws: Waystone) -> void:
+	close_panels()
+	_travel_from = ws
+	(travel_panel.get_meta("body") as VBoxContainer).get_child(0).text = "Pierre de passage : " + ws.label
+	travel_panel.show()
+
+
+## Buttons for every destination switched on, except where you are. Rebuilt only when that changes.
+func _refresh_travel_row(row: Container, world: Node, here: String) -> void:
+	var cost := int(world.field.data["waystone_cost"])
+	var dests: Array = world.travel_destinations()
+	var active: bool = here == "vaisseau" or world.waystones_on.has(here)
+	var h := [dests, here, active, world.field.energy >= cost].hash()
+	if _travel_hashes.get(row, 0) == h:
+		return
+	_travel_hashes[row] = h
+	if row == _travel_list:
+		(travel_panel.get_meta("info") as Label).text = ("Voyager vers (%d énergie du vaisseau, 3 s sans bouger) :" % cost) if active \
+			else "Cette pierre dort encore."
+	else:
+		(ship_panel.get_meta("travel_title") as Label).text = "Pierres de passage (%d énergie)" % cost
+	for c in row.get_children():
+		c.queue_free()
+	if not active:
+		return
+	var any := false
+	for d in dests:
+		if d[0] == here:
+			continue
+		any = true
+		var b := Button.new()
+		b.text = d[1]
+		b.add_theme_font_size_override("font_size", FONT)
+		b.focus_mode = Control.FOCUS_NONE
+		b.disabled = world.field.energy < cost
+		var id: String = d[0]
+		b.pressed.connect(func():
+			travel_requested.emit(id)
+			close_panels())
+		row.add_child(b)
+	if not any:
+		row.add_child(_label("Aucune pierre activée : va les toucher sur la carte."))
 
 
 var hold_grid: GridContainer

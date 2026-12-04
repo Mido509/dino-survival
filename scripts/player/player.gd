@@ -3,6 +3,17 @@ extends CharacterBody2D
 ## Player avatar. Simulated on the host only; clients send their input.
 
 const SPEED := 90.0
+## Sprint (Shift): faster for a few seconds, the stamina bar refills when the player stops running.
+const SPRINT_SPEED := 140.0
+const STAMINA_MAX := 100.0
+const STAMINA_DRAIN := 20.0      # per second of sprint: 5 s from full
+const STAMINA_REGEN := 12.0      # per second, after a short pause
+const STAMINA_PAUSE := 1.0
+const STAMINA_RESTART := 30.0    # once empty, sprint comes back at this level
+## Riding a tamed big herbivore (role MONTURE).
+const MOUNT_SPEED := 150.0
+const MOUNT_RANGE := 30.0
+const UNSEAT_DAMAGE := 12.0      # a hit this strong throws the rider off
 const ATTACK_RANGE := 22.0
 const ATTACK_DAMAGE := 8.0
 const ATTACK_COOLDOWN := 0.4
@@ -27,8 +38,18 @@ var equipped := "poing"
 var aim := Vector2.DOWN
 var _shot_counter := 0
 var ally_order: Dino.Order = Dino.Order.FOLLOW
-var _recall_t := 0.0          # host: seconds left before the recall to the ship
+var _recall_t := 0.0          # host: seconds left before a teleport (anchor or passage stone)
 var _recall_from := Vector2.ZERO
+var _recall_dest := Vector2.ZERO
+var _recall_label := ""
+var _recall_cost := 0.0
+var _recall_item := ""         # item used up when the teleport happens ("" = none)
+var stamina := STAMINA_MAX     # host-side, synced for the HUD
+var sprinting := false         # input: Shift held
+var _stamina_pause := 0.0
+var _exhausted := false
+## Name of the dino this player rides ("" = on foot). Synced: every peer draws the rider on top.
+var mount_name := ""
 var _last_hp := 0.0
 
 
@@ -50,7 +71,9 @@ func _ready() -> void:
 	health.health_changed.connect(func(c, _m):
 		queue_redraw()
 		if c < _last_hp and _recall_t > 0.0 and multiplayer.is_server():
-			_cancel_recall("Retour interrompu : tu as été touché")
+			_cancel_recall("Téléportation interrompue : tu as été touché")
+		if _last_hp - c >= UNSEAT_DAMAGE and mount_name != "" and multiplayer.is_server():
+			_dismount("Désarçonné par le choc !")
 		_last_hp = c)
 	health.knocked_out.connect(_on_down)
 	var shape := CollisionShape2D.new()
@@ -61,7 +84,7 @@ func _ready() -> void:
 	var sync := MultiplayerSynchronizer.new()
 	sync.name = "Sync"
 	var cfg := SceneReplicationConfig.new()
-	for p in [".:position", ".:facing", "Health:current_health", ".:equipped"]:
+	for p in [".:position", ".:facing", "Health:current_health", ".:equipped", ".:stamina", ".:mount_name"]:
 		cfg.add_property(NodePath(p))
 		cfg.property_set_replication_mode(NodePath(p), SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
 	sync.replication_config = cfg
@@ -77,6 +100,7 @@ func _on_down(_source: int) -> void:
 		return
 	_down_t = RESPAWN_DELAY
 	input_dir = Vector2.ZERO
+	_dismount("")
 	get_tree().get_first_node_in_group("world").notify.rpc("J%d est à terre, retour au vaisseau" % peer_id)
 
 
@@ -89,8 +113,10 @@ func _physics_process(delta: float) -> void:
 		var bot := get_tree().get_first_node_in_group("bot")
 		var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		var want_aim := aim
+		var run := Input.is_action_pressed("sprint")
 		if bot:
 			dir = bot.wanted_dir
+			run = bool(bot.get("wanted_sprint")) if "wanted_sprint" in bot else false
 			if dir != Vector2.ZERO:
 				want_aim = dir.normalized()
 		elif DisplayServer.get_name() != "headless":
@@ -99,7 +125,7 @@ func _physics_process(delta: float) -> void:
 				want_aim = to_mouse.normalized()
 		elif dir != Vector2.ZERO:
 			want_aim = dir.normalized()
-		_send_input(dir, want_aim)
+		_send_input(dir, want_aim, run)
 		if Input.is_action_just_pressed("weapon_next"):
 			request_next_weapon()
 		if Input.is_action_just_pressed("build_wall"):
@@ -114,12 +140,18 @@ func _physics_process(delta: float) -> void:
 			request_recall()
 		if Input.is_action_just_pressed("use_item"):
 			var world := get_tree().get_first_node_in_group("world")
-			if world.near_ship(global_position):
+			if mount_name != "":
+				request_mount()   # get off first
+			elif world.near_ship(global_position):
 				world.hud.toggle_ship()
 			elif world.post_near(global_position):
 				world.hud.toggle_post()
 			elif world.villager_near(global_position):
 				world.hud.open_dialogue(world.villager_near(global_position))
+			elif world.waystone_near(global_position):
+				world.hud.open_travel(world.waystone_near(global_position))
+			elif mount_near() != null:
+				request_mount()
 			else:
 				request_use()
 		if Input.is_action_just_pressed("attack"):
@@ -140,20 +172,111 @@ func _physics_process(delta: float) -> void:
 			return
 		_attack_cd = maxf(0.0, _attack_cd - delta)
 		_tick_recall(delta)
-		velocity = input_dir * SPEED
+		velocity = input_dir * _tick_speed(delta)
 		facing = aim
 		move_and_slide()
 	_flash = maxf(0.0, _flash - delta)
 	queue_redraw()
 
 
-func _send_input(dir: Vector2, want_aim: Vector2) -> void:
+func _send_input(dir: Vector2, want_aim: Vector2, run := false) -> void:
 	if multiplayer.is_server():
 		input_dir = dir
 		aim = want_aim
+		sprinting = run
 	else:
 		aim = want_aim
-		_server_input.rpc_id(1, dir, want_aim)
+		_server_input.rpc_id(1, dir, want_aim, run)
+
+
+## Host. Walking, sprinting (uses stamina) or riding speed for this frame.
+func _tick_speed(delta: float) -> float:
+	if mount_name != "":
+		var m := _mount()
+		if m == null:
+			mount_name = ""
+		else:
+			return MOUNT_SPEED
+	var moving := input_dir.length() > 0.1
+	if sprinting and moving and not _exhausted and stamina > 0.0:
+		stamina = maxf(0.0, stamina - STAMINA_DRAIN * delta)
+		_stamina_pause = STAMINA_PAUSE
+		if stamina <= 0.0:
+			_exhausted = true
+		return SPRINT_SPEED
+	_stamina_pause -= delta
+	if _stamina_pause <= 0.0:
+		stamina = minf(STAMINA_MAX, stamina + STAMINA_REGEN * delta)
+	if _exhausted and stamina >= STAMINA_RESTART:
+		_exhausted = false
+	return SPEED
+
+
+# --- Riding ------------------------------------------------------------------------------
+
+## Own tamed dino close enough to ride (big herbivores only), or null.
+func mount_near() -> Dino:
+	var best: Dino = null
+	var best_d := MOUNT_RANGE
+	for d in get_tree().get_nodes_in_group("dinos"):
+		var dino := d as Dino
+		if dino.can_carry(peer_id) and dino.position.distance_to(position) < best_d:
+			best = dino
+			best_d = dino.position.distance_to(position)
+	return best
+
+
+func _mount() -> Dino:
+	if mount_name == "":
+		return null
+	var world := get_tree().get_first_node_in_group("world")
+	var d := world.dinos_root.get_node_or_null(mount_name) as Dino if world else null
+	return d if d and not d.is_queued_for_deletion() else null
+
+
+## F next to a big tamed herbivore: get on. F again: get off.
+func request_mount() -> void:
+	if multiplayer.is_server():
+		_do_mount()
+	else:
+		_server_mount.rpc_id(1)
+
+
+@rpc("any_peer", "reliable")
+func _server_mount() -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
+		_do_mount()
+
+
+func _do_mount() -> void:
+	if mount_name != "":
+		_dismount("Tu descends de ta monture")
+		return
+	if is_down():
+		return
+	var d := mount_near()
+	if d == null:
+		return
+	mount_name = d.name
+	d.rider_peer = peer_id
+	position = d.position
+	get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "En selle sur %s (F pour descendre)" % d.species.display_name)
+
+
+## Host. Gets off (if riding); the dino stands where the player is and follows again.
+func _dismount(why: String) -> void:
+	var d := _mount()
+	mount_name = ""
+	if d:
+		d.rider_peer = 0
+		d.position = position + Vector2(10, 4)
+	if why != "":
+		get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, why)
+
+
+func _exit_tree() -> void:
+	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+		_dismount("")
 
 
 func request_attack() -> void:
@@ -199,9 +322,10 @@ func _sync_order(o: int) -> void:
 
 
 @rpc("any_peer", "unreliable_ordered")
-func _server_input(dir: Vector2, want_aim: Vector2) -> void:
+func _server_input(dir: Vector2, want_aim: Vector2, run: bool) -> void:
 	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
 		input_dir = dir.limit_length(1.0)
+		sprinting = run
 		if want_aim.length() > 0.1:
 			aim = want_aim.normalized()
 
@@ -627,9 +751,14 @@ func _draw() -> void:
 		var sz := Vector2(4, 16) if slot[1] == 1 else Vector2(16, 4)
 		draw_rect(Rect2(slot[0] - global_position - sz / 2.0, sz), Color(1, 1, 1, 0.35), false, 1.0)
 	var col: Color = PEER_COLORS[0] if peer_id == 1 else PEER_COLORS[1 + peer_id % 3]
-	draw_set_transform(Vector2(0, 6), 0.0, Vector2(1.0, 0.4))
-	draw_circle(Vector2.ZERO, 6.0, Color(0, 0, 0, 0.25))
-	draw_set_transform(Vector2.ZERO)
+	var lift := 0.0
+	var m := _mount()
+	if m:
+		lift = m.saddle_height()
+	else:
+		draw_set_transform(Vector2(0, 6), 0.0, Vector2(1.0, 0.4))
+		draw_circle(Vector2.ZERO, 6.0, Color(0, 0, 0, 0.25))
+	draw_set_transform(Vector2(0, -lift))
 	draw_rect(Rect2(-5, -8, 10, 14), col)
 	draw_rect(Rect2(-5, -8, 10, 14), Color.BLACK, false, 1.0)
 	draw_line(Vector2.ZERO, facing * 9.0, Color.WHITE, 1.0)
@@ -639,6 +768,7 @@ func _draw() -> void:
 	if health:
 		draw_rect(Rect2(-8, -13, 16, 2), Color(0.2, 0, 0))
 		draw_rect(Rect2(-8, -13, 16 * health.ratio(), 2), Color(0.3, 1, 0.3))
+	draw_set_transform(Vector2.ZERO)
 
 
 
@@ -700,25 +830,42 @@ func _server_recall() -> void:
 		_do_recall()
 
 
-## Starts the return to the ship: stand still for a few seconds, paid with ship energy.
+## T: plants a return anchor (item, used up). Stand still while it charges (20 s), then back to the ship.
+## Moving or being hit cancels it: it is a way home, not an escape button.
 func _do_recall() -> void:
 	var world := get_tree().get_first_node_in_group("world")
 	if is_down():
 		return
 	if _recall_t > 0.0:
-		_cancel_recall("Retour annulé")
+		_cancel_recall("Téléportation annulée")
 		return
 	if world.near_ship(global_position):
 		world.notify.rpc_id(peer_id, "Tu es déjà au vaisseau")
 		return
-	var cost := float(world.field.data["recall_cost"])
+	var item := String(world.field.data.get("recall_item", ""))
+	if item != "" and inventory.count(item) <= 0:
+		world.notify.rpc_id(peer_id, "Il faut une %s (établi)" % GameData.item_name(StringName(item)).to_lower())
+		return
+	start_travel(world.ship_position() + Vector2(0, 26), "le vaisseau", float(world.field.data["recall_seconds"]),
+		float(world.field.data["recall_cost"]), item)
+
+
+## Host. Teleport after standing still `seconds`, paid with ship energy (and an item if given).
+func start_travel(dest: Vector2, label: String, seconds: float, cost: float, item: String) -> void:
+	var world := get_tree().get_first_node_in_group("world")
+	if is_down():
+		return
 	if world.field.energy < cost:
 		world.notify.rpc_id(peer_id, "Pas assez d'énergie au vaisseau (%d requis)" % int(cost))
 		return
-	_recall_t = float(world.field.data["recall_seconds"])
+	_recall_t = seconds
 	_recall_from = global_position
+	_recall_dest = dest
+	_recall_label = label
+	_recall_cost = cost
+	_recall_item = item
 	_last_hp = health.current_health
-	world.notify.rpc_id(peer_id, "Retour au vaisseau dans %d s : ne bouge pas" % int(_recall_t))
+	world.notify.rpc_id(peer_id, "Téléportation vers %s dans %d s : ne bouge pas" % [label, int(seconds)])
 
 
 func _cancel_recall(why: String) -> void:
@@ -730,28 +877,48 @@ func _tick_recall(delta: float) -> void:
 	if _recall_t <= 0.0:
 		return
 	if global_position.distance_to(_recall_from) > 6.0:
-		_cancel_recall("Retour annulé : tu as bougé")
+		_cancel_recall("Téléportation annulée : tu as bougé")
 		return
 	_recall_t -= delta
 	if _recall_t > 0.0:
 		return
 	_recall_t = 0.0
 	var world := get_tree().get_first_node_in_group("world")
-	var cost := float(world.field.data["recall_cost"])
-	if world.field.energy < cost:
+	if world.field.energy < _recall_cost:
 		world.notify.rpc_id(peer_id, "Pas assez d'énergie au vaisseau")
 		return
-	world.field.energy -= cost
+	if _recall_item != "" and not inventory.remove(_recall_item, 1):
+		world.notify.rpc_id(peer_id, "Plus d'ancre de retour")
+		return
+	if _recall_item != "":
+		_push_inventory()
+	world.field.energy -= _recall_cost
 	world._sync_field.rpc(world.field.level, world.field.energy)
-	var dest: Vector2 = world.ship_position() + Vector2(0, 26)
-	# allies that follow come along
+	var mount := _mount()
+	# allies that follow come along (the mount too)
 	for d in world.dinos_root.get_children():
 		var dino := d as Dino
 		if dino.is_tamed() and dino.owner_peer == peer_id and dino.order == Dino.Order.FOLLOW \
-				and dino.position.distance_to(global_position) < 300.0:
-			dino.position = dest + Vector2(randf_range(-20, 20), randf_range(8, 24))
-	position = dest
-	world.notify.rpc_id(peer_id, "De retour au vaisseau (-%d énergie)" % int(cost))
+				and dino.position.distance_to(global_position) < 300.0 and dino != mount:
+			dino.position = _recall_dest + Vector2(randf_range(-20, 20), randf_range(8, 24))
+	position = _recall_dest
+	if mount:
+		mount.position = _recall_dest
+	world.notify.rpc_id(peer_id, "Arrivée : %s (-%d énergie)" % [_recall_label, int(_recall_cost)])
+
+
+## Passage stones and ship console: travel to another stone or to the ship.
+func request_travel(dest_id: String) -> void:
+	if multiplayer.is_server():
+		get_tree().get_first_node_in_group("world").travel_request(self, dest_id)
+	else:
+		_server_travel.rpc_id(1, dest_id)
+
+
+@rpc("any_peer", "reliable")
+func _server_travel(dest_id: String) -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
+		get_tree().get_first_node_in_group("world").travel_request(self, dest_id)
 
 
 func request_quest(action: String, qid: String) -> void:

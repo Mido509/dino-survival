@@ -21,6 +21,10 @@ var _debug_zoo := false
 var _ambience: Ambience
 var _bridges: Node2D
 var _villages: Node2D
+var _waystones: Node2D
+## Passage stones switched on in the current era (host decides, synced to everyone, saved per era).
+var waystones_on: Array[String] = []
+var _waystone_t := 0.0
 var _walls: StaticBody2D
 var _jumping := false
 ## Jump vote in progress (host): {target, votes: {peer: bool}, t_left}
@@ -82,7 +86,7 @@ func _setup_input() -> void:
 		"attack": [KEY_SPACE], "capture": [KEY_E], "order": [KEY_R],
 		"equip_1": [KEY_1], "equip_2": [KEY_2], "equip_3": [KEY_3], "equip_4": [KEY_4], "equip_5": [KEY_5],
 		"build_wall": [KEY_B], "build_gate": [KEY_G], "dismantle": [KEY_X],
-		"send_home": [KEY_V], "recall": [KEY_T],
+		"send_home": [KEY_V], "recall": [KEY_T], "sprint": [KEY_SHIFT],
 		"ui_craft": [KEY_C], "ui_inventory": [KEY_I], "ui_codex": [KEY_J], "ui_pause": [KEY_ESCAPE], "use_item": [KEY_F],
 		"save": [KEY_F5], "weapon_next": [KEY_TAB],
 	}
@@ -196,6 +200,10 @@ func _build_scene() -> void:
 		var me := local_player()
 		if me:
 			me.request_jump(target))
+	hud.travel_requested.connect(func(dest):
+		var me := local_player()
+		if me:
+			me.request_travel(dest))
 	hud.vote_cast.connect(func(yes):
 		var me := local_player()
 		if me:
@@ -287,6 +295,8 @@ func build_map(p_era: String, p_seed: int) -> void:
 		add_child(_bridges)
 		_villages = _build_villages(biomes.gen)
 		add_child(_villages)
+		_waystones = _build_waystones(biomes.gen)
+		add_child(_waystones)
 		if DisplayServer.get_name() != "headless":
 			_ambience = Ambience.new().setup(self)
 			add_child(_ambience)
@@ -429,6 +439,102 @@ func _build_villages(g: MapGen) -> Node2D:
 	return root
 
 
+## Passage stones: one by each village and one by the boss arena, on a free walkable spot.
+func _build_waystones(g: MapGen) -> Node2D:
+	var root := Node2D.new()
+	root.name = "Pierres"
+	root.y_sort_enabled = true
+	for st in g.settlements:
+		var pid: String = st["people"]
+		var at := g.free_spot(g.world_of(st["cell"]) + Vector2(46, 38), 0, 4)
+		root.add_child(Waystone.new().setup(pid, String(peoples()[pid]["name"]), at))
+	for poi in g.pois:
+		if poi["kind"] == "arene_boss":
+			root.add_child(Waystone.new().setup("arene", "Arène du boss", g.free_spot(g.world_of(poi["cell"]), 7, 14)))
+	return root
+
+
+func waystone(id: String) -> Waystone:
+	return _waystones.get_node_or_null("Pierre_" + id) as Waystone if _waystones else null
+
+
+## Stone close enough to use with F, or null.
+func waystone_near(pos: Vector2) -> Waystone:
+	if _waystones == null:
+		return null
+	for w in _waystones.get_children():
+		if (w as Waystone).position.distance_to(pos) < Waystone.USE_RANGE:
+			return w
+	return null
+
+
+## Where a player can travel to: the ship plus every stone switched on. [[id, label], ...]
+func travel_destinations() -> Array:
+	var out := [["vaisseau", "Vaisseau"]]
+	if _waystones:
+		for w in _waystones.get_children():
+			if (w as Waystone).active:
+				out.append([(w as Waystone).id, (w as Waystone).label])
+	return out
+
+
+## Host only. Switches on the stones players walk up to.
+func _tick_waystones(delta: float) -> void:
+	_waystone_t -= delta
+	if _waystone_t > 0.0 or _waystones == null:
+		return
+	_waystone_t = 0.5
+	for w in _waystones.get_children():
+		var ws := w as Waystone
+		if ws.active:
+			continue
+		for p in players_root.get_children():
+			if (p as Node2D).position.distance_to(ws.position) < Waystone.ACTIVATE_RANGE:
+				waystones_on.append(ws.id)
+				_sync_waystones.rpc(waystones_on)
+				notify.rpc("Pierre de passage activée : %s" % ws.label)
+				break
+
+
+@rpc("authority", "call_local", "reliable")
+func _sync_waystones(on: Array) -> void:
+	waystones_on.assign(on)
+	_apply_waystones()
+
+
+func _apply_waystones() -> void:
+	if _waystones == null:
+		return
+	for w in _waystones.get_children():
+		(w as Waystone).set_active(waystones_on.has((w as Waystone).id))
+
+
+## Host only. Travel from the ship or from a stone that is on, to another destination.
+func travel_request(p: Player, dest_id: String) -> void:
+	var here := waystone_near(p.position)
+	var at_ship := near_ship(p.position)
+	if not at_ship and (here == null or not here.active):
+		notify.rpc_id(p.peer_id, "Il faut être au vaisseau ou près d'une pierre de passage active")
+		return
+	var dest := Vector2.INF
+	var label := ""
+	if dest_id == "vaisseau":
+		dest = ship_position() + Vector2(0, 26)
+		label = "le vaisseau"
+	else:
+		var ws := waystone(dest_id)
+		if ws and ws.active:
+			dest = ws.position + Vector2(0, 16)
+			label = ws.label
+	if dest == Vector2.INF:
+		notify.rpc_id(p.peer_id, "Destination inconnue")
+		return
+	if dest.distance_to(p.position) < 80.0:
+		notify.rpc_id(p.peer_id, "Tu y es déjà")
+		return
+	p.start_travel(dest, label, float(field.data["waystone_seconds"]), float(field.data["waystone_cost"]), "")
+
+
 ## Villager close enough to talk to, or null (local: villagers are not networked).
 func villager_near(pos: Vector2) -> Villager:
 	if _villages == null:
@@ -478,13 +584,15 @@ func _terrain_body(g: MapGen) -> StaticBody2D:
 func _clear_map_visuals() -> void:
 	if res_field:
 		res_field.clear()
-	for n in [_ground, ship_marker, _walls, _terrain, res_field, _ambience, _bridges, _villages]:
+	for n in [_ground, ship_marker, _walls, _terrain, res_field, _ambience, _bridges, _villages, _waystones]:
 		if is_instance_valid(n):
 			n.free()
 	res_field = null
 	_ambience = null
 	_bridges = null
 	_villages = null
+	_waystones = null
+	waystones_on.clear()
 	_terrain = null
 	_map_built = false
 
@@ -581,6 +689,8 @@ func _handle_cmdline() -> void:
 			_debug_zoo = true
 		elif a == "--rain" and OS.is_debug_build():
 			_debug_rain = true
+		elif a == "--bot=travel":
+			add_child(preload("res://scripts/world/test_bot_travel.gd").new())
 		elif a == "--bot=fauna":
 			add_child(preload("res://scripts/world/test_bot_fauna.gd").new())
 		elif a == "--bot=clock":
@@ -676,6 +786,7 @@ func _on_player_registered(peer_id: int, sid: String) -> void:
 		_sync_codex.rpc_id(peer_id, codex.to_dict())
 		_sync_quests.rpc_id(peer_id, quests.to_dict())
 		_sync_clock.rpc_id(peer_id, clock.t, clock.raining)
+		_sync_waystones.rpc_id(peer_id, waystones_on)
 	var saved: Dictionary = known_players.get(sid, {})
 	var pos := SaveGame.a2v(saved["pos"]) if saved.has("pos") else ship_position() + Vector2(players_root.get_child_count() * 20, 0)
 	if _debug_spawn != Vector2.INF:
@@ -803,6 +914,8 @@ func _load_era(target: String, state: Dictionary) -> void:
 			_spawn_wildlife()
 		return
 	build_map(target, int(state["seed"]))
+	waystones_on.assign(state.get("waystones_on", []))
+	_apply_waystones()
 	if res_field:
 		res_field.load_state(state.get("res_depleted", {}))
 	for st in state.get("structures", []):
@@ -1098,7 +1211,7 @@ func _wildlife_bubble() -> void:
 				continue
 			if players.any(func(o): return o.position.distance_to(pos) < 400.0):
 				continue
-			var weights := spawn_weights(biomes.biome(biomes.biome_at(pos)).get("species", {}))
+			var weights := spawn_weights(biomes.biome(biomes.biome_at(pos)).get("species", {}), pos)
 			if weights.is_empty():
 				continue
 			spawn_wild(StringName(BiomeMap.weighted_pick(weights, rng)), pos)
@@ -1131,7 +1244,7 @@ func _respawn_wildlife() -> void:
 		for p in players_root.get_children():
 			if (p as Node2D).position.distance_to(pos) < 350.0:
 				near_player = true
-		var weights := spawn_weights(biomes.biome(biomes.biome_at(pos)).get("species", {}))
+		var weights := spawn_weights(biomes.biome(biomes.biome_at(pos)).get("species", {}), pos)
 		if near_player or weights.is_empty():
 			continue
 		spawn_wild(StringName(BiomeMap.weighted_pick(weights, rng)), pos)
@@ -1341,8 +1454,15 @@ func _spawn_hidden(p: Node2D, rng: RandomNumberGenerator) -> void:
 
 ## Spawn weights of a biome adjusted to the time: carnivores come out at night, herbivores rest,
 ## and species only active by day or by night (SpeciesData.activity) appear at their time.
-func spawn_weights(base: Dictionary) -> Dictionary:
+## Spawn weights for a biome list. With a position, big predators get rarer near the ship
+## ("apex_near_ship" in the era file): none closer than radius_min, full weight from radius_full.
+func spawn_weights(base: Dictionary, pos := Vector2.INF) -> Dictionary:
 	var out := {}
+	var apex_k := 1.0
+	var apex: Dictionary = biomes.era.get("apex_near_ship", {}) if biomes else {}
+	if pos != Vector2.INF and not apex.is_empty():
+		var d := pos.distance_to(ship_position())
+		apex_k = clampf((d - float(apex["radius_min"])) / (float(apex["radius_full"]) - float(apex["radius_min"])), 0.0, 1.0)
 	var night := clock.is_night()
 	var nd: Dictionary = Clock.data()["night"]
 	for sid in base:
@@ -1354,7 +1474,10 @@ func spawn_weights(base: Dictionary) -> Dictionary:
 		var w := float(base[sid])
 		if night:
 			w *= float(nd["carnivore_weight_mult"]) if sp.aggressive else float(nd["herbivore_weight_mult"])
-		out[sid] = w
+		if sp.is_apex():
+			w *= apex_k
+		if w > 0.0:
+			out[sid] = w
 	return out
 
 
@@ -1628,6 +1751,7 @@ func _physics_process(delta: float) -> void:
 	_tick_work(delta)
 	_tick_observation(delta)
 	_tick_lab(delta)
+	_tick_waystones(delta)
 	if not _vote.is_empty():
 		_vote["t_left"] -= delta
 		if _vote["t_left"] <= 0.0:
@@ -1716,7 +1840,7 @@ func _quit_with_report() -> void:
 			items += int(me.inv_view[id])
 	var fb := get_tree().get_first_node_in_group("bot")
 	if fb and "log_lines" in fb:
-		var tag := "FAUNA " if "_fauna" in fb else "CLOCK " if "_clock_run" in fb else "QUEST " if "_quest_run" in fb else "CODEX " if "_codex_run" in fb else "BRIDGE " if "_bridge" in fb else "WORK " if "_post" in fb else "HOME " if "_e0" in fb else "STRUCT " if "_uid" in fb else ("WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP "))
+		var tag := "TRAVEL " if "_travel_run" in fb else "FAUNA " if "_fauna" in fb else "CLOCK " if "_clock_run" in fb else "QUEST " if "_quest_run" in fb else "CODEX " if "_codex_run" in fb else "BRIDGE " if "_bridge" in fb else "WORK " if "_post" in fb else "HOME " if "_e0" in fb else "STRUCT " if "_uid" in fb else ("WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP "))
 		print(tag, " ".join(fb.log_lines))
 	var wb := get_tree().get_first_node_in_group("bot")
 	if wb and "arrows_fired" in wb:

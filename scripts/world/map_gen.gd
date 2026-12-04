@@ -512,6 +512,27 @@ func bridge_waypoint(from: Vector2, to: Vector2) -> Vector2:
 
 
 ## Settlement whose village covers this world position, or {}.
+## Walkable land cell nearest to `from`, between r_min and r_max cells away (paths preferred).
+func free_spot(from: Vector2, r_min: int, r_max: int) -> Vector2:
+	var c0 := Vector2i(from / MapGen.CELL)
+	var best := from
+	var best_d := INF
+	for dy in range(-r_max, r_max + 1):
+		for dx in range(-r_max, r_max + 1):
+			var r := Vector2(dx, dy).length()
+			var c := c0 + Vector2i(dx, dy)
+			if r < r_min or r > r_max or not inside(c):
+				continue
+			var i := idx(c)
+			if not walkable(c) or river[i] != 0 or cliff[i] != 0:
+				continue
+			var d := r - (r_max if path[i] and r_min > 0 else 0)
+			if d < best_d:
+				best_d = d
+				best = world_of(c)
+	return best
+
+
 func settlement_at(pos: Vector2, radius := 6.0 * CELL) -> Dictionary:
 	for st in settlements:
 		if world_of(st["cell"]).distance_to(pos) < radius:

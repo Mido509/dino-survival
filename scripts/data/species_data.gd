@@ -78,3 +78,9 @@ func peaceful_taming() -> bool:
 @export_group("Placeholder visuals")
 @export var placeholder_color: Color = Color.WHITE
 @export var placeholder_size: Vector2 = Vector2(16, 12)
+
+
+## Big predators: deadly face to face, the player is meant to run from them early on
+## (rare near the ship, slower than a walking player).
+func is_apex() -> bool:
+	return aggressive and attack_damage >= 12.0

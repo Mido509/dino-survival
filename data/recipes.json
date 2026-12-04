@@ -167,5 +167,15 @@
     "count": 1,
     "key": 18,
     "station": "four"
+  },
+  "ancre_retour": {
+    "inputs": {
+      "pierre": 4,
+      "fibre": 2,
+      "charbon": 2
+    },
+    "count": 1,
+    "key": 19,
+    "station": "etabli"
   }
 }

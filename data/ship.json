@@ -29,5 +29,8 @@
   "vote_seconds": 20,
   "jump_countdown": 5,
   "recall_cost": 5,
-  "recall_seconds": 3
+  "recall_seconds": 20,
+  "recall_item": "ancre_retour",
+  "waystone_cost": 4,
+  "waystone_seconds": 3
 }

@@ -27,6 +27,11 @@ var capture: CaptureComponent
 
 ## 0 = wild. Session peer id of the owner, only for runtime following.
 var owner_peer := 0
+## Peer riding this dino (0 = nobody). Host-side: while ridden, the dino just carries its rider.
+var rider_peer := 0:
+	set(v):
+		rider_peer = v
+		collision_layer = 0 if v != 0 else 2   # the rider's body does the colliding
 ## Persistent data once tamed (stable owner id, uid, access...).
 var record: DinoRecord
 var order: Order = Order.FOLLOW
@@ -104,6 +109,19 @@ func is_tamed() -> bool:
 	return owner_peer != 0
 
 
+## Can `peer` ride it? Their own tamed big herbivore (role MONTURE), not busy at a work post.
+func can_carry(peer: int) -> bool:
+	return is_tamed() and owner_peer == peer and rider_peer == 0 and order != Order.WORK \
+		and species.roles.has(SpeciesData.Role.MONTURE) and species.habitat == SpeciesData.Habitat.LAND
+
+
+## Height of the rider above the ground, from the sprite.
+func saddle_height() -> float:
+	if _gfx and _gfx.texture:
+		return roundf(_gfx.texture.get_height() * species.sprite_scale * 0.55)
+	return roundf(species.placeholder_size.y * 0.8)
+
+
 func is_boss() -> bool:
 	return false
 
@@ -177,11 +195,21 @@ func _physics_process(delta: float) -> void:
 		return
 	_attack_cd = maxf(0.0, _attack_cd - delta)
 	_repel_cd = maxf(0.0, _repel_cd - delta)
+	if rider_peer != 0:
+		var rider := _find_player(rider_peer)
+		if rider == null or rider.mount_name != name:
+			rider_peer = 0
+		else:
+			position = rider.position   # carries its rider: the player body moves, the mount follows
+			return
 	var speed := species.move_speed
 	var dir := Vector2.ZERO
 	if is_tamed():
 		dir = _tamed_behaviour()
 		speed = maxf(speed, Player.SPEED * 1.1)
+		var lead := _find_player(owner_peer)
+		if lead and order == Order.FOLLOW and lead.position.distance_to(position) > 70.0:
+			speed = Player.MOUNT_SPEED * 1.05   # catches up with a sprinting or riding owner
 	else:
 		var world := get_tree().get_first_node_in_group("world")
 		if not is_instance_valid(_target) or _target.is_queued_for_deletion():
