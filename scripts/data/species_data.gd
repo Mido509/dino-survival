@@ -6,6 +6,7 @@ enum Era { TRIAS, JURASSIQUE, CRETACE }
 enum Diet { HERBIVORE, CARNIVORE, PISCIVORE }
 enum Role { MONTURE, RECOLTE, COMBAT, EXPLORATION, BASE }
 enum Acquisition { CAPTURE, OEUF }
+enum Activity { ALWAYS, DAY, NIGHT }
 
 @export var id: StringName
 @export var display_name: String
@@ -13,6 +14,8 @@ enum Acquisition { CAPTURE, OEUF }
 @export var diet: Diet = Diet.CARNIVORE
 @export var roles: Array[Role] = []
 @export var acquisition: Acquisition = Acquisition.CAPTURE
+## When it can be met in the wild (spawns only at that time).
+@export var activity: Activity = Activity.ALWAYS
 
 @export_group("Stats")
 @export var max_health: float = 50.0

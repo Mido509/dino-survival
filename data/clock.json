@@ -1,0 +1,19 @@
+{
+  "day_seconds": 1200,
+  "night_fraction": 0.3,
+  "twilight_fraction": 0.04,
+  "season_days": 3,
+  "seasons": [
+    {"id": "seche", "name": "Saison sèche", "rain_chance": 0.0, "tint": [1.04, 1.0, 0.92]},
+    {"id": "humide", "name": "Saison humide", "rain_chance": 0.55, "tint": [0.95, 1.0, 1.0]}
+  ],
+  "weather_change_seconds": [120, 300],
+  "start_fraction": 0.08,
+  "night": {
+    "aggro_mult": 1.6,
+    "speed_mult": 1.15,
+    "carnivore_weight_mult": 2.5,
+    "herbivore_weight_mult": 0.4,
+    "light_radius": 120
+  }
+}

@@ -24,6 +24,7 @@ func _init() -> void:
 	_test_work()
 	_test_bridges()
 	_test_villages()
+	_test_clock()
 	print("\n%d checks, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -392,3 +393,32 @@ func _test_villages() -> void:
 		for spr in data[pid]["huts"] + data[pid]["sprites"]:
 			lines_ok = lines_ok and ResourceLoader.exists("res://assets/peuples/%s.png" % spr)
 	check(lines_ok, "every villager has a name and lines, every sprite exists")
+
+
+func _test_clock() -> void:
+	print("clock")
+	var c := Clock.new()
+	var day := float(Clock.data()["day_seconds"])
+	check(c.phase() == "jour" and c.day_index() == 1 and c.season()["id"] == "seche", "starts in the morning of day 1, dry season")
+	c.t = day * 0.5
+	check(c.darkness() == 0.0 and not c.is_night(), "noon is bright")
+	c.t = day * 0.68
+	check(c.phase() == "crepuscule" and c.darkness() > 0.0 and c.darkness() < 1.0, "dusk darkens little by little")
+	c.t = day * 0.85
+	check(c.is_night() and c.darkness() == 1.0, "night is dark")
+	check(c.hour_text() >= "20:00" or c.hour_text() < "06:00", "night hours are shown between 20:00 and 06:00")
+	c.t = day * 1.0
+	check(c.day_index() == 2 and c.phase() == "aube", "a new day starts at dawn")
+	c.t = day * 3.2
+	check(c.season()["id"] == "humide", "after 3 days the wet season comes")
+	c.t = day * 6.2
+	check(c.season()["id"] == "seche", "then the dry season again")
+	var night_secs := 0.0
+	for i in 1200:
+		c.t = float(i)
+		if c.is_night():
+			night_secs += 1.0
+	check(absf(night_secs - 360.0) < 2.0, "6 minutes of night in a 20 minute day")
+	var d := Clock.new()
+	d.load_dict(c.to_dict())
+	check(is_equal_approx(d.t, c.t), "clock saved and restored")

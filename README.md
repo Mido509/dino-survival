@@ -147,6 +147,17 @@ Concept : le joueur est un biologiste qui voyage dans le temps pour documenter l
 - **Flore** : documentée à la première récolte (conifère, buisson, fougère, prêle, cycas).
 - Réglages : `data/codex.json`. Logique : `scripts/world/codex.gd`. Test : `tests/codex_test.sh`.
 
+## Jour, nuit et saisons
+
+- Une journée dure 20 min de jeu : environ 13 min de jour, une aube et un crépuscule courts, 6 min de nuit. L'heure affichée va de 06:00 à 20:00 le jour et de 20:00 à 06:00 la nuit.
+- Les saisons alternent tous les 3 jours, sèche puis humide. Il pleut par moments en saison humide, jamais en saison sèche.
+- L'hôte tient l'horloge, les clients la suivent (resynchro toutes les 2 s). Elle est sauvegardée et ne tourne pas hors ligne.
+- **Nuit réelle** : la carte s'assombrit, chaque joueur porte une lanterne. Le vaisseau, les feux des Égarés et des Sauriens et les monolithes des Résonants éclairent. Lumières chaudes à l'aube et au crépuscule, pluie visible.
+- **Prédateurs la nuit** : ils repèrent de 1,6 fois plus loin et vont 15 % plus vite. Ils sont 2,5 fois plus nombreux à apparaître, les herbivores 0,4 fois moins, et ceux-ci restent surtout immobiles.
+- **Espèces nocturnes** : `SpeciesData.activity` vaut toujours, jour ou nuit. Une espèce n'apparaît qu'à son heure (prévu pour les espèces cachées).
+- HUD : jour, saison, moment, heure et pluie sous l'énergie.
+- Réglages : `data/clock.json`. Debug : `--clock=JOUR,FRACTION` (0 = lever du soleil, 0,7 = tombée de la nuit), `--rain`, `--time-speed=N`. Tests : `tests/clock_test.sh` et unitaires.
+
 ## Les trois peuples
 
 - Chaque carte structurée a 3 campements, reliés aux sentiers (`MapGen.settlements`) :

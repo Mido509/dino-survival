@@ -168,8 +168,12 @@ func _physics_process(delta: float) -> void:
 		var world := get_tree().get_first_node_in_group("world")
 		if not is_instance_valid(_target) or _target.is_queued_for_deletion():
 			_target = null   # no target, or it was freed (killed, knocked out, left the game)
+		var night: bool = world != null and world.clock.is_night()
+		var aggro := AGGRO_RANGE * (float(Clock.data()["night"]["aggro_mult"]) if night else 1.0)
+		if species.aggressive and night:
+			speed *= float(Clock.data()["night"]["speed_mult"])
 		if species.aggressive and _target == null:
-			_target = _nearest_player(AGGRO_RANGE)
+			_target = _nearest_player(aggro)
 		# aggressive wild dinos stay out of the ship's safe zone
 		if species.aggressive and world and _target and world.in_safe_zone(_target.global_position):
 			_target = null
@@ -177,7 +181,7 @@ func _physics_process(delta: float) -> void:
 			_target = null
 		if _target and is_instance_valid(_target):
 			var to := _target.global_position - global_position
-			if to.length() > AGGRO_RANGE * 1.6:
+			if to.length() > aggro * 1.6:
 				_target = null
 			elif species.aggressive or species.retaliates:
 				dir = to.normalized() if to.length() > HIT_RANGE * 0.7 else Vector2.ZERO
@@ -203,7 +207,9 @@ func _physics_process(delta: float) -> void:
 			_wander_t -= delta
 			if _wander_t <= 0.0:
 				_wander_t = randf_range(1.0, 3.0)
-				_wander_dir = Vector2.ZERO if randf() < 0.4 else Vector2.from_angle(randf() * TAU)
+				# herbivores mostly rest at night
+				var rest := 0.85 if night and not species.aggressive else 0.4
+				_wander_dir = Vector2.ZERO if randf() < rest else Vector2.from_angle(randf() * TAU)
 			dir = _wander_dir
 			speed *= 0.4
 	if not is_tamed() and species.aggressive:

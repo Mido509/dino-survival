@@ -21,6 +21,45 @@ var _leaves: CPUParticles2D
 var _dust: CPUParticles2D
 var _fish_t := 3.0
 var _step_t := 0.0
+var _modulate: CanvasModulate
+var _rain: CPUParticles2D
+var _lights_t := 0.0
+var _lights: Array[PointLight2D] = []   # [light, base energy] pairs live in metadata
+
+const NIGHT := Color(0.2, 0.24, 0.42)
+const DUSK := Color(1.0, 0.72, 0.55)
+static var _light_tex: Texture2D
+
+
+## Soft round light texture shared by every light.
+static func light_texture() -> Texture2D:
+	if _light_tex == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		g.add_point(0.55, Color(1, 1, 1, 0.75))
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.0, 0.5)
+		t.width = 128
+		t.height = 128
+		_light_tex = t
+	return _light_tex
+
+
+## A light that only shows when it is dark (energy follows the night). radius in pixels.
+static func make_light(color: Color, radius: float, energy := 1.0, flicker := false) -> PointLight2D:
+	var l := PointLight2D.new()
+	l.texture = light_texture()
+	l.texture_scale = radius * 2.0 / 128.0
+	l.color = color
+	l.energy = 0.0
+	l.set_meta("base", energy)
+	l.set_meta("flicker", flicker)
+	l.add_to_group("night_lights")
+	return l
 
 
 ## Shared sway material for a kind, or null when it does not move.
@@ -50,6 +89,27 @@ func setup(p_world: Node) -> Ambience:
 	name = "Ambience"
 	z_index = 5
 	_ensure_wind()
+	_modulate = CanvasModulate.new()
+	p_world.add_child.call_deferred(_modulate)
+	_rain = CPUParticles2D.new()
+	_rain.amount = 500
+	_rain.lifetime = 0.55
+	_rain.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_rain.emission_rect_extents = Vector2(360, 230)
+	_rain.direction = Vector2(0.15, 1)
+	_rain.spread = 3.0
+	_rain.gravity = Vector2.ZERO
+	_rain.initial_velocity_min = 380.0
+	_rain.initial_velocity_max = 460.0
+	_rain.scale_amount_min = 1.0
+	_rain.scale_amount_max = 1.0
+	_rain.color = Color(0.8, 0.88, 1.0, 0.75)
+	_rain.emitting = false
+	var img := Image.create(1, 7, false, Image.FORMAT_RGBA8)
+	for y in 7:
+		img.set_pixel(0, y, Color(1, 1, 1, 0.3 + 0.1 * y))
+	_rain.texture = ImageTexture.create_from_image(img)
+	add_child(_rain)
 	_leaves = _particles(Color(0.55, 0.5, 0.2), Color(0.35, 0.5, 0.2), 14)
 	_dust = _particles(Color(0.85, 0.72, 0.55, 0.6), Color(0.75, 0.6, 0.45, 0.4), 24)
 	return self
@@ -100,6 +160,39 @@ func _process(delta: float) -> void:
 	_dust.emitting = biome == "plaine_aride" and wind_strength > 0.45
 	_tick_fish(delta, me.position)
 	_tick_splashes(delta)
+	_tick_sky(delta, me.position)
+
+
+## Light of the hour (dark blue at night, warm at dusk and dawn, tint of the season), rain, lights.
+func _tick_sky(delta: float, centre: Vector2) -> void:
+	var clock: Clock = world.clock
+	var d := clock.darkness()
+	var tint: Array = clock.season()["tint"]
+	var day := Color(tint[0], tint[1], tint[2])
+	var col := day.lerp(NIGHT, d)
+	if clock.phase() == "aube" or clock.phase() == "crepuscule":
+		col = col * DUSK.lerp(Color.WHITE, absf(d - 0.5) * 2.0)
+	if clock.raining:
+		col = col * Color(0.8, 0.84, 0.9)
+	_modulate.color = col
+	_rain.emitting = clock.raining
+	_rain.position = centre - Vector2(40, 120)
+	# every player carries a lantern; lights only shine when it is dark
+	_lights_t -= delta
+	if _lights_t <= 0.0:
+		_lights_t = 1.0
+		for p in world.players_root.get_children():
+			if not p.has_meta("lantern"):
+				var l := make_light(Color(1.0, 0.85, 0.6), float(Clock.data()["night"]["light_radius"]), 0.7)
+				p.add_child(l)
+				p.set_meta("lantern", true)
+	for l in get_tree().get_nodes_in_group("night_lights"):
+		var light := l as PointLight2D
+		var e: float = light.get_meta("base") * d
+		if light.get_meta("flicker"):
+			e *= 0.85 + 0.15 * sin(Time.get_ticks_msec() * 0.013 + light.position.x)
+		light.energy = e
+		light.visible = e > 0.01
 
 
 ## Now and then a fish jumps somewhere on visible water.

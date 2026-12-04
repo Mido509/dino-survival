@@ -15,6 +15,8 @@ var _terrain: StaticBody2D
 ## Structured maps only: resources by chunks near the players.
 var res_field: ResourceField = null
 var _debug_spawn := Vector2.INF
+var _debug_clock := -1.0
+var _debug_rain := false
 var _ambience: Ambience
 var _bridges: Node2D
 var _villages: Node2D
@@ -261,6 +263,8 @@ func build_map(p_era: String, p_seed: int) -> void:
 	ship_marker.radius = field.radius()
 	add_child(ship_marker)
 	move_child(ship_marker, 1)
+	if DisplayServer.get_name() != "headless":
+		ship_marker.add_child(Ambience.make_light(Color(0.55, 0.8, 1.0), 170.0, 0.75))
 	var walls := StaticBody2D.new()
 	_walls = walls
 	walls.collision_layer = 1
@@ -403,6 +407,12 @@ func _build_villages(g: MapGen) -> Node2D:
 			cs.shape = r
 			cs.position = at + Vector2(0, -7)
 			body.add_child(cs)
+		if DisplayServer.get_name() != "headless":
+			# village lights: campfire for the castaways and the clan, glowing stones for the Resonants
+			var lc := Color(1.0, 0.55, 0.25) if pid != "resonants" else Color(0.3, 0.8, 1.0)
+			var vl := Ambience.make_light(lc, 150.0, 0.8, pid != "resonants")
+			vl.position = c + Vector2(0, -6)
+			root.add_child(vl)
 		if String(pdata.get("center", "")) != "":
 			var ct: Texture2D = load("res://assets/peuples/%s.png" % pdata["center"])
 			var cspr := Sprite2D.new()
@@ -558,6 +568,16 @@ func _handle_cmdline() -> void:
 			_godmode = true
 		elif a == "--bot=work":
 			add_child(preload("res://scripts/world/test_bot_work.gd").new())
+		elif a.begins_with("--time-speed=") and OS.is_debug_build():
+			time_speed = float(a.get_slice("=", 1))
+		elif a.begins_with("--clock=") and OS.is_debug_build():
+			# debug: --clock=DAY,FRACTION (fraction of the day, 0 = sunrise, 0.7 = nightfall)
+			var parts := a.get_slice("=", 1).split(",")
+			_debug_clock = (float(parts[0]) - 1.0 + float(parts[1])) * float(Clock.data()["day_seconds"])
+		elif a == "--rain" and OS.is_debug_build():
+			_debug_rain = true
+		elif a == "--bot=clock":
+			add_child(preload("res://scripts/world/test_bot_clock.gd").new())
 		elif a == "--bot=quest":
 			add_child(preload("res://scripts/world/test_bot_quest.gd").new())
 		elif a == "--bot=codex":
@@ -613,6 +633,11 @@ func _on_session_started(is_host: bool) -> void:
 		else:
 			_load_era(era_id, {})
 			_log("Nouveau monde « %s » (%s, graine %d)" % [world_name, biomes.era["name"], world_seed])
+		if _debug_clock >= 0.0:
+			clock.t = _debug_clock
+		if _debug_rain:
+			clock.raining = true
+			_weather_t = 9999.0
 		var rt := Timer.new()
 		rt.wait_time = 4.0 if res_field else WILD_RESPAWN_EVERY
 		rt.autostart = true
@@ -636,6 +661,7 @@ func _on_player_registered(peer_id: int, sid: String) -> void:
 		_sync_progress.rpc_id(peer_id, bosses_defeated)
 		_sync_codex.rpc_id(peer_id, codex.to_dict())
 		_sync_quests.rpc_id(peer_id, quests.to_dict())
+		_sync_clock.rpc_id(peer_id, clock.t, clock.raining)
 	var saved: Dictionary = known_players.get(sid, {})
 	var pos := SaveGame.a2v(saved["pos"]) if saved.has("pos") else ship_position() + Vector2(players_root.get_child_count() * 20, 0)
 	if _debug_spawn != Vector2.INF:
@@ -730,6 +756,7 @@ func load_world() -> bool:
 	ship_hold.items = data.get("hold", {}).duplicate()
 	codex.load_dict(data.get("codex", {}))
 	quests.load_dict(data.get("quests", {}))
+	clock.load_dict(data.get("clock", {}))
 	if codex.busy() and data.has("saved_unix"):
 		# the lab kept working while nobody was here (same cap as the work posts)
 		codex.tick(WorkRules.offline_minutes(Time.get_unix_time_from_system() - float(data["saved_unix"]) + offline_skew) * 60.0)
@@ -1057,7 +1084,7 @@ func _wildlife_bubble() -> void:
 				continue
 			if players.any(func(o): return o.position.distance_to(pos) < 400.0):
 				continue
-			var weights: Dictionary = biomes.biome(biomes.biome_at(pos)).get("species", {})
+			var weights := spawn_weights(biomes.biome(biomes.biome_at(pos)).get("species", {}))
 			if weights.is_empty():
 				continue
 			spawn_wild(StringName(BiomeMap.weighted_pick(weights, rng)), pos)
@@ -1086,7 +1113,7 @@ func _respawn_wildlife() -> void:
 		for p in players_root.get_children():
 			if (p as Node2D).position.distance_to(pos) < 350.0:
 				near_player = true
-		var weights: Dictionary = biomes.biome(biomes.biome_at(pos)).get("species", {})
+		var weights := spawn_weights(biomes.biome(biomes.biome_at(pos)).get("species", {}))
 		if near_player or weights.is_empty():
 			continue
 		spawn_wild(StringName(BiomeMap.weighted_pick(weights, rng)), pos)
@@ -1126,6 +1153,60 @@ func ship_position() -> Vector2:
 var codex := Codex.new()
 ## Quests of the three peoples, reputation and hints (host owns them, every peer gets a copy).
 var quests := Quests.new()
+## Time of day and seasons (host owns it, clients follow between syncs).
+var clock := Clock.new()
+var _clock_sync_t := 0.0
+var _weather_t := 0.0
+var time_speed := 1.0          # debug: --time-speed=N
+
+
+@rpc("authority", "call_local", "unreliable_ordered")
+func _sync_clock(t: float, raining: bool) -> void:
+	if not multiplayer.is_server():
+		clock.t = t
+		clock.raining = raining
+
+
+## Host. Time runs, the weather changes now and then (rain only in a season that has some).
+func _tick_clock(delta: float) -> void:
+	var was_night := clock.is_night()
+	var season_before := clock.season_index()
+	clock.t += delta * time_speed
+	_weather_t -= delta * time_speed
+	var chance := float(clock.season()["rain_chance"])
+	if chance <= 0.0:
+		clock.raining = false
+	elif _weather_t <= 0.0:
+		var span: Array = Clock.data()["weather_change_seconds"]
+		_weather_t = randf_range(float(span[0]), float(span[1]))
+		clock.raining = randf() < chance
+	if clock.season_index() != season_before:
+		notify.rpc("Le temps tourne : %s" % clock.season()["name"].to_lower())
+	if clock.is_night() != was_night:
+		notify.rpc("La nuit tombe : les prédateurs sortent" if clock.is_night() else "Le jour se lève")
+	_clock_sync_t -= delta
+	if _clock_sync_t <= 0.0:
+		_clock_sync_t = 2.0
+		_sync_clock.rpc(clock.t, clock.raining)
+
+
+## Spawn weights of a biome adjusted to the time: carnivores come out at night, herbivores rest,
+## and species only active by day or by night (SpeciesData.activity) appear at their time.
+func spawn_weights(base: Dictionary) -> Dictionary:
+	var out := {}
+	var night := clock.is_night()
+	var nd: Dictionary = Clock.data()["night"]
+	for sid in base:
+		var sp: SpeciesData = load("res://data/species/%s.tres" % sid)
+		if sp == null:
+			continue
+		if (sp.activity == SpeciesData.Activity.DAY and night) or (sp.activity == SpeciesData.Activity.NIGHT and not night):
+			continue
+		var w := float(base[sid])
+		if night:
+			w *= float(nd["carnivore_weight_mult"]) if sp.aggressive else float(nd["herbivore_weight_mult"])
+		out[sid] = w
+	return out
 
 
 @rpc("authority", "call_local", "reliable")
@@ -1383,6 +1464,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if field.tick(delta):
 		_field_down()
+	_tick_clock(delta)
 	_tick_work(delta)
 	_tick_observation(delta)
 	_tick_lab(delta)
@@ -1448,7 +1530,9 @@ func _notification(what: int) -> void:
 		save_world()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _online() and not multiplayer.is_server():
+		clock.t += delta * time_speed   # follow the host's clock between syncs
 	var me := local_player()
 	if me:
 		camera.position = me.position
@@ -1472,7 +1556,7 @@ func _quit_with_report() -> void:
 			items += int(me.inv_view[id])
 	var fb := get_tree().get_first_node_in_group("bot")
 	if fb and "log_lines" in fb:
-		var tag := "QUEST " if "_quest_run" in fb else "CODEX " if "_codex_run" in fb else "BRIDGE " if "_bridge" in fb else "WORK " if "_post" in fb else "HOME " if "_e0" in fb else "STRUCT " if "_uid" in fb else ("WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP "))
+		var tag := "CLOCK " if "_clock_run" in fb else "QUEST " if "_quest_run" in fb else "CODEX " if "_codex_run" in fb else "BRIDGE " if "_bridge" in fb else "WORK " if "_post" in fb else "HOME " if "_e0" in fb else "STRUCT " if "_uid" in fb else ("WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP "))
 		print(tag, " ".join(fb.log_lines))
 	var wb := get_tree().get_first_node_in_group("bot")
 	if wb and "arrows_fired" in wb:

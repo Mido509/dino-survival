@@ -34,6 +34,7 @@ var boss_box: VBoxContainer
 var boss_name: Label
 var boss_bar: ProgressBar
 var allies_label: Label
+var clock_label: Label
 var hotbar: HBoxContainer
 var _slots := {}
 var log_box: VBoxContainer
@@ -108,6 +109,11 @@ func _ready() -> void:
 	log_box.add_theme_constant_override("separation", 0)
 	add_child(log_box)
 
+	clock_label = _label("")
+	clock_label.position = Vector2(440, 27)
+	clock_label.custom_minimum_size = Vector2(194, 0)
+	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(clock_label)
 	field_label = _label("")
 	field_label.position = Vector2(440, 16)
 	field_label.custom_minimum_size = Vector2(194, 0)
@@ -161,6 +167,9 @@ func refresh(me: Player, world: Node) -> void:
 			tamed += 1
 	var orders := ["suivre", "attaquer", "rester"]
 	allies_label.text = "Dinos : %d   Ordre : %s" % [tamed, orders[me.ally_order]] if tamed else "Aucun dino apprivoisé"
+	var ck: Clock = world.clock
+	clock_label.text = "Jour %d, %s, %s %s%s" % [ck.day_index(), ck.season()["name"].to_lower(), ck.phase_name(), ck.hour_text(), ", pluie" if ck.raining else ""]
+	clock_label.modulate = Color(0.75, 0.8, 1.0) if ck.is_night() else Color(1, 0.95, 0.8)
 	# force field
 	var f: ForceField = world.field
 	if f.is_up():
