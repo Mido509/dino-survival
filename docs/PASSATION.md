@@ -33,6 +33,7 @@ Concept actuel : un biologiste voyage dans le temps pour documenter la faune et 
 - Commits en français, avec les lignes d'attribution demandées par la session.
 - Ne jamais écrire dans un dossier nommé `.claude` (refusé).
 - Ne pas chercher à contourner un refus d'écriture (par exemple dans `custom_nodes` de ComfyUI) : demander à Mido de copier le fichier.
+- **Tableau kanban des tests (GitHub) : chaque fois qu'une fonction est livrée, créer une issue par test à faire en jeu**, labels `test` + `test:<section>`, titre `[PREFIXE n] étapes`, corps : section, préparation (options de lancement), étapes, résultat attendu, cases OK / KO / Bloqué, commit concerné. Elle doit arriver dans la colonne « To do » du projet GitHub. La session Claude n'a pas accès à l'API GraphQL : elle ne peut pas placer elle-même une issue dans le projet, il faut l'ajout automatique du projet (workflow « Auto-add » filtré sur `label:test`) ou un ajout manuel. Préfixes déjà pris : A B C F G H M P R T W, AMB FAL PNT JRN PPL QST TPS FAU MER (issues #81 à #130 pour les fonctions du 3 et 4 décembre).
 
 ## 4. Retro Diffusion (génération des images)
 
