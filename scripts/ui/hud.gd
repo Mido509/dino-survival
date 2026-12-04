@@ -61,6 +61,28 @@ var _last_inv_hash := -1
 var _near := {"": true}
 
 
+var _loading: ColorRect
+var _loading_label: Label
+
+
+## Full-screen loading curtain while a map is generated or received ("" hides it).
+func show_loading(text: String) -> void:
+	if _loading == null:
+		_loading = ColorRect.new()
+		_loading.color = Color(0.06, 0.07, 0.06)
+		_loading.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_loading.mouse_filter = Control.MOUSE_FILTER_STOP
+		_loading_label = _label("")
+		_loading_label.set_anchors_preset(Control.PRESET_CENTER)
+		_loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_loading_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_loading_label.grow_vertical = Control.GROW_DIRECTION_BOTH
+		_loading.add_child(_loading_label)
+		add_child(_loading)
+	_loading.visible = text != ""
+	_loading_label.text = text
+
+
 func _ready() -> void:
 	layer = 5
 	var top_left := VBoxContainer.new()

@@ -14,6 +14,36 @@ static func path_for(world_name: String) -> String:
 	return "%s/%s.json" % [DIR, world_name.validate_filename()]
 
 
+## The structured map of an era, generated once and kept next to the world's save
+## (binary, compressed: a few MB). The seed is in the name so a reused world name never
+## picks up the map of an older world.
+static func map_path(world_name: String, era: String, seed: int) -> String:
+	return "%s/%s.%s.%d.map" % [DIR, world_name.validate_filename(), era, seed]
+
+
+static func write_map(world_name: String, era: String, seed: int, data: PackedByteArray) -> Error:
+	DirAccess.make_dir_recursive_absolute(DIR)
+	var f := FileAccess.open(map_path(world_name, era, seed), FileAccess.WRITE)
+	if f == null:
+		return FileAccess.get_open_error()
+	f.store_buffer(data)
+	f.close()
+	return OK
+
+
+static func read_map(world_name: String, era: String, seed: int) -> PackedByteArray:
+	var path := map_path(world_name, era, seed)
+	return FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else PackedByteArray()
+
+
+## Removes the saved maps of a world (when a new world takes its name).
+static func delete_maps(world_name: String) -> void:
+	var prefix := world_name.validate_filename() + "."
+	for f in DirAccess.get_files_at(DIR):
+		if f.begins_with(prefix) and f.ends_with(".map"):
+			DirAccess.remove_absolute(DIR + "/" + f)
+
+
 static func exists(world_name: String) -> bool:
 	return FileAccess.file_exists(path_for(world_name))
 

@@ -28,6 +28,7 @@ func _init() -> void:
 	_test_atlas()
 	_test_big_map()
 	_test_balance()
+	_test_map_bytes()
 	_test_stamina()
 	print("\n%d checks, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -560,3 +561,21 @@ func _test_stamina() -> void:
 		p._tick_speed(0.1)
 	check(p.stamina >= Player.STAMINA_RESTART and not p._exhausted, "stamina comes back after a rest")
 	p.free()
+
+
+func _test_map_bytes() -> void:
+	print("map bytes")
+	var g := MapGen.new(42, Vector2i(9600, 7200))
+	var data := g.to_bytes()
+	var h := MapGen.from_bytes(data, 42)
+	var same := h != null and h.cells == g.cells and h.ship_cell == g.ship_cell
+	for k in ["biome", "river", "path", "clearing", "dense", "level", "cliff", "village"]:
+		same = same and h.get(k) == g.get(k)
+	same = same and h.nodes.size() == g.nodes.size() and h.pois.size() == g.pois.size() and h.bridges == g.bridges
+	var nodes_same := true
+	for i in range(0, g.nodes.size(), 97):
+		nodes_same = nodes_same and h.nodes[i]["kind"] == g.nodes[i]["kind"] and h.nodes[i]["pos"] == g.nodes[i]["pos"]
+	check(same and nodes_same, "a saved map reads back identical (layers, resources, places)")
+	check(MapGen.from_bytes(PackedByteArray([1, 2, 3]), 42) == null, "unreadable map data is refused")
+	var bm := BiomeMap.new("trias", 42, h)
+	check(bm.gen == h and bm.size == Vector2(9600, 7200), "a ready map is used as is, with its own size")

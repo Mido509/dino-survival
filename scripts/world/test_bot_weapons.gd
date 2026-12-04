@@ -73,6 +73,12 @@ func _physics_process(delta: float) -> void:
 					_cool = 0.2
 					me.request_next_weapon()
 				return
+			# leave the ship's field first: wild dinos stop at its edge, so nobody would fight
+			var world := get_tree().get_first_node_in_group("world")
+			var from_ship: Vector2 = me.global_position - world.ship_position()
+			if from_ship.length() < world.field.radius() + 80.0:
+				wanted_dir = from_ship.normalized() if from_ship.length() > 1.0 else Vector2.RIGHT
+				return
 			# an aggressive dino: it charges the player, so the tamed ally defends
 			var t := _nearest(me, true)
 			if t == null:

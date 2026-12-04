@@ -10,6 +10,12 @@ extends RefCounted
 ## Preview: tests/map_preview.gd renders it to a PNG.
 
 const CELL := 32
+## Bump when the generator changes what it produces: saved maps keep their old layout,
+## the number only tells which generator made them.
+const VERSION := 1
+## Phase of the generation in progress, for the loading screen (written by the generating
+## thread, read by the main thread).
+static var progress := ""
 
 var size := Vector2i(9600, 7200)
 var cells := Vector2i.ZERO
@@ -51,7 +57,7 @@ var coast: PackedInt32Array      # per row: first sea column
 var _area_k := 1.0               # map area compared to the original 300 x 225 cells
 
 
-func _init(world_seed: int, p_size := Vector2i(9600, 7200)) -> void:
+func _init(world_seed: int, p_size := Vector2i(9600, 7200), generate := true) -> void:
 	size = p_size
 	cells = size / CELL
 	rng.seed = world_seed
@@ -69,15 +75,80 @@ func _init(world_seed: int, p_size := Vector2i(9600, 7200)) -> void:
 		a.resize(n)
 		set(arr, a)
 	_area_k = float(cells.x * cells.y) / 67500.0
+	if not generate:
+		return
+	progress = "Océans"
 	_ocean()
+	progress = "Rivières"
 	_river()
+	progress = "Relief"
 	_relief()
+	progress = "Biomes"
 	_biomes()
 	_ship()
+	progress = "Sentiers"
 	_pois()
 	_paths()
 	_connect_all()
+	progress = "Ressources"
 	_resources()
+
+
+## Whole map as compressed bytes: saved with the world and sent to joining players,
+## so a map is generated once and never changes afterwards.
+func to_bytes() -> PackedByteArray:
+	var d := {"version": VERSION}
+	for p in get_property_list():
+		if not (p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE) or p["name"] == "nodes":
+			continue
+		var v = get(p["name"])
+		if v is Object:
+			continue
+		d[p["name"]] = v
+	# 250 000 resources: packed arrays instead of dictionaries (15 MB -> 2 MB before compression)
+	var kinds: Array[String] = []
+	var kind_of := PackedByteArray()
+	var pos := PackedVector2Array()
+	kind_of.resize(nodes.size())
+	pos.resize(nodes.size())
+	for i in nodes.size():
+		var k: String = nodes[i]["kind"]
+		var ki := kinds.find(k)
+		if ki < 0:
+			ki = kinds.size()
+			kinds.append(k)
+		kind_of[i] = ki
+		pos[i] = nodes[i]["pos"]
+	d["node_kinds"] = kinds
+	d["node_kind"] = kind_of
+	d["node_pos"] = pos
+	var raw := var_to_bytes(d)
+	var out := PackedByteArray()
+	out.resize(4)
+	out.encode_u32(0, raw.size())
+	return out + raw.compress(FileAccess.COMPRESSION_ZSTD)
+
+
+## Map rebuilt from to_bytes(), without generating anything. Null if the data is unreadable.
+static func from_bytes(data: PackedByteArray, world_seed: int) -> MapGen:
+	if data.size() < 8:
+		return null
+	var raw := data.slice(4).decompress(data.decode_u32(0), FileAccess.COMPRESSION_ZSTD)
+	var d = bytes_to_var(raw)
+	if not d is Dictionary or not d.has("size"):
+		return null
+	var g := MapGen.new(world_seed, d["size"], false)
+	for k in d:
+		if k in ["version", "node_kinds", "node_kind", "node_pos"]:
+			continue
+		g.set(k, d[k])
+	var kinds: Array = d["node_kinds"]
+	var kind_of: PackedByteArray = d["node_kind"]
+	var pos: PackedVector2Array = d["node_pos"]
+	g.nodes.resize(pos.size())
+	for i in pos.size():
+		g.nodes[i] = {"kind": kinds[kind_of[i]], "pos": pos[i]}
+	return g
 
 
 func idx(c: Vector2i) -> int:

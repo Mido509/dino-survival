@@ -72,6 +72,13 @@ func _ready() -> void:
 	Net.player_registered.connect(_on_player_registered)
 	Net.player_left.connect(_on_player_left)
 	Net.session_started.connect(_on_session_started)
+	Net.welcome_provider = func() -> Dictionary:
+		if not _session_ready:
+			return {"refused": "l'hôte prépare encore la carte, réessaie dans un instant"}
+		return {"era": era_id, "seed": world_seed, "classic": BiomeMap.force_classic,
+			"size": BiomeMap.size_override, "map": _map_bytes}
+	Net.welcome_handler = func(w: Dictionary) -> void:
+		_receive_map(w["era"], int(w["seed"]), bool(w["classic"]), w["size"], w["map"])
 	Net.session_failed.connect(func(r):
 		_log("Erreur réseau : " + r)
 		if menu and menu.visible:
@@ -230,15 +237,67 @@ func _build_scene() -> void:
 
 
 ## Builds ground, bounds and ship for an era map. Same seed -> same map on every peer.
-func build_map(p_era: String, p_seed: int) -> void:
-	if _map_built and p_era == era_id and p_seed == world_seed:
+## The structured map of the current era, as sent to joining players (empty for classic maps).
+var _map_bytes := PackedByteArray()
+var _session_ready := false   # host: the world is loaded, players may join
+
+
+## Host. The structured map of an era, ready to build: read from the world's save if it was
+## made before, else generated in a thread (the game keeps drawing the loading screen) and saved.
+## Ground images are prepared in the same thread. Null for classic (small, fast) maps.
+func _prepare_biomes(target: String, p_seed: int, reuse_saved: bool) -> BiomeMap:
+	_map_bytes = PackedByteArray()
+	if not BiomeMap.is_structured(target):
+		return null
+	var data := SaveGame.read_map(world_name, target, p_seed) if reuse_saved else PackedByteArray()
+	var size := BiomeMap.map_size(target)
+	var job := {}
+	MapGen.progress = ""
+	var thread := Thread.new()
+	thread.start(func():
+		var g: MapGen = MapGen.from_bytes(data, p_seed) if not data.is_empty() else null
+		job["loaded"] = g != null
+		if g == null:
+			g = MapGen.new(p_seed, size)
+			job["bytes"] = g.to_bytes()
+		MapGen.progress = "Préparation du sol"
+		var bm := BiomeMap.new(target, p_seed, g)
+		bm.prepare_ground()
+		job["biomes"] = bm)
+	var t0 := Time.get_ticks_msec()
+	var what := "Chargement de la carte" if not data.is_empty() else "Génération de la carte"
+	while thread.is_alive():
+		_show_loading.rpc("%s… %s (%d s)" % [what, MapGen.progress, (Time.get_ticks_msec() - t0) / 1000])
+		await get_tree().create_timer(0.25).timeout
+	thread.wait_to_finish()
+	if job.has("bytes"):
+		_map_bytes = job["bytes"]
+		var err := SaveGame.write_map(world_name, target, p_seed, _map_bytes)
+		if err != OK:
+			_log("Carte non enregistrée (%s)" % error_string(err))
+	else:
+		_map_bytes = data
+	print("[hôte] carte %s : %s en %.1f s, %d Ko" % [target, "relue" if job["loaded"] else "générée",
+		(Time.get_ticks_msec() - t0) / 1000.0, _map_bytes.size() / 1024])
+	return job["biomes"]
+
+
+## Loading screen on every peer ("" hides it).
+@rpc("authority", "call_local", "reliable")
+func _show_loading(text: String) -> void:
+	if hud:
+		hud.show_loading(text)
+
+
+func build_map(p_era: String, p_seed: int, prepared: BiomeMap = null) -> void:
+	if _map_built and p_era == era_id and p_seed == world_seed and prepared == null:
 		return
 	if _map_built:
 		_clear_map_visuals()
 	_map_built = true
 	era_id = p_era
 	world_seed = p_seed
-	biomes = BiomeMap.new(era_id, world_seed)
+	biomes = prepared if prepared else BiomeMap.new(era_id, world_seed)
 	world_size = biomes.size
 	var ground := Sprite2D.new()
 	_ground = ground
@@ -597,12 +656,22 @@ func _clear_map_visuals() -> void:
 	_map_built = false
 
 
+## Client. The host's map: `data` is the structured map itself (never regenerated here, so the
+## client always has exactly the host's map, even one made by an older version of the game).
 @rpc("authority", "reliable")
-func _receive_map(p_era: String, p_seed: int, classic := false, size_override := Vector2i.ZERO) -> void:
+func _receive_map(p_era: String, p_seed: int, classic := false, size_override := Vector2i.ZERO,
+		data := PackedByteArray()) -> void:
 	BiomeMap.force_classic = classic   # the client follows the host's map type
 	BiomeMap.size_override = size_override
+	var prepared: BiomeMap = null
+	if not data.is_empty():
+		var g := MapGen.from_bytes(data, p_seed)
+		if g:
+			prepared = BiomeMap.new(p_era, p_seed, g)
 	# built right away (no waiting for a frame): the host's next messages need the map to exist
-	build_map(p_era, p_seed)
+	build_map(p_era, p_seed, prepared)
+	if hud:
+		hud.show_loading("")
 	if biomes:
 		_log("Arrivée : %s" % biomes.era["name"])
 
@@ -747,13 +816,11 @@ func _on_session_started(is_host: bool) -> void:
 	hud.show()
 	_log("Session %s (id %d)" % ["hôte" if is_host else "client", multiplayer.get_unique_id()])
 	if is_host:
-		_log("Génération de la carte…")
-		await get_tree().process_frame   # let the message show before the long build
-		await get_tree().process_frame
-		if not _fresh and SaveGame.exists(world_name) and load_world():
+		if not _fresh and SaveGame.exists(world_name) and await load_world():
 			_log("Monde « %s » chargé" % world_name)
 		else:
-			_load_era(era_id, {})
+			SaveGame.delete_maps(world_name)   # a new world under this name: old maps go
+			await _load_era(era_id, {})
 			_log("Nouveau monde « %s » (%s, graine %d)" % [world_name, biomes.era["name"], world_seed])
 		if _debug_clock >= 0.0:
 			clock.t = _debug_clock
@@ -762,6 +829,8 @@ func _on_session_started(is_host: bool) -> void:
 			_weather_t = 9999.0
 		if _debug_zoo:
 			get_tree().create_timer(0.5).timeout.connect(_spawn_zoo)
+		_show_loading.rpc("")
+		_session_ready = true
 		var rt := Timer.new()
 		rt.wait_time = 4.0 if res_field else WILD_RESPAWN_EVERY
 		rt.autostart = true
@@ -778,7 +847,6 @@ func _on_player_registered(peer_id: int, sid: String) -> void:
 	if not multiplayer.is_server():
 		return
 	if peer_id != 1:
-		_receive_map.rpc_id(peer_id, era_id, world_seed, BiomeMap.force_classic, BiomeMap.size_override)
 		_sync_hold.rpc_id(peer_id, ship_hold.to_dict())
 		if res_field:
 			res_field.send_full_state(peer_id)
@@ -889,7 +957,7 @@ func load_world() -> bool:
 	var current: String = data["current_era"]
 	var state: Dictionary = era_states.get(current, {})
 	era_states.erase(current)
-	_load_era(current, state)
+	await _load_era(current, state)
 	ship_storage.clear()
 	for r in data["ship"]:
 		ship_storage.append(DinoRecord.from_dict(r))
@@ -908,12 +976,12 @@ func load_world() -> bool:
 func _load_era(target: String, state: Dictionary) -> void:
 	if state.is_empty():
 		var s := world_seed if world_seed != 0 and target == "trias" and era_states.is_empty() else randi() % 1000000 + 1
-		build_map(target, s)
+		build_map(target, s, await _prepare_biomes(target, s, false))
 		if not res_field:
 			_spawn_resources()
 			_spawn_wildlife()
 		return
-	build_map(target, int(state["seed"]))
+	build_map(target, int(state["seed"]), await _prepare_biomes(target, int(state["seed"]), true))
 	waystones_on.assign(state.get("waystones_on", []))
 	_apply_waystones()
 	if res_field:
@@ -1054,8 +1122,8 @@ func jump_to(target: String) -> void:
 	# 4. load the target era
 	var state: Dictionary = era_states.get(target, {})
 	era_states.erase(target)
-	_load_era(target, state)
-	_receive_map.rpc(era_id, world_seed, BiomeMap.force_classic, BiomeMap.size_override)
+	await _load_era(target, state)
+	_receive_map.rpc(era_id, world_seed, BiomeMap.force_classic, BiomeMap.size_override, _map_bytes)
 	if res_field:
 		for p in players_root.get_children():
 			if (p as Player).peer_id != 1:

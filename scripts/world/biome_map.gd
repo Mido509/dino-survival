@@ -17,7 +17,9 @@ static var force_classic := false
 static var size_override := Vector2i.ZERO
 
 
-func _init(p_era_id: String, world_seed: int) -> void:
+## `p_gen`: a structured map already made (loaded from the save, received from the host,
+## or generated in a thread); without it the map is generated here.
+func _init(p_era_id: String, world_seed: int, p_gen: MapGen = null) -> void:
 	era_id = p_era_id
 	var f := FileAccess.open("res://data/eras/%s.json" % era_id, FileAccess.READ)
 	era = JSON.parse_string(f.get_as_text())
@@ -31,7 +33,8 @@ func _init(p_era_id: String, world_seed: int) -> void:
 	for id in era["biomes"]:
 		_ids.append(id)
 	if era.get("generator", "") == "structured" and not force_classic:
-		gen = MapGen.new(world_seed, Vector2i(size))
+		gen = p_gen if p_gen else MapGen.new(world_seed, Vector2i(size))
+		size = Vector2(gen.size)
 	elif era.get("generator", "") == "structured":
 		size = Vector2(1600, 1200)   # classic layout keeps the old size
 
@@ -127,6 +130,13 @@ func ground_textures() -> Array[Texture2D]:
 
 ## Structured map: R = terrain (0..2 biome, 3 water, 4 path, 5 cliff), G = level, one pixel per MapGen cell.
 func terrain_image() -> Image:
+	var key: String = "terrain"
+	if not _memo.has(key):
+		_memo[key] = _make_terrain_image()
+	return _memo[key]
+
+
+func _make_terrain_image() -> Image:
 	# R = terrain (0..2 biome, 3 water, 4 ramp, 5 ford), G = level / 2,
 	# B = cliff: 1 wall seen from the south (drop below it), 0.5 other cliff edge.
 	var img := Image.create(gen.cells.x, gen.cells.y, false, Image.FORMAT_RGB8)
@@ -154,6 +164,13 @@ func terrain_image() -> Image:
 ## Paths at 8 px: discs stamped along the smoothed trails (R = 1 on a path).
 const TRAIL_PX := 8
 func trail_image() -> Image:
+	var key: String = "trail"
+	if not _memo.has(key):
+		_memo[key] = _make_trail_image()
+	return _memo[key]
+
+
+func _make_trail_image() -> Image:
 	var w := int(size.x) / TRAIL_PX
 	var h := int(size.y) / TRAIL_PX
 	var img := Image.create(w, h, false, Image.FORMAT_L8)
@@ -223,6 +240,13 @@ func cell_terrains(with_paths := true) -> PackedByteArray:
 ## low_only: tiles that straddle a level change are built from the lowest cells only (the higher cells take the
 ## terrain of a low one), for the ground seen at the foot of a cliff.
 func dual_tile_image(atlas: Dictionary, low_only := false) -> Image:
+	var key: String = "dual%d" % int(low_only)
+	if not _memo.has(key):
+		_memo[key] = _make_dual_tile_image(atlas, low_only)
+	return _memo[key]
+
+
+func _make_dual_tile_image(atlas: Dictionary, low_only := false) -> Image:
 	if _terrains_cache.is_empty():
 		_terrains_cache = cell_terrains(false)
 	var t := _terrains_cache
@@ -270,6 +294,21 @@ func dual_tile_image(atlas: Dictionary, low_only := false) -> Image:
 
 
 var _terrains_cache := PackedByteArray()
+## Ground images already built (they take seconds on the big map, so the loading thread makes them).
+var _memo := {}
+
+
+## Builds every ground image ahead of time. Safe to call from a thread: images only, no nodes.
+func prepare_ground() -> void:
+	if gen == null:
+		return
+	terrain_image()
+	trail_image()
+	var atlas_json := "res://assets/tiles/%s_atlas.json" % era_id
+	if FileAccess.file_exists(atlas_json):
+		var atlas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(atlas_json))
+		dual_tile_image(atlas)
+		dual_tile_image(atlas, true)
 
 
 ## Atlas tile (column, row) for 4 corner terrains.
@@ -328,3 +367,18 @@ func ground_image(cell: int) -> Image:
 			var c: Array = b["ground"] if (x + y) % 2 == 0 else b.get("ground_alt", b["ground"])
 			img.set_pixel(x, y, Color(c[0], c[1], c[2]))
 	return img
+
+
+## True when this era uses the structured generator (the long one, worth saving and threading).
+static func is_structured(p_era_id: String) -> bool:
+	if force_classic:
+		return false
+	var e: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/eras/%s.json" % p_era_id))
+	return e.get("generator", "") == "structured"
+
+
+static func map_size(p_era_id: String) -> Vector2i:
+	if size_override != Vector2i.ZERO:
+		return size_override
+	var e: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/eras/%s.json" % p_era_id))
+	return Vector2i(int(e["size"][0]), int(e["size"][1]))
