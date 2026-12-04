@@ -234,6 +234,10 @@ func _tamed_behaviour() -> Vector2:
 			return Vector2.ZERO
 		return to.normalized()
 	var anchor := _stay_pos if order == Order.STAY else owner_node.global_position
+	if world and world.biomes and world.biomes.gen:
+		var wp: Vector2 = world.biomes.gen.bridge_waypoint(global_position, anchor)
+		if wp != anchor:
+			return (wp - global_position).normalized()
 	var to_anchor := anchor - global_position
 	if to_anchor.length() > (4.0 if order == Order.STAY else FOLLOW_DISTANCE):
 		return to_anchor.normalized()

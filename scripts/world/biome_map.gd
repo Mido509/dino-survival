@@ -121,8 +121,8 @@ func terrain_image() -> Image:
 			elif gen.cliff[i] == 1:
 				var below := c + Vector2i(0, 1)
 				wall = 1.0 if gen.inside(below) and gen.level[gen.idx(below)] < gen.level[i] else 0.5
-			if gen.river[i] == 1:
-				t = 3
+			if gen.river[i] == 1 or gen.river[i] == 3:
+				t = 3   # water (a bridge deck is drawn over it)
 			elif gen.river[i] == 2:
 				t = 5   # ford: shallow water
 			img.set_pixel(x, y, Color(t / 8.0, gen.level[i] / 2.0, wall))
@@ -167,7 +167,9 @@ func cell_terrains(with_paths := true) -> PackedByteArray:
 		for x in gen.cells.x:
 			var i := gen.idx(Vector2i(x, y))
 			var v: int = [T_TERRE, T_FORET, T_BERGES][gen.biome[i]]
-			if not with_paths and gen.river[i] == 2:
+			if not with_paths and gen.river[i] == 3:
+				v = T_EAU   # under a bridge
+			elif not with_paths and gen.river[i] == 2:
 				v = T_EAU   # ford: water in the atlas, the shader draws the shallow crossing along the trail
 			elif (with_paths and gen.path[i] == 1) or gen.cliff[i] == 2 or gen.river[i] == 2:
 				v = T_SENTIER

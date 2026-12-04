@@ -16,6 +16,7 @@ var _terrain: StaticBody2D
 var res_field: ResourceField = null
 var _debug_spawn := Vector2.INF
 var _ambience: Ambience
+var _bridges: Node2D
 var _walls: StaticBody2D
 var _jumping := false
 ## Jump vote in progress (host): {target, votes: {peer: bool}, t_left}
@@ -268,6 +269,8 @@ func build_map(p_era: String, p_seed: int) -> void:
 		add_child(_terrain)
 		res_field = ResourceField.new().setup(self, biomes.gen)
 		add_child(res_field)
+		_bridges = _build_bridges(biomes.gen)
+		add_child(_bridges)
 		if DisplayServer.get_name() != "headless":
 			_ambience = Ambience.new().setup(self)
 			add_child(_ambience)
@@ -322,6 +325,34 @@ func _build_structured_ground(ground: Sprite2D, tex: Array[Texture2D]) -> void:
 
 
 ## Water and cliffs block everyone: one rectangle per horizontal run of blocked cells.
+## Wooden bridges laid over the river where a main trail crosses it (MapGen.bridges). Visual only:
+## the deck column is walkable in the map data, the water around it is not.
+func _build_bridges(g: MapGen) -> Node2D:
+	var root := Node2D.new()
+	root.name = "Ponts"
+	root.z_index = -1
+	var tex: Texture2D = load("res://assets/decor/pont.png") if ResourceLoader.exists("res://assets/decor/pont.png") else null
+	if tex == null:
+		return root
+	for b in g.bridges:
+		var top := g.world_of(Vector2i(b["x"], b["y0"])) - Vector2(0, MapGen.CELL / 2.0)
+		var bottom := g.world_of(Vector2i(b["x"], b["y1"])) + Vector2(0, MapGen.CELL / 2.0)
+		var at := ((top + bottom) / 2.0).floor()
+		var sc := Vector2.ONE * maxf(1.0, (bottom.y - top.y + 36.0) / tex.get_height())
+		var shadow := Sprite2D.new()   # the deck's shadow on the water
+		shadow.texture = tex
+		shadow.position = at + Vector2(3, 4)
+		shadow.scale = sc
+		shadow.modulate = Color(0, 0.05, 0.1, 0.3)
+		root.add_child(shadow)
+		var s := Sprite2D.new()
+		s.texture = tex
+		s.position = at
+		s.scale = sc
+		root.add_child(s)
+	return root
+
+
 ## Atlas tile (column, row) filled with path.
 func _path_tile(atlas: Dictionary) -> Vector2:
 	var rows: int = atlas["rows_per_set"]
@@ -358,11 +389,12 @@ func _terrain_body(g: MapGen) -> StaticBody2D:
 func _clear_map_visuals() -> void:
 	if res_field:
 		res_field.clear()
-	for n in [_ground, ship_marker, _walls, _terrain, res_field, _ambience]:
+	for n in [_ground, ship_marker, _walls, _terrain, res_field, _ambience, _bridges]:
 		if is_instance_valid(n):
 			n.free()
 	res_field = null
 	_ambience = null
+	_bridges = null
 	_terrain = null
 	_map_built = false
 
@@ -436,6 +468,8 @@ func _handle_cmdline() -> void:
 			_godmode = true
 		elif a == "--bot=work":
 			add_child(preload("res://scripts/world/test_bot_work.gd").new())
+		elif a == "--bot=bridge":
+			add_child(preload("res://scripts/world/test_bot_bridge.gd").new())
 		elif a == "--bot=home":
 			add_child(preload("res://scripts/world/test_bot_home.gd").new())
 		elif a == "--bot=struct":
@@ -1121,7 +1155,7 @@ func _quit_with_report() -> void:
 			items += int(me.inv_view[id])
 	var fb := get_tree().get_first_node_in_group("bot")
 	if fb and "log_lines" in fb:
-		var tag := "WORK " if "_post" in fb else "HOME " if "_e0" in fb else "STRUCT " if "_uid" in fb else ("WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP "))
+		var tag := "BRIDGE " if "_bridge" in fb else "WORK " if "_post" in fb else "HOME " if "_e0" in fb else "STRUCT " if "_uid" in fb else ("WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP "))
 		print(tag, " ".join(fb.log_lines))
 	var wb := get_tree().get_first_node_in_group("bot")
 	if wb and "arrows_fired" in wb:

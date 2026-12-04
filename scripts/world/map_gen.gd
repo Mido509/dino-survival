@@ -16,7 +16,7 @@ var cells := Vector2i.ZERO
 var rng := RandomNumberGenerator.new()
 
 var biome: PackedByteArray        # 0 arid, 1 forest, 2 banks
-var river: PackedByteArray        # 1 water, 2 ford
+var river: PackedByteArray        # 1 water, 2 ford, 3 bridge deck
 var path: PackedByteArray         # 1 path
 var clearing: PackedByteArray     # 1 clearing (no trees)
 var dense: PackedByteArray        # 1 dense stand
@@ -26,6 +26,10 @@ var ship_cell := Vector2i.ZERO
 var pois: Array[Dictionary] = []  # {kind, cell}
 var nodes: Array[Dictionary] = [] # {kind, pos}
 var trails: Array[PackedVector2Array] = []   # smoothed path lines, world px (for drawing)
+var bridges: Array[Dictionary] = []   # {x, y0, y1}: deck column and its first / last cell
+
+var _ford_x: Array[int] = []
+var _raw_trails: Array[PackedVector2Array] = []
 
 var _moist := FastNoiseLite.new()
 var _dens := FastNoiseLite.new()
@@ -81,6 +85,7 @@ func _river() -> void:
 	var ford_x: Array[int] = []
 	for i in 4:
 		ford_x.append(int(cells.x * (0.12 + 0.25 * i) + rng.randi_range(-6, 6)))
+	_ford_x = ford_x
 	for x in cells.x:
 		y += _drift.get_noise_1d(x * CELL) * 1.6
 		y = clampf(y, 12, cells.y - 12)
@@ -342,19 +347,120 @@ func _paths() -> void:
 					best = [a, b, d]
 		in_tree[best[1]] = true
 		_carve(astar, pts[best[0]], pts[best[1]])
+	# main trails (the tree) that cross the river at a ford get a bridge there
+	for fx in _ford_x:
+		var rows := _river_rows(fx)
+		if rows.is_empty():
+			continue
+		var y0: int = rows[0]
+		var y1: int = rows[rows.size() - 1]
+		if _path_near(fx, y0 - 1) or _path_near(fx, y1 + 1):
+			bridges.append({"x": fx, "y0": y0, "y1": y1})
 	# a few loops: link each point to its 2nd nearest neighbour when close, so there are shortcuts
 	for a in pts.size():
 		var order := range(pts.size())
 		order.sort_custom(func(u, v): return Vector2(pts[u] - pts[a]).length() < Vector2(pts[v] - pts[a]).length())
 		if order.size() > 2 and Vector2(pts[order[2]] - pts[a]).length() < 45 and rng.randf() < 0.5:
 			_carve(astar, pts[a], pts[order[2]])
+	_build_bridges()
+	for line in _raw_trails:
+		trails.append(_chaikin(_chaikin(line)))
+
+
+## Where to head for when walking from `from` to `to`: the bridge to use if the river lies between them
+## (its near end, then its far end once on the deck), else `to` itself. For allies following the player.
+func bridge_waypoint(from: Vector2, to: Vector2) -> Vector2:
+	for b in bridges:
+		var bx := float(b["x"]) * CELL + CELL / 2.0
+		var top := float(b["y0"]) * CELL
+		var bottom := float(b["y1"] + 1) * CELL
+		if absf(from.x - bx) > 400.0 or absf(to.x - bx) > 400.0:
+			continue
+		var from_up := from.y < top + CELL / 2.0
+		var to_up := to.y < top + CELL / 2.0
+		var on_deck := absf(from.x - bx) < 12.0 and from.y >= top - 20.0 and from.y <= bottom + 20.0
+		if on_deck:
+			if to.y > bottom:
+				return Vector2(bx, bottom + 24.0)
+			if to.y < top:
+				return Vector2(bx, top - 24.0)
+			continue
+		var from_down := from.y > bottom - CELL / 2.0
+		var to_down := to.y > bottom - CELL / 2.0
+		if (from_up and to_down) or (from_down and to_up):
+			return Vector2(bx, top - 16.0 if from_up else bottom + 16.0)
+	return to
+
+
+## Water cells of a column around its ford, top to bottom (one unbroken run, ponds elsewhere left out).
+func _river_rows(x: int) -> Array[int]:
+	var out: Array[int] = []
+	var mid := -1
+	for y in cells.y:
+		if river[idx(Vector2i(x, y))] == 2:
+			mid = y
+			break
+	if mid < 0:
+		return out
+	var y0 := mid
+	while y0 > 0 and river[idx(Vector2i(x, y0 - 1))] != 0:
+		y0 -= 1
+	var y1 := mid
+	while y1 < cells.y - 1 and river[idx(Vector2i(x, y1 + 1))] != 0:
+		y1 += 1
+	for y in range(y0, y1 + 1):
+		out.append(y)
+	return out
+
+
+func _path_near(x: int, y: int) -> bool:
+	for dx in range(-2, 3):
+		var c := Vector2i(x + dx, y)
+		if inside(c) and path[idx(c)] == 1:
+			return true
+	return false
+
+
+## A bridge replaces the ford: only its middle column can be crossed (the deck), the rest is water again.
+## Trails passing there are pulled onto the deck so the drawn path meets the bridge head-on.
+func _build_bridges() -> void:
+	for b in bridges:
+		var fx: int = b["x"]
+		var runs := [_river_rows(fx - 1), _river_rows(fx), _river_rows(fx + 1)]
+		for k in 3:
+			var x := fx - 1 + k
+			for y in runs[k]:
+				var i := idx(Vector2i(x, y))
+				river[i] = 3 if x == fx else 1
+				path[i] = 1 if x == fx else 0
+		# the trail runs straight over the deck and a little onto both banks
+		var deck := PackedVector2Array()
+		for y in range(int(b["y0"]) - 2, int(b["y1"]) + 3):
+			var c := Vector2i(fx, y)
+			if not inside(c):
+				continue
+			deck.append(world_of(c))
+			if river[idx(c)] == 0:
+				path[idx(c)] = 1
+				dense[idx(c)] = 0
+				if cliff[idx(c)] == 1:
+					_ramp(c)
+		_raw_trails.append(deck)
+		var cx := world_of(Vector2i(fx, 0)).x
+		for li in _raw_trails.size():
+			var line := _raw_trails[li]
+			for k in line.size():
+				var c := Vector2i(line[k]) / CELL
+				if absi(c.x - fx) <= 2 and c.y >= int(b["y0"]) - 2 and c.y <= int(b["y1"]) + 2:
+					line[k] = Vector2(cx, line[k].y)
+			_raw_trails[li] = line
 
 
 func _carve(astar: AStarGrid2D, a: Vector2i, b: Vector2i) -> void:
 	var line := PackedVector2Array()
 	for c in astar.get_id_path(a, b):
 		line.append(world_of(c))
-	trails.append(_chaikin(_chaikin(line)))
+	_raw_trails.append(line)
 	for c in astar.get_id_path(a, b):
 		path[idx(c)] = 1
 		dense[idx(c)] = 0

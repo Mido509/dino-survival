@@ -132,6 +132,16 @@ Tout est local à chaque joueur, rien ne passe par le réseau. Désactivé en he
 - Plaine aride désaturée vers un ocre poussiéreux (couleurs retouchées dans `trias_atlas.png`, l'original RD est gardé dans les sources).
 - Texture de roche : `assets/decor/falaise_roche.png` (Retro Diffusion). Éboulis, rochers et touffes posés au pied et sur le rebord par `DecorChunk._cliff_decor`.
 
+## Ponts
+
+- Chaque gué rejoint par un sentier de l'arbre principal (les liaisons du vaisseau et des points d'intérêt, pas les raccourcis) devient un pont en bois sur pilotis (`MapGen._build_bridges`).
+- Seul le tablier, la colonne du milieu, se traverse (`river = 3`). Le reste du gué redevient de l'eau bloquée : on passe en file.
+- Le sentier est redressé sur le tablier et prolongé de deux cellules sur chaque rive, pour arriver de face sur le pont.
+- Les dinos qui suivent leur maître passent par le pont si la rivière les sépare (`MapGen.bridge_waypoint`).
+- Les gués sans sentier principal restent des gués.
+- Sprite : `assets/decor/pont.png` (Retro Diffusion, fond détouré), avec une ombre portée sur l'eau.
+- Test : `tests/bridge_test.sh` (traversée, impossible de sortir du tablier par le côté).
+
 ## Boss du Trias : Postosuchus géant
 - Invocation : offrande (4 viandes, 2 cycas, 3 pierres), à poser en plaine aride avec F.
 - Attaques annoncées au sol : charge (ligne rouge), morsure (cône rouge), temps de récupération après chaque attaque.

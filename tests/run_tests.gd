@@ -22,6 +22,7 @@ func _init() -> void:
 	_test_save_migration()
 	_test_enclosure()
 	_test_work()
+	_test_bridges()
 	print("\n%d checks, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -335,3 +336,32 @@ func _test_work() -> void:
 	check(is_equal_approx(WorkRules.kept_share(d, false, true), 0.7), "guarded post loses half the danger")
 	check(is_equal_approx(WorkRules.kept_share(d, false, false), 0.4), "open post loses the full danger")
 	check(is_equal_approx(WorkRules.offline_minutes(48 * 3600.0), 8 * 60.0), "absence capped at 8 hours")
+
+
+func _test_bridges() -> void:
+	print("bridges")
+	var g := MapGen.new(7)
+	check(g.bridges.size() > 0, "seed 7 has bridges on its main crossings")
+	var ok_deck := true
+	var ok_sides := true
+	var ok_banks := true
+	for b in g.bridges:
+		var fx: int = b["x"]
+		for y in range(int(b["y0"]), int(b["y1"]) + 1):
+			ok_deck = ok_deck and g.walkable(Vector2i(fx, y)) and g.river[g.idx(Vector2i(fx, y))] == 3
+			for side in [fx - 1, fx + 1]:
+				var c := Vector2i(side, y)
+				ok_sides = ok_sides and g.river[g.idx(c)] != 2 and (g.river[g.idx(c)] == 0 or not g.walkable(c))
+		ok_banks = ok_banks and g.walkable(Vector2i(fx, int(b["y0"]) - 1)) and g.walkable(Vector2i(fx, int(b["y1"]) + 1))
+	check(ok_deck, "the deck can be crossed")
+	check(ok_sides, "no ford left beside the deck, its water is blocked")
+	check(ok_banks, "both ends of a bridge land on walkable ground")
+	var b: Dictionary = g.bridges[0]
+	var bx := float(b["x"]) * MapGen.CELL + MapGen.CELL / 2.0
+	var above := Vector2(bx + 120, float(b["y0"]) * MapGen.CELL - 60)
+	var below := Vector2(bx - 90, float(b["y1"] + 1) * MapGen.CELL + 70)
+	var wp := g.bridge_waypoint(above, below)
+	check(is_equal_approx(wp.x, bx) and wp.y < float(b["y0"]) * MapGen.CELL, "a follower heads to the near end of the bridge")
+	var on := Vector2(bx, float(b["y0"]) * MapGen.CELL + 10)
+	check(g.bridge_waypoint(on, below).y > float(b["y1"] + 1) * MapGen.CELL, "then walks the deck to the far end")
+	check(g.bridge_waypoint(above, above + Vector2(30, 0)) == above + Vector2(30, 0), "no detour on the same bank")
