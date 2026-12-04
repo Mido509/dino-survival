@@ -70,7 +70,7 @@ func _on_auth(id: int, data: PackedByteArray) -> void:
 			why = "version différente (serveur %s, toi %s)" % [game_version(), d.get("version", "?")]
 		elif server_password != "" and String(d.get("password", "")) != server_password:
 			why = "mot de passe incorrect"
-		elif players.size() + _pending_sid.size() >= max_players:
+		elif players.size() + _pending_sid.size() >= max_players:   # the listen host counts as a player
 			why = "serveur plein"
 		if why != "":
 			sm.send_auth(id, var_to_bytes({"refused": why}))
@@ -116,6 +116,23 @@ func host(port: int = DEFAULT_PORT) -> Error:
 	players[1] = stable_id
 	session_started.emit(true)
 	player_registered.emit(1, stable_id)
+	return OK
+
+
+## Dedicated server: the host has no player of its own, every slot is for a joining player.
+var dedicated := false
+
+
+func host_dedicated(port: int) -> Error:
+	dedicated = true
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_server(port, max_players)
+	if err != OK:
+		session_failed.emit("impossible d'ouvrir le port %d" % port)
+		return err
+	_setup_auth()
+	multiplayer.multiplayer_peer = peer
+	session_started.emit(true)
 	return OK
 
 

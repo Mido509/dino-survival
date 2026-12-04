@@ -91,7 +91,9 @@ func _physics_process(delta: float) -> void:
 				wanted_dir = to.normalized()
 			else:
 				wanted_dir = to.normalized() * 0.01
-				if _cool <= 0.0:
+				# wait for the ally to be at our side before starting a fight with a predator
+				var ally_close := is_instance_valid(_victim) and _victim.global_position.distance_to(me.global_position) < 40.0
+				if _cool <= 0.0 and (ally_close or not t.species.aggressive):
 					_cool = 0.7
 					arrows_fired += 1
 					me.request_attack()

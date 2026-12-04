@@ -1,7 +1,7 @@
 # Passation : tout ce qu'il faut savoir pour reprendre le développement
 
 À lire en premier par toute nouvelle conversation ou session de travail.
-Mis à jour le 4 décembre 2026 (équilibrage grande carte : stats, course, monture, pierres de passage).
+Mis à jour le 4 décembre 2026 (carte enregistrée, poignée de main réseau, serveur dédié).
 
 ## 1. Le projet en une phrase
 
@@ -69,7 +69,8 @@ window.rd = async (body)=>{ const c=await fetch('/rd/cost',{method:'POST',header
 
 - Godot (session cloud) : `/home/claude/tools/godot`. Chez Mido : `E:\Projets_Claude\Survival_Dino\godot\`.
 - Après tout ajout d'image : `godot --headless --import --path .`
-- Tous les tests : `GODOT=<godot> tests/run_all.sh`. Ce sont 17 suites d'intégration plus les tests unitaires `tests/run_tests.gd` (223 vérifications).
+- Tous les tests : `GODOT=<godot> tests/run_all.sh`. Ce sont 18 suites d'intégration plus les tests unitaires `tests/run_tests.gd` (226 vérifications).
+- `weapons_test` échoue parfois (environ une fois sur six) : le scénario dépend du hasard des combats. Le relancer avant de chercher une régression.
 - Dans une session cloud, chaque commande est limitée à 600 s. Lancer les suites par lots de 4 ou 5, avec `timeout 170` par suite.
 - Le test unitaire de la grande carte prend environ 20 s.
 - Capture d'écran : `tests/shot.sh SORTIE.png SECONDES <arguments du jeu>` (Xvfb). Sur la grande carte, attendre au moins 45 s, le temps de la génération.
@@ -90,6 +91,8 @@ window.rd = async (body)=>{ const c=await fetch('/rd/cost',{method:'POST',header
 | `--time-speed=N` | Accélère le temps |
 | `--ui=codex\|talk\|ship\|craft` | Ouvre un panneau au départ |
 | `--bot=...` | Scénarios de test automatiques |
+| `--server` | Serveur dédié (voir section 9) |
+| `--join=IP:PORT --join-password=X` | Rejoindre un serveur sur un autre port, avec mot de passe |
 
 ## 6. Architecture (fichiers clés)
 
@@ -117,7 +120,11 @@ window.rd = async (body)=>{ const c=await fetch('/rd/cost',{method:'POST',header
   - `data/codex.json`, `data/quests.json`, `data/peoples.json`, `data/clock.json`, `data/items.json`, `data/recipes.json`, `data/structures.json`, `data/ship.json`, `data/work.json`.
 - Sprites des animaux : `tools/build_dino_sprites.py <dossier des sorties RD brutes>`. Il les met à environ 11 px par mètre et les écrit dans `assets/dinos/`.
 
-Principe réseau : l'hôte simule tout. Les clients reçoivent la graine et reconstruisent la même carte, puis reçoivent les états (ressources épuisées, journal, quêtes, horloge, soute) par RPC. Les PNJ et l'ambiance sont purement locaux.
+Principe réseau : l'hôte simule tout. Un joueur qui rejoint passe d'abord par une poignée de main (`Net._on_auth`) : version du jeu, mot de passe, place libre. Pendant cette poignée de main, l'hôte lui envoie la carte elle-même (2,2 Mo compressés pour le Trias), avant tout autre message.
+
+Carte enregistrée : la carte structurée est générée une seule fois, dans un thread, avec un écran de chargement. Elle est enregistrée à côté de la sauvegarde (`saves/<monde>.<ère>.<graine>.map`, `MapGen.to_bytes()`). Relire un monde prend environ 4,5 s au lieu de 25 s. Un monde garde sa carte même si le générateur change ensuite. Si on change ce que le générateur produit, augmenter `MapGen.VERSION`.
+
+Ensuite les clients reçoivent les états (ressources épuisées, journal, quêtes, horloge, soute) par RPC. Les PNJ et l'ambiance sont purement locaux.
 
 ## 7. Où en est le jeu (4 décembre 2026)
 
@@ -136,9 +143,11 @@ Fait et testé :
   - ancre de retour (établi : 4 pierre, 2 fibre, 2 charbon) : T, 20 s sans bouger, annulé si on bouge ou si on est frappé, puis retour au vaisseau (5 d'énergie). Sans ancre, T ne fait rien : ce n'est plus une échappatoire.
 
 Limites connues :
-- **Chargement** : la génération de la grande carte prend 35 à 40 s et fige le jeu. Il faudrait la faire en arrière-plan (thread).
+- **Création d'un monde** : la génération prend encore environ 24 s (une seule fois, derrière l'écran de chargement). Le client fige quelques secondes en recevant la carte.
 - **Équilibrage** : la formule des espèces est posée mais pas encore jouée. Les valeurs (PV, vitesses, coûts d'énergie, rayon des grands carnivores) se règlent dans les JSON et dans le script de formule, à ajuster après les tests en jeu.
-- **Sauvegardes** : celles d'avant la grande carte se rechargent sur une carte différente.
+- **Sauvegardes** : celles d'avant la grande carte se rechargent sur une carte différente (une seule fois : la carte est ensuite enregistrée).
+- **Identité des joueurs** : un serveur croit l'identifiant envoyé par le client. N'importe qui peut se faire passer pour un autre. Le mot de passe limite l'accès. Il faudra les tickets d'authentification Steam avant la sortie.
+- **Export Steam du serveur** : pas encore de préréglage d'export. Le jeu démarre en serveur tout seul quand il est exporté avec l'option « serveur dédié » de Godot (fonction `dedicated_server`), mais ça n'a pas été essayé.
 - **Rendu** :
   - les petits mammaliaformes (9 px) sont durs à repérer ;
   - les sprites reprennent les erreurs des illustrations de l'atlas.
@@ -152,3 +161,21 @@ Pistes suivantes évoquées : modules du vaisseau, animations du joueur et des d
 - `world.gd`, `map_gen.gd` et `hud.gd` sont touchés par presque tout. Éviter que deux sessions les modifient en même temps, ou fusionner souvent.
 - Le forfait Retro Diffusion est partagé : chaque session garde son propre plafond de séance.
 - Mettre à jour ce fichier et `notes/journal.md` à la fin de chaque séance.
+
+## 9. Serveur dédié
+
+- Lancement : `godot --headless --path . -- --server --data-dir=DOSSIER`. Sans `--data-dir`, la config est à côté de l'exécutable exporté, ou dans `user://` depuis l'éditeur.
+- Le serveur n'a pas de joueur : toutes les places (`max_players`) sont pour les joueurs qui rejoignent.
+- `server.cfg` (créé au premier lancement, section `[server]`) :
+  - `port`, `world` (nom de la sauvegarde), `seed` (0 = au hasard, seulement à la création) ;
+  - `password`, `max_players` ;
+  - `pause_when_empty` : si vrai, tout s'arrête quand personne n'est connecté (horloge, labo, postes, faune). Le monde est sauvegardé au départ du dernier joueur et repart dès qu'un joueur se connecte ;
+  - `autosave_minutes`.
+- Chaque valeur peut être donnée en ligne de commande et passe avant le fichier : `--port=24680 --password=abc --pause-when-empty=false`.
+- Commandes : écrire une ligne dans `server_commands.txt`, dans le dossier de la config : `save`, `stop` (sauvegarde puis arrêt), `status`, `players`. Le fichier est lu chaque seconde, même en pause.
+- Le journal de la console est horodaté.
+- Docker (`docker/`) :
+  - `compose.yaml` publie le port 24680/udp et met les données dans `docker/data` ;
+  - `entrypoint.sh` écrit `stop` dans le fichier de commandes quand le conteneur reçoit l'ordre de s'arrêter, puis attend la sauvegarde. Testé hors Docker ;
+  - l'image télécharge Godot 4.7.1 et lance le projet tel quel. Elle n'a pas encore été construite : la session cloud n'a pas accès à Docker Hub.
+- Test : `tests/server_test.sh` (mauvais mot de passe refusé, bon mot de passe accepté, pause et reprise, horloge figée en pause, commandes `save` et `stop`, monde qui tourne quand la pause est désactivée).

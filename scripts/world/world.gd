@@ -51,6 +51,10 @@ var _node_counter := 0
 var known_players := {}
 var world_name := "monde"
 var _fresh := false
+## Dedicated server (--server): no local player, no screen, settings from server.cfg.
+var dedicated := false
+var server_cfg: ServerConfig
+var pause_when_empty := false   # dedicated server: the world stops while nobody is connected
 var _debug_give := {}
 var _godmode := false
 ## Bosses defeated in this world (unlocks the next era).
@@ -282,11 +286,19 @@ func _prepare_biomes(target: String, p_seed: int, reuse_saved: bool) -> BiomeMap
 	return job["biomes"]
 
 
-## Loading screen on every peer ("" hides it).
+## Loading screen on every peer ("" hides it). A dedicated server prints it every few seconds.
 @rpc("authority", "call_local", "reliable")
 func _show_loading(text: String) -> void:
+	if dedicated:
+		if text != "" and Time.get_ticks_msec() - _loading_logged > 5000:
+			_loading_logged = Time.get_ticks_msec()
+			_server_log(text)
+		return
 	if hud:
 		hud.show_loading(text)
+
+
+var _loading_logged := -10000
 
 
 func build_map(p_era: String, p_seed: int, prepared: BiomeMap = null) -> void:
@@ -685,11 +697,18 @@ func _handle_cmdline() -> void:
 	for a in OS.get_cmdline_user_args():
 		if _is_action_arg(a):
 			args.append(a)
+	if OS.has_feature("dedicated_server") and not args.has("--server"):
+		args.append("--server")   # exported as a dedicated server: starts as one without arguments
 	for a in args:
 		if a == "--host" or a == "--solo":
 			Net.host()
+		elif a == "--server":
+			_start_dedicated()
 		elif a.begins_with("--join="):
-			Net.join(a.get_slice("=", 1))
+			var addr := a.get_slice("=", 1)   # IP or IP:PORT
+			Net.join(addr.get_slice(":", 0), int(addr.get_slice(":", 1)) if addr.contains(":") else Net.DEFAULT_PORT)
+		elif a.begins_with("--join-password="):
+			Net.join_password = a.get_slice("=", 1)
 		elif a == "--bot":
 			add_child(preload("res://scripts/world/test_bot.gd").new())
 		elif a == "--bot=peaceful":
@@ -808,12 +827,99 @@ func _handle_cmdline() -> void:
 
 
 func _is_action_arg(a: String) -> bool:
-	return a == "--host" or a == "--solo" or a.begins_with("--join=")
+	return a == "--host" or a == "--solo" or a.begins_with("--join=") or a == "--server"
+
+
+## Dedicated server: settings from server.cfg (or the command line), then the session starts
+## without a local player. The world is loaded if it exists, created otherwise.
+func _start_dedicated() -> void:
+	dedicated = true
+	server_cfg = ServerConfig.load_config(OS.get_cmdline_user_args())
+	world_name = String(server_cfg.get_value("world"))
+	_fresh = _fresh or not SaveGame.exists(world_name)
+	if _fresh and int(server_cfg.get_value("seed")) != 0:
+		world_seed = int(server_cfg.get_value("seed"))
+	elif _fresh and world_seed == 0:
+		world_seed = randi() % 1000000 + 1
+	Net.max_players = int(server_cfg.get_value("max_players"))
+	Net.server_password = String(server_cfg.get_value("password"))
+	pause_when_empty = bool(server_cfg.get_value("pause_when_empty"))
+	_server_log("Serveur dédié %s : monde « %s », port %d, %d joueurs max, mot de passe %s, pause si vide : %s (config : %s)" % [
+		Net.game_version(), world_name, int(server_cfg.get_value("port")), Net.max_players,
+		"oui" if Net.server_password != "" else "non", "oui" if pause_when_empty else "non", server_cfg.path])
+	(multiplayer as SceneMultiplayer).peer_authenticating.connect(func(_id):
+		_set_world_paused(false))   # someone is coming: the world runs again for them
+	(multiplayer as SceneMultiplayer).peer_authentication_failed.connect(func(_id):
+		_set_world_paused(true))    # refused or gave up: back to sleep if nobody else is here
+	_start_console()
+	if Net.host_dedicated(int(server_cfg.get_value("port"))) != OK:
+		_server_log("Impossible d'ouvrir le port %d : arrêt" % int(server_cfg.get_value("port")))
+		get_tree().quit(1)
+
+
+## Server commands: lines written to server_commands.txt (next to server.cfg) are run then the
+## file is removed: save, stop, status, players. The Docker entrypoint writes "stop" there when
+## the container is stopped, so the world is saved first. Polled every second, even in pause.
+func _start_console() -> void:
+	var t := Timer.new()
+	t.wait_time = 1.0
+	t.autostart = true
+	t.process_mode = Node.PROCESS_MODE_ALWAYS
+	t.timeout.connect(func():
+		var path := server_cfg.path.get_base_dir().path_join("server_commands.txt")
+		if not FileAccess.file_exists(path):
+			return
+		var lines := FileAccess.get_file_as_string(path).split("\n", false)
+		DirAccess.remove_absolute(path)
+		for l in lines:
+			if l.strip_edges() != "":
+				_console_command(l.strip_edges()))
+	add_child(t)
+
+
+func _console_command(line: String) -> void:
+	match line.get_slice(" ", 0).to_lower():
+		"save":
+			save_world()
+			_server_log("Sauvegardé")
+		"stop", "quit", "exit":
+			_server_log("Arrêt : sauvegarde…")
+			if _session_ready:
+				save_world()
+			get_tree().quit(0)
+		"status":
+			_server_log("Monde « %s », ère %s, %d joueur(s), %s" % [world_name, era_id,
+				players_root.get_child_count(), "en pause" if get_tree().paused else "en marche"])
+		"players":
+			for p in players_root.get_children():
+				_server_log("%s : %s" % [p.name, (p as Player).stable_id])
+		_:
+			_server_log("Commandes : save, stop, status, players")
+
+
+## Server console line, with the time (read by Docker logs and the like).
+func _server_log(text: String) -> void:
+	print("[%s] %s" % [Time.get_datetime_string_from_system(false, true), text])
+
+
+## Dedicated server with pause_when_empty: everything but the network stops while nobody plays.
+func _set_world_paused(on: bool) -> void:
+	if not dedicated or get_tree().paused == on:
+		return
+	if on and (not pause_when_empty or not _session_ready):
+		return
+	if on:
+		for p in players_root.get_children():
+			if not p.is_queued_for_deletion():
+				return   # somebody is still here
+	get_tree().paused = on
+	_server_log("Monde en pause (personne de connecté)" if on else "Monde relancé")
 
 
 func _on_session_started(is_host: bool) -> void:
 	menu.hide()
-	hud.show()
+	if not dedicated:
+		hud.show()
 	_log("Session %s (id %d)" % ["hôte" if is_host else "client", multiplayer.get_unique_id()])
 	if is_host:
 		if not _fresh and SaveGame.exists(world_name) and await load_world():
@@ -831,13 +937,16 @@ func _on_session_started(is_host: bool) -> void:
 			get_tree().create_timer(0.5).timeout.connect(_spawn_zoo)
 		_show_loading.rpc("")
 		_session_ready = true
+		if dedicated:
+			_server_log("Prêt : les joueurs peuvent se connecter")
+			_set_world_paused(true)
 		var rt := Timer.new()
 		rt.wait_time = 4.0 if res_field else WILD_RESPAWN_EVERY
 		rt.autostart = true
 		rt.timeout.connect(_respawn_wildlife)
 		add_child(rt)
 		var t := Timer.new()
-		t.wait_time = AUTOSAVE_EVERY
+		t.wait_time = AUTOSAVE_EVERY if not dedicated else maxf(30.0, float(server_cfg.get_value("autosave_minutes")) * 60.0)
 		t.autostart = true
 		t.timeout.connect(save_world)
 		add_child(t)
@@ -912,6 +1021,10 @@ func _on_player_left(peer_id: int) -> void:
 	if p:
 		p.queue_free()
 	_log("Joueur %d parti" % peer_id)
+	if dedicated and multiplayer.is_server():
+		save_world()
+		await get_tree().create_timer(0.2).timeout   # the player node is gone by then
+		_set_world_paused(true)
 
 
 ## Host only. Spawns a tamed dino from its record.

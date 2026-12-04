@@ -1,0 +1,15 @@
+# Dedicated server on a home server:  docker compose -f docker/compose.yaml up -d --build
+# Settings: edit data/server.cfg (created on first start), then restart.
+# Commands: echo save > data/server_commands.txt   (also: status, players, stop)
+services:
+  dino-server:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: dino-server
+    restart: unless-stopped
+    ports:
+      - "24680:24680/udp"
+    volumes:
+      - ./data:/data
+    stop_grace_period: 60s

@@ -7,7 +7,8 @@ extends RefCounted
 ## Players are matched by their STABLE id (Steam ID later), never by session peer id.
 
 const VERSION := 2
-const DIR := "user://saves"
+## Saves folder. A dedicated server can move it (--data-dir), e.g. to a Docker volume.
+static var DIR := "user://saves"
 
 
 static func path_for(world_name: String) -> String:
