@@ -1077,7 +1077,7 @@ func _process(_delta: float) -> void:
 
 
 func _quit_with_report() -> void:
-	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+	if _online() and multiplayer.is_server():
 		save_world()
 	var wild := 0
 	var tamed := 0
@@ -1102,7 +1102,7 @@ func _quit_with_report() -> void:
 		",".join(dinos_root.get_children().map(func(d): return String(d.species_id)).reduce(func(acc, x): return acc if acc.has(x) else acc + [x], []))])
 	print("BOSSES defeated=%s alive=%d charge_hits=%d bite_hits=%d" % [",".join(bosses_defeated), get_tree().get_nodes_in_group("bosses").size(), Boss.hits_landed["charge"], Boss.hits_landed["bite"]])
 	print("REPORT role=%s players=%d wild=%d tamed=%d ship=%d ally_hits=%d my_items=%d nodes_depleted=%d" % [
-		"host" if multiplayer.is_server() else "client", players_root.get_child_count(), wild, tamed,
+		"host" if _online() and multiplayer.is_server() else "client", players_root.get_child_count(), wild, tamed,
 		ship_storage.size(), Dino.ally_hits, items, nodes_root.get_children().filter(func(n): return n.depleted).size()])
 	get_tree().quit()
 
