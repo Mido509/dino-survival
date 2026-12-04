@@ -56,6 +56,14 @@ func ship_position() -> Vector2:
 	return gen.world_of(gen.ship_cell) if gen else size / 2.0
 
 
+## River, pond or ford water at this world position (structured maps; never on classic maps).
+func is_water(pos: Vector2) -> bool:
+	if gen == null:
+		return false
+	var c := Vector2i(pos) / MapGen.CELL
+	return gen.inside(c) and gen.river[gen.idx(c)] in [1, 2, 3]
+
+
 ## Can a dino or a player stand here? (water and cliffs are blocked)
 func walkable_at(pos: Vector2) -> bool:
 	if not gen:

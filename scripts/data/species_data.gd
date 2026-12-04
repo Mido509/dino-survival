@@ -7,6 +7,7 @@ enum Diet { HERBIVORE, CARNIVORE, PISCIVORE }
 enum Role { MONTURE, RECOLTE, COMBAT, EXPLORATION, BASE }
 enum Acquisition { CAPTURE, OEUF }
 enum Activity { ALWAYS, DAY, NIGHT }
+enum Habitat { LAND, WATER, AIR }
 
 @export var id: StringName
 @export var display_name: String
@@ -48,8 +49,31 @@ func brew_id() -> StringName:
 
 
 ## Herbivores can be tamed without being weakened.
+func texture() -> Texture2D:
+	var path := "res://assets/dinos/%s.png" % id
+	return load(path) if ResourceLoader.exists(path) else null
+
+
 func peaceful_taming() -> bool:
 	return diet == Diet.HERBIVORE
+
+@export_group("Atlas")
+## Number in the Trias atlas (journal order), and the atlas text shown in the journal.
+@export var atlas_no: int = 0
+@export var size_text: String = ""
+@export var diet_text: String = ""
+@export var fossils: String = ""
+@export var period: String = ""
+@export_multiline var description: String = ""
+## Known only from fragments: its look in game is a guess.
+@export var fragmentary: bool = false
+## LAND walks, WATER stays in rivers and ponds, AIR flies over everything.
+@export var habitat: Habitat = Habitat.LAND
+@export var tameable: bool = true
+## Hidden species: spawn rule id ("" = ordinary species, see World.hidden_rules).
+@export var hidden: String = ""
+## Sprite scale in game (sprites live in assets/dinos/<id>.png).
+@export var sprite_scale: float = 1.0
 
 @export_group("Placeholder visuals")
 @export var placeholder_color: Color = Color.WHITE

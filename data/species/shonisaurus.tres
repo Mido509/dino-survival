@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="SpeciesData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/species_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shonisaurus"
+display_name = "Shonisaurus"
+era = 0
+diet = 1
+roles = Array[int]([2])
+acquisition = 0
+activity = 0
+max_health = 400.0
+move_speed = 45.0
+attack_damage = 35.0
+aggressive = false
+flee_chance = 0.0
+retaliates = true
+capture_base = 0.1
+atlas_no = 24
+size_text = "15 m"
+diet_text = "Carnivore"
+fossils = "États-Unis"
+period = "Supérieur"
+description = "Ichthyosaure géant au régime précis débattu."
+fragmentary = false
+habitat = 1
+tameable = false
+hidden = ""
+sprite_scale = 1.0
+placeholder_color = Color(0.6, 0.5, 0.4, 1)
+placeholder_size = Vector2(67, 22)

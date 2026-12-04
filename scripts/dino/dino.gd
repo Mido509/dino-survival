@@ -43,6 +43,11 @@ var _hurt_flash := 0.0
 ## Herbivores flee for a limited time, then stop (out of breath).
 const FLEE_TIME := 3.0
 var _flee_t := 0.0
+var _gfx: Sprite2D           # species sprite (faces right in the file)
+var _last_pos := Vector2.ZERO
+var _anim_t := 0.0
+var _moving := false
+const FLY_HEIGHT := 26.0
 
 
 func setup(node_name: String, sid: StringName) -> Dino:
@@ -72,6 +77,19 @@ func _ready() -> void:
 	rect.size = species.placeholder_size * Vector2(0.8, 0.6)
 	shape.shape = rect
 	add_child(shape)
+	if species.habitat != SpeciesData.Habitat.LAND:
+		collision_mask = 0   # swimmers and fliers ignore walls and banks; their behaviour keeps them in place
+	var tex := species.texture()
+	if tex:
+		_gfx = Sprite2D.new()
+		_gfx.texture = tex
+		_gfx.centered = false
+		_gfx.offset = Vector2(-floorf(tex.get_width() / 2.0), -tex.get_height() + 2.0)
+		_gfx.scale = Vector2.ONE * species.sprite_scale * (1.35 if is_boss() else 1.0)
+		if species.habitat == SpeciesData.Habitat.AIR:
+			_gfx.position.y = -FLY_HEIGHT
+		add_child(_gfx)
+	_last_pos = position
 	var sync := MultiplayerSynchronizer.new()
 	sync.name = "Sync"
 	var cfg := SceneReplicationConfig.new()
@@ -219,9 +237,53 @@ func _physics_process(delta: float) -> void:
 			if _repel_cd <= 0.0:
 				_repel_cd = 1.0
 				w.field_repelled(species.attack_damage)   # resistance: pushing back costs energy
+	if not is_tamed():
+		dir = _habitat_steer(dir)
 	velocity = dir * speed + _knock
 	_knock = _knock.move_toward(Vector2.ZERO, 400.0 * delta)
 	move_and_slide()
+
+
+## Swimmers turn back before leaving the water; fliers stay over the map.
+func _habitat_steer(dir: Vector2) -> Vector2:
+	if dir == Vector2.ZERO or species.habitat == SpeciesData.Habitat.LAND:
+		return dir
+	var world := get_tree().get_first_node_in_group("world")
+	if world == null or world.biomes == null:
+		return dir
+	var ahead := global_position + dir * 14.0
+	if species.habitat == SpeciesData.Habitat.WATER:
+		if not world.biomes.is_water(ahead):
+			_wander_dir = -dir if world.biomes.is_water(global_position - dir * 14.0) else Vector2.from_angle(randf() * TAU)
+			_wander_t = randf_range(1.0, 2.5)
+			_target = null
+			return Vector2.ZERO
+	elif ahead.x < 40 or ahead.y < 40 or ahead.x > world.world_size.x - 40 or ahead.y > world.world_size.y - 40:
+		_wander_dir = -dir
+		return -dir
+	return dir
+
+
+func _process(delta: float) -> void:
+	# look and animation, on every peer: face the way it moves, bob while walking, flap or bob in water
+	if _gfx == null:
+		return
+	var motion := position - _last_pos
+	_last_pos = position
+	_moving = motion.length() > 0.02
+	if absf(motion.x) > 0.02:
+		_gfx.flip_h = motion.x < 0.0
+	_anim_t += delta * (9.0 if _moving else 2.0)
+	var base_y := -FLY_HEIGHT if species.habitat == SpeciesData.Habitat.AIR else 0.0
+	match species.habitat:
+		SpeciesData.Habitat.AIR:
+			_gfx.position.y = base_y + roundf(sin(_anim_t * 0.6) * 2.0)
+			_gfx.scale.y = species.sprite_scale * (0.85 + 0.15 * absf(sin(_anim_t * 0.9)))
+		SpeciesData.Habitat.WATER:
+			_gfx.position.y = roundf(sin(_anim_t * 0.4) * 1.0)
+		_:
+			_gfx.position.y = -roundf(absf(sin(_anim_t)) * 1.5) if _moving else 0.0
+	_gfx.modulate = Color(3, 3, 3) if _hurt_flash > 0.0 else Color.WHITE
 
 
 func _tamed_behaviour() -> Vector2:
@@ -338,6 +400,21 @@ func _hit_flash() -> void:
 
 func _draw() -> void:
 	if species == null:
+		return
+	if _gfx:
+		var w := _gfx.texture.get_width() * _gfx.scale.x
+		var h := _gfx.texture.get_height() * _gfx.scale.y
+		var water := species.habitat == SpeciesData.Habitat.WATER
+		draw_set_transform(Vector2(0, 1), 0.0, Vector2(1.0, 0.3))
+		draw_circle(Vector2.ZERO, w * (0.3 if species.habitat == SpeciesData.Habitat.AIR else 0.42), Color(0, 0, 0, 0.12 if water else 0.25))
+		draw_set_transform(Vector2.ZERO)
+		var top := -h - (FLY_HEIGHT if species.habitat == SpeciesData.Habitat.AIR else 0.0) - 4.0
+		if is_tamed():
+			draw_circle(Vector2(0, top - 3), 2.0, Color(0.3, 1, 0.3))
+		if health and health.ratio() < 1.0:
+			var bw := minf(w, 30.0)
+			draw_rect(Rect2(-bw / 2.0, top, bw, 2), Color(0.2, 0, 0))
+			draw_rect(Rect2(-bw / 2.0, top, bw * health.ratio(), 2), Color(1, 0.3, 0.2))
 		return
 	var s := species.placeholder_size
 	var col := species.placeholder_color

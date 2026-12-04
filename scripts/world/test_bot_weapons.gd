@@ -65,13 +65,15 @@ func _physics_process(delta: float) -> void:
 					_cool = 0.2
 					me.request_next_weapon()
 				return
-			var t := _nearest(me, false)
+			# an aggressive dino: it charges the player, so the tamed ally defends
+			var t := _nearest(me, true)
 			if t == null:
-				t = _nearest(me, true)
+				t = _nearest(me, false)
 			if t == null:
 				return
 			var to := t.global_position - me.global_position
-			if to.length() > 90.0:
+			# close enough for an aggressive one to notice the player and charge
+			if to.length() > (45.0 if t.species.aggressive else 90.0):
 				wanted_dir = to.normalized()
 			else:
 				wanted_dir = to.normalized() * 0.01

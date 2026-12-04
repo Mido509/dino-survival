@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="SpeciesData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/species_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"smok"
+display_name = "Smok wawelski"
+era = 0
+diet = 1
+roles = Array[int]([2])
+acquisition = 0
+activity = 0
+max_health = 161.0
+move_speed = 62.0
+attack_damage = 14.0
+aggressive = true
+flee_chance = 0.6
+retaliates = false
+capture_base = 0.41
+atlas_no = 14
+size_text = "5–6 m"
+diet_text = "Carnivore"
+fossils = "Pologne"
+period = "Supérieur"
+description = "Grand archosaure de classification débattue."
+fragmentary = false
+habitat = 0
+tameable = true
+hidden = ""
+sprite_scale = 1.0
+placeholder_color = Color(0.6, 0.5, 0.4, 1)
+placeholder_size = Vector2(41, 18)

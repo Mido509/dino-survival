@@ -147,6 +147,29 @@ Concept : le joueur est un biologiste qui voyage dans le temps pour documenter l
 - **Flore** : documentée à la première récolte (conifère, buisson, fougère, prêle, cycas).
 - Réglages : `data/codex.json`. Logique : `scripts/world/codex.gd`. Test : `tests/codex_test.sh`.
 
+## Faune du Trias (atlas, 50 animaux)
+
+- Source : l'atlas « Les animaux du Trias » (`data/atlas/trias.json`, texte repris tel quel dans le journal : taille, régime, gisements, période, description). L'atlas précise que ses illustrations et ses chiffres ne sont pas validés scientifiquement.
+- `tools/build_trias_species.py` génère `data/species/<id>.tres`. Les stats de jeu sont déduites de la taille et du régime. Les 6 espèces déjà réglées gardent leurs chiffres.
+- **Sprites** : Retro Diffusion en image vers image, à partir de l'illustration de l'atlas, vue de profil, fond retiré. Ils sont réduits par vote de couleur et ont un contour d'1 px (`assets/dinos/`). Animation par le code :
+  - sens de marche par miroir, rebond quand l'animal marche ;
+  - battement d'ailes pour les volants, flottement pour les nageurs.
+- **Habitats** :
+  - terrestres par biome ;
+  - nageurs dans la rivière et les étangs : ils ne quittent pas l'eau et ne s'apprivoisent pas, il faut passer par le labo ;
+  - ptérosaures en survol, sans collision ;
+  - petits mammaliaformes, nocturnes.
+- **5 espèces cachées**, reliées aux indices des quêtes :
+  - Tanystropheus à l'aube dans la rivière ;
+  - Proganochelys sous la pluie sur les berges ;
+  - Morganucodon la nuit en forêt dense ;
+  - Lystrosaurus sur le plateau près des Résonants ;
+  - Mastodonsaurus, rare, dans la rivière.
+
+  Une seule de chaque à la fois. Elle repart quand son moment est passé.
+- Les espèces connues par fragments (Adelobasileus, Caviramus, Kuehneotherium) sont signalées dans le journal comme d'apparence supposée.
+- Debug : `--zoo`, une bête de chaque espèce autour du joueur. Tests : `tests/fauna_test.sh` et unitaires « atlas trias ».
+
 ## Jour, nuit et saisons
 
 - Une journée dure 20 min de jeu : environ 13 min de jour, une aube et un crépuscule courts, 6 min de nuit. L'heure affichée va de 06:00 à 20:00 le jour et de 20:00 à 06:00 la nuit.

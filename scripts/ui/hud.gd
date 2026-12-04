@@ -782,25 +782,34 @@ func _fauna_entry(sid: String, lv: int, world: Node) -> Label:
 	if sp == null:
 		return l
 	var boss: bool = world.is_boss_species(sid)
+	var num := ("%02d. " % sp.atlas_no) if sp.atlas_no > 0 else ""
 	if lv == 0:
-		l.text = "  ???%s" % ("  (gardien de l'ère)" if boss else "")
+		l.text = "  %s???%s" % [num, "  (gardien de l'ère)" if boss else ("  (espèce cachée)" if sp.hidden != "" else "")]
 		l.modulate = Color(1, 1, 1, 0.45)
 		return l
 	var habitat: Array[String] = []
 	for b in world.biomes.era["biomes"].values():
 		if b.get("species", {}).has(sid):
 			habitat.append(b["name"])
-	var where := ", ".join(habitat) if not habitat.is_empty() else "arène du gardien"
+	if world.biomes.era.get("water_species", {}).has(sid) or sp.habitat == SpeciesData.Habitat.WATER:
+		habitat.append("rivières et étangs")
+	if sp.habitat == SpeciesData.Habitat.AIR:
+		habitat.append("dans les airs")
+	var where := ", ".join(habitat) if not habitat.is_empty() else ("arène du gardien" if boss else "lieu secret")
 	if lv == Codex.OBSERVED:
-		l.text = "  %s : observé. Habitat : %s. (Apprivoiser ou analyser un échantillon pour compléter)" % [sp.display_name, where]
+		l.text = "  %s%s : observé. %s, Trias %s. Vu : %s. (Apprivoiser ou analyser un échantillon pour compléter)" % [
+			num, sp.display_name, sp.size_text, sp.period.to_lower(), where]
 		l.modulate = Color(0.85, 0.85, 0.85)
 		return l
 	var roles: Array[String] = []
 	for r in sp.roles:
 		roles.append(ROLES[r])
-	l.text = "  %s : COMPLET. %s, %d PV, attaque %d, vitesse %d. Habitat : %s. Rôles : %s. Apprivoisement : %s." % [
-		sp.display_name, DIETS[sp.diet], int(sp.max_health), int(sp.attack_damage), int(sp.move_speed), where,
-		", ".join(roles) if not roles.is_empty() else "aucun", GameData.item_name(sp.brew_id())]
+	var tame := ("apprivoisable (%s)" % GameData.item_name(sp.brew_id())) if sp.tameable else "ne s'apprivoise pas"
+	l.text = "  %s%s : COMPLET. %s Taille %s. Régime : %s. Fossiles : %s. Trias %s.%s En jeu : %d PV, attaque %d, %s, %s%s. Vu : %s." % [
+		num, sp.display_name, sp.description, sp.size_text, sp.diet_text.to_lower(), sp.fossils, sp.period.to_lower(),
+		" (Connu par des fragments : apparence supposée.)" if sp.fragmentary else "",
+		int(sp.max_health), int(sp.attack_damage), tame, "rôles : " + ", ".join(roles) if not roles.is_empty() else "aucun rôle",
+		{0: "", 1: ", actif le jour", 2: ", nocturne"}[sp.activity], where]
 	l.modulate = Color(0.75, 1.0, 0.7)
 	return l
 

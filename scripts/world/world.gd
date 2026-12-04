@@ -17,6 +17,7 @@ var res_field: ResourceField = null
 var _debug_spawn := Vector2.INF
 var _debug_clock := -1.0
 var _debug_rain := false
+var _debug_zoo := false
 var _ambience: Ambience
 var _bridges: Node2D
 var _villages: Node2D
@@ -574,8 +575,12 @@ func _handle_cmdline() -> void:
 			# debug: --clock=DAY,FRACTION (fraction of the day, 0 = sunrise, 0.7 = nightfall)
 			var parts := a.get_slice("=", 1).split(",")
 			_debug_clock = (float(parts[0]) - 1.0 + float(parts[1])) * float(Clock.data()["day_seconds"])
+		elif a == "--zoo" and OS.is_debug_build():
+			_debug_zoo = true
 		elif a == "--rain" and OS.is_debug_build():
 			_debug_rain = true
+		elif a == "--bot=fauna":
+			add_child(preload("res://scripts/world/test_bot_fauna.gd").new())
 		elif a == "--bot=clock":
 			add_child(preload("res://scripts/world/test_bot_clock.gd").new())
 		elif a == "--bot=quest":
@@ -638,6 +643,8 @@ func _on_session_started(is_host: bool) -> void:
 		if _debug_rain:
 			clock.raining = true
 			_weather_t = 9999.0
+		if _debug_zoo:
+			get_tree().create_timer(0.5).timeout.connect(_spawn_zoo)
 		var rt := Timer.new()
 		rt.wait_time = 4.0 if res_field else WILD_RESPAWN_EVERY
 		rt.autostart = true
@@ -1089,6 +1096,9 @@ func _wildlife_bubble() -> void:
 				continue
 			spawn_wild(StringName(BiomeMap.weighted_pick(weights, rng)), pos)
 			near += 1
+		_spawn_habitat(p, players, rng, "water_species", "water_per_player", SpeciesData.Habitat.WATER)
+		_spawn_habitat(p, players, rng, "air_species", "air_per_player", SpeciesData.Habitat.AIR)
+		_spawn_hidden(p, rng)
 
 
 ## Host only. Keeps the wildlife population up: spawns far from every player, outside the safe zone.
@@ -1190,6 +1200,116 @@ func _tick_clock(delta: float) -> void:
 		_sync_clock.rpc(clock.t, clock.raining)
 
 
+## Debug (--zoo): one of every species of the era around the first player, swimmers in nearby water.
+func _spawn_zoo() -> void:
+	var me := local_player()
+	if me == null:
+		return
+	var land: Array[String] = []
+	var water: Array[String] = []
+	for sid in era_species():
+		if sid == era_boss():
+			continue
+		var sp: SpeciesData = load("res://data/species/%s.tres" % sid)
+		(water if sp.habitat == SpeciesData.Habitat.WATER else land).append(sid)
+	for i in land.size():
+		var d := spawn_wild(StringName(land[i]), me.position + Vector2((i % 8) * 64 - 224, (i / 8) * 56 - 150))
+		d.species.aggressive = false
+	var spots: Array[Vector2] = []
+	for y in range(-12, 13):
+		for x in range(-16, 17):
+			var pos := me.position + Vector2(x, y) * 32.0
+			if biomes.is_water(pos):
+				spots.append(pos)
+	for i in water.size():
+		if not spots.is_empty():
+			spawn_wild(StringName(water[i]), spots[(i * 7) % spots.size()])
+
+
+## Host. Swimmers in the rivers and ponds near a player, fliers in the sky around them.
+func _spawn_habitat(p: Node2D, players: Array[Node2D], rng: RandomNumberGenerator, list_key: String, per_key: String, habitat: int) -> void:
+	var weights := spawn_weights(biomes.era.get(list_key, {}))
+	if weights.is_empty():
+		return
+	var want := int(biomes.era.get(per_key, 0))
+	var near := 0
+	for d in dinos_root.get_children():
+		var dino := d as Dino
+		if not dino.is_tamed() and dino.species.habitat == habitat and dino.position.distance_to(p.position) < 1000.0:
+			near += 1
+	for tries in 40:
+		if near >= want:
+			return
+		var pos := p.position + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(350, 850)
+		if pos.x < 40 or pos.y < 40 or pos.x > world_size.x - 40 or pos.y > world_size.y - 40:
+			continue
+		if habitat == SpeciesData.Habitat.WATER and not biomes.is_water(pos):
+			continue
+		if players.any(func(o): return o.position.distance_to(pos) < 300.0):
+			continue
+		spawn_wild(StringName(BiomeMap.weighted_pick(weights, rng)), pos)
+		near += 1
+
+
+## Is the time / weather right for this hidden species to show up?
+func hidden_time_ok(rule: String) -> bool:
+	match rule:
+		"aube":
+			return clock.phase() == "aube"
+		"pluie":
+			return clock.raining
+		"nuit":
+			return clock.is_night()
+	return true   # "plateau", "riviere": any time
+
+
+## Is this spot a place where the hidden species of this rule lives?
+func hidden_place_ok(rule: String, pos: Vector2) -> bool:
+	var g: MapGen = biomes.gen
+	if g == null:
+		return false
+	var c := Vector2i(pos) / MapGen.CELL
+	if not g.inside(c):
+		return false
+	var i := g.idx(c)
+	match rule:
+		"aube", "riviere":
+			return g.river[i] == 1
+		"pluie":
+			return g.biome[i] == MapGen.BANKS and g.walkable(c) and g.river[i] == 0
+		"nuit":
+			return g.dense[i] == 1 and g.walkable(c)
+		"plateau":
+			for st in g.settlements:
+				if st["people"] == "resonants" and Vector2(st["cell"] - c).length() < 40.0:
+					return g.level[i] == 2 and g.walkable(c) and g.village[i] == 0
+			return false
+	return false
+
+
+## Host. Now and then, when its time and place are right near a player, a hidden species shows up
+## (one at a time). It slips away again when its time is over and nobody is close.
+func _spawn_hidden(p: Node2D, rng: RandomNumberGenerator) -> void:
+	var rules: Dictionary = biomes.era.get("hidden", {})
+	for sid in rules:
+		var rule: String = rules[sid]["rule"]
+		var alive: Dino = null
+		for d in dinos_root.get_children():
+			if String((d as Dino).species_id) == sid and not (d as Dino).is_tamed():
+				alive = d
+		if alive:
+			if not hidden_time_ok(rule) and players_root.get_children().all(func(o): return (o as Node2D).position.distance_to(alive.position) > 300.0):
+				alive.queue_free()
+			continue
+		if not hidden_time_ok(rule) or rng.randf() > float(rules[sid]["chance"]):
+			continue
+		for tries in 30:
+			var pos := p.position + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(250, 700)
+			if hidden_place_ok(rule, pos):
+				spawn_wild(StringName(sid), pos)
+				break
+
+
 ## Spawn weights of a biome adjusted to the time: carnivores come out at night, herbivores rest,
 ## and species only active by day or by night (SpeciesData.activity) appear at their time.
 func spawn_weights(base: Dictionary) -> Dictionary:
@@ -1277,10 +1397,21 @@ func era_species() -> Array[String]:
 		for sid in b.get("species", {}):
 			if not out.has(sid):
 				out.append(sid)
+	for key in ["water_species", "air_species", "hidden"]:
+		for sid in biomes.era.get(key, {}):
+			if not out.has(sid):
+				out.append(sid)
 	var boss := era_boss()
 	if boss != "" and not out.has(boss):
 		out.append(boss)
+	# journal order: the atlas numbering
+	out.sort_custom(func(a, b): return _atlas_no(a) < _atlas_no(b))
 	return out
+
+
+static func _atlas_no(sid: String) -> int:
+	var sp: SpeciesData = load("res://data/species/%s.tres" % sid)
+	return sp.atlas_no if sp and sp.atlas_no > 0 else 999
 
 
 ## Boss guarding the current era ("" if none): the species that unlocks the next era.
@@ -1556,7 +1687,7 @@ func _quit_with_report() -> void:
 			items += int(me.inv_view[id])
 	var fb := get_tree().get_first_node_in_group("bot")
 	if fb and "log_lines" in fb:
-		var tag := "CLOCK " if "_clock_run" in fb else "QUEST " if "_quest_run" in fb else "CODEX " if "_codex_run" in fb else "BRIDGE " if "_bridge" in fb else "WORK " if "_post" in fb else "HOME " if "_e0" in fb else "STRUCT " if "_uid" in fb else ("WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP "))
+		var tag := "FAUNA " if "_fauna" in fb else "CLOCK " if "_clock_run" in fb else "QUEST " if "_quest_run" in fb else "CODEX " if "_codex_run" in fb else "BRIDGE " if "_bridge" in fb else "WORK " if "_post" in fb else "HOME " if "_e0" in fb else "STRUCT " if "_uid" in fb else ("WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP "))
 		print(tag, " ".join(fb.log_lines))
 	var wb := get_tree().get_first_node_in_group("bot")
 	if wb and "arrows_fired" in wb:

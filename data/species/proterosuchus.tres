@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="SpeciesData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/species_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"proterosuchus"
+display_name = "Proterosuchus"
+era = 0
+diet = 1
+roles = Array[int]([2])
+acquisition = 0
+activity = 0
+max_health = 83.0
+move_speed = 80.0
+attack_damage = 8.0
+aggressive = true
+flee_chance = 0.6
+retaliates = false
+capture_base = 0.65
+atlas_no = 20
+size_text = "2–3 m"
+diet_text = "Carnivore"
+fossils = "Afrique du Sud"
+period = "Inférieur"
+description = "Archosauriforme au museau recourbé."
+fragmentary = false
+habitat = 0
+tameable = true
+hidden = ""
+sprite_scale = 1.0
+placeholder_color = Color(0.6, 0.5, 0.4, 1)
+placeholder_size = Vector2(24, 13)

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="SpeciesData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/species_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cynognathus"
+display_name = "Cynognathus"
+era = 0
+diet = 1
+roles = Array[int]([3])
+acquisition = 0
+activity = 0
+max_health = 50.0
+move_speed = 95.0
+attack_damage = 5.0
+aggressive = false
+flee_chance = 1.0
+retaliates = false
+capture_base = 0.75
+atlas_no = 44
+size_text = "1–1,5 m"
+diet_text = "Carnivore"
+fossils = "Afrique, Amérique du Sud"
+period = "Inférieur–moyen"
+description = "Cynodonte à dentition différenciée."
+fragmentary = false
+habitat = 0
+tameable = true
+hidden = ""
+sprite_scale = 1.0
+placeholder_color = Color(0.6, 0.5, 0.4, 1)
+placeholder_size = Vector2(18, 11)

@@ -518,10 +518,14 @@ func _do_capture() -> void:
 	var best: Dino = null
 	var best_score := -1.0
 	var missing_brew := ""
+	var wild_one: Dino = null
 	for d in get_tree().get_nodes_in_group("dinos"):
 		var dino := d as Dino
 		var dist := dino.global_position.distance_to(global_position)
 		if dino.is_tamed() or dino.is_boss() or dist > CAPTURE_RANGE:
+			continue
+		if not dino.species.tameable:
+			wild_one = dino
 			continue
 		var brew := String(dino.species.brew_id())
 		if inventory.count(brew) == 0:
@@ -532,7 +536,9 @@ func _do_capture() -> void:
 			best = dino
 			best_score = score
 	if best == null:
-		if missing_brew != "":
+		if wild_one and missing_brew == "":
+			world.notify.rpc_id(peer_id, "%s ne s'apprivoise pas : prélève un échantillon pour le labo" % wild_one.species.display_name)
+		elif missing_brew != "":
 			world.notify.rpc_id(peer_id, "Il te faut : " + GameData.item_name(StringName(missing_brew)))
 		else:
 			world.notify.rpc_id(peer_id, "Aucun dino à portée")

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="SpeciesData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/species_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"caviramus"
+display_name = "Caviramus"
+era = 0
+diet = 1
+roles = Array[int]([3])
+acquisition = 0
+activity = 0
+max_health = 39.0
+move_speed = 75.0
+attack_damage = 2.0
+aggressive = false
+flee_chance = 1.0
+retaliates = false
+capture_base = 0.79
+atlas_no = 35
+size_text = "taille incertaine"
+diet_text = "Régime débattu"
+fossils = "Suisse"
+period = "Supérieur"
+description = "Ptérosaure connu notamment par sa mandibule."
+fragmentary = true
+habitat = 2
+tameable = false
+hidden = ""
+sprite_scale = 1.0
+placeholder_color = Color(0.6, 0.5, 0.4, 1)
+placeholder_size = Vector2(17, 8)

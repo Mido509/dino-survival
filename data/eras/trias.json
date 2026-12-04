@@ -1,6 +1,9 @@
 {
   "name": "Trias",
-  "size": [9600, 7200],
+  "size": [
+    9600,
+    7200
+  ],
   "generator": "structured",
   "wild_per_player": 12,
   "noise_frequency": 0.0013,
@@ -10,27 +13,145 @@
     "plaine_aride": {
       "name": "Plaine aride",
       "moisture_max": -0.15,
-      "ground": [0.62, 0.42, 0.28],
-      "ground_alt": [0.56, 0.37, 0.25],
-      "resources": {"rocher": 5, "cycas": 3, "buisson": 2, "arbre": 1},
-      "species": {"coelophysis": 3, "desmatosuchus": 2}
+      "ground": [
+        0.62,
+        0.42,
+        0.28
+      ],
+      "ground_alt": [
+        0.56,
+        0.37,
+        0.25
+      ],
+      "resources": {
+        "rocher": 5,
+        "cycas": 3,
+        "buisson": 2,
+        "arbre": 1
+      },
+      "species": {
+        "coelophysis": 3,
+        "desmatosuchus": 2,
+        "aetosaurus": 2,
+        "placerias": 2,
+        "eodromaeus": 2,
+        "staurikosaurus": 1,
+        "ornithosuchus": 1,
+        "rauisuchus": 0.7,
+        "saurosuchus": 0.6,
+        "fasolasuchus": 0.3,
+        "cynognathus": 1,
+        "eoraptor": 1
+      }
     },
     "foret_fougeres": {
       "name": "Forêt de fougères",
       "moisture_min": -0.15,
       "moisture_max": 0.22,
-      "ground": [0.27, 0.42, 0.2],
-      "ground_alt": [0.24, 0.38, 0.18],
-      "resources": {"arbre": 6, "fougere": 4, "buisson": 3, "rocher": 1},
-      "species": {"plateosaurus": 3, "eoraptor": 3}
+      "ground": [
+        0.27,
+        0.42,
+        0.2
+      ],
+      "ground_alt": [
+        0.24,
+        0.38,
+        0.18
+      ],
+      "resources": {
+        "arbre": 6,
+        "fougere": 4,
+        "buisson": 3,
+        "rocher": 1
+      },
+      "species": {
+        "plateosaurus": 3,
+        "eoraptor": 3,
+        "panphagia": 2,
+        "saturnalia": 2,
+        "exaeretodon": 2,
+        "diademodon": 2,
+        "cynognathus": 1,
+        "prestosuchus": 0.6,
+        "batrachotomus": 0.6,
+        "smok": 0.5,
+        "brasilodon": 1,
+        "haramiyavia": 1,
+        "adelobasileus": 0.6,
+        "kuehneotherium": 0.6
+      }
     },
     "berges": {
       "name": "Berges",
       "moisture_min": 0.22,
-      "ground": [0.36, 0.38, 0.3],
-      "ground_alt": [0.3, 0.34, 0.3],
-      "resources": {"prele": 5, "buisson": 3, "arbre": 1},
-      "species": {"herrerasaurus": 2, "plateosaurus": 1}
+      "ground": [
+        0.36,
+        0.38,
+        0.3
+      ],
+      "ground_alt": [
+        0.3,
+        0.34,
+        0.3
+      ],
+      "resources": {
+        "prele": 5,
+        "buisson": 3,
+        "arbre": 1
+      },
+      "species": {
+        "hyperodapedon": 3,
+        "herrerasaurus": 2,
+        "proterosuchus": 2,
+        "plateosaurus": 1,
+        "placerias": 1,
+        "exaeretodon": 1
+      }
+    }
+  },
+  "water_species": {
+    "nothosaurus": 3,
+    "placodus": 2,
+    "mixosaurus": 3,
+    "keichousaurus": 3,
+    "henodus": 2,
+    "atopodentatus": 1.5,
+    "sclerocormus": 2,
+    "metoposaurus": 2.5,
+    "cyclotosaurus": 2,
+    "gerrothorax": 2.5,
+    "cymbospondylus": 0.5,
+    "shonisaurus": 0.3
+  },
+  "air_species": {
+    "eudimorphodon": 2,
+    "peteinosaurus": 2,
+    "preondactylus": 2,
+    "austriadactylus": 1.5,
+    "caviramus": 1
+  },
+  "water_per_player": 4,
+  "air_per_player": 2,
+  "hidden": {
+    "tanystropheus": {
+      "rule": "aube",
+      "chance": 0.25
+    },
+    "proganochelys": {
+      "rule": "pluie",
+      "chance": 0.15
+    },
+    "morganucodon": {
+      "rule": "nuit",
+      "chance": 0.15
+    },
+    "lystrosaurus": {
+      "rule": "plateau",
+      "chance": 0.12
+    },
+    "mastodonsaurus": {
+      "rule": "riviere",
+      "chance": 0.05
     }
   }
 }

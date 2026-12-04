@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="SpeciesData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/species_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"brasilodon"
+display_name = "Brasilodon"
+era = 0
+diet = 1
+roles = Array[int]([3])
+acquisition = 0
+activity = 2
+max_health = 21.0
+move_speed = 95.0
+attack_damage = 2.0
+aggressive = false
+flee_chance = 1.0
+retaliates = false
+capture_base = 0.84
+atlas_no = 37
+size_text = "0,1 m environ"
+diet_text = "Insectivore probable"
+fossils = "Brésil"
+period = "Supérieur"
+description = "Petit cynodonte proche des mammaliaformes."
+fragmentary = false
+habitat = 0
+tameable = false
+hidden = ""
+sprite_scale = 1.0
+placeholder_color = Color(0.6, 0.5, 0.4, 1)
+placeholder_size = Vector2(11, 6)

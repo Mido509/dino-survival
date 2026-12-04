@@ -25,6 +25,7 @@ func _init() -> void:
 	_test_bridges()
 	_test_villages()
 	_test_clock()
+	_test_atlas()
 	print("\n%d checks, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -422,3 +423,39 @@ func _test_clock() -> void:
 	var d := Clock.new()
 	d.load_dict(c.to_dict())
 	check(is_equal_approx(d.t, c.t), "clock saved and restored")
+
+
+func _test_atlas() -> void:
+	print("atlas trias")
+	var atlas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/atlas/trias.json"))
+	var ok_load := true
+	var ok_tex := true
+	var ok_text := true
+	var hidden := []
+	for e in atlas["species"]:
+		var sp: SpeciesData = load("res://data/species/%s.tres" % e["id"])
+		ok_load = ok_load and sp != null and sp.atlas_no == int(e["n"])
+		if sp == null:
+			continue
+		ok_tex = ok_tex and sp.texture() != null
+		ok_text = ok_text and sp.description != "" and sp.size_text != "" and sp.fossils != ""
+		if sp.hidden != "":
+			hidden.append(String(sp.id))
+	check(atlas["species"].size() == 50 and ok_load, "the 50 atlas animals exist as species")
+	check(ok_tex, "every species has its sprite")
+	check(ok_text, "every journal entry has the atlas text")
+	hidden.sort()
+	check(hidden == ["lystrosaurus", "mastodonsaurus", "morganucodon", "proganochelys", "tanystropheus"], "the 5 hidden species match the quest hints")
+	var era: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/eras/trias.json"))
+	var placed := {}
+	for b in era["biomes"].values():
+		for sid in b["species"]:
+			placed[sid] = true
+	for key in ["water_species", "air_species", "hidden"]:
+		for sid in era[key]:
+			placed[sid] = true
+	placed["postosuchus"] = true   # the era boss
+	check(placed.size() == 50, "every atlas animal can be met in the Trias")
+	var tany: SpeciesData = load("res://data/species/tanystropheus.tres")
+	var ptero: SpeciesData = load("res://data/species/eudimorphodon.tres")
+	check(tany.habitat == SpeciesData.Habitat.WATER and not tany.tameable and ptero.habitat == SpeciesData.Habitat.AIR, "swimmers and fliers have their habitat and are not tamed")

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="SpeciesData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/species_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"saurosuchus"
+display_name = "Saurosuchus"
+era = 0
+diet = 1
+roles = Array[int]([2])
+acquisition = 0
+activity = 0
+max_health = 187.0
+move_speed = 50.0
+attack_damage = 16.0
+aggressive = true
+flee_chance = 0.6
+retaliates = false
+capture_base = 0.33
+atlas_no = 10
+size_text = "6–7 m"
+diet_text = "Carnivore"
+fossils = "Argentine"
+period = "Supérieur"
+description = "Grand archosaure prédateur non dinosaurien."
+fragmentary = false
+habitat = 0
+tameable = true
+hidden = ""
+sprite_scale = 1.0
+placeholder_color = Color(0.6, 0.5, 0.4, 1)
+placeholder_size = Vector2(41, 17)

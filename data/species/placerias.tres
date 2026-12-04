@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="SpeciesData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/species_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"placerias"
+display_name = "Placerias"
+era = 0
+diet = 0
+roles = Array[int]([0, 1])
+acquisition = 0
+activity = 0
+max_health = 96.0
+move_speed = 62.0
+attack_damage = 5.0
+aggressive = false
+flee_chance = 0.0
+retaliates = true
+capture_base = 0.61
+atlas_no = 42
+size_text = "3 m"
+diet_text = "Herbivore"
+fossils = "États-Unis"
+period = "Supérieur"
+description = "Dicynodonte massif à défenses."
+fragmentary = false
+habitat = 0
+tameable = true
+hidden = ""
+sprite_scale = 1.0
+placeholder_color = Color(0.6, 0.5, 0.4, 1)
+placeholder_size = Vector2(32, 14)

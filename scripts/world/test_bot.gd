@@ -107,6 +107,8 @@ func _nearest_dino(me: Player, aggressive: bool) -> Dino:
 		var dino := d as Dino
 		if dino.is_tamed() or dino.species.aggressive != aggressive:
 			continue
+		if not aggressive and not (dino.species.peaceful_taming() and dino.species.tameable):
+			continue   # the bot carries a herbivore brew
 		var dist := dino.global_position.distance_to(me.global_position)
 		if dist < best_d:
 			best = dino
