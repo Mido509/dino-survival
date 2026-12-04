@@ -125,6 +125,11 @@ Tout est local à chaque joueur, rien ne passe par le réseau. Désactivé en he
 - Le shader du sol (`cliffs()` dans `shaders/ground_structured.gdshader`) calcule un relief lissé entre les centres des cellules, avec un seuil qui ondule au bruit : les bords des plateaux sont courbes au lieu de suivre la grille. L'ondulation ne mord que dans la cellule haute, celle qui est bloquée, donc le gameplay ne change pas.
 - Vue 3/4 : face rocheuse haute sur les chutes vers le sud (bord éclairé en haut, sombre au pied, facettes et fissures), faces de côté étroites à l'est (ombre) et à l'ouest (lumière), rebord fin sur les chutes vers le nord, ombre portée au pied.
 - Au pied des falaises, le sol bas reprend la tuile pleine de son terrain (`_full_tiles` dans world.gd) : plus d'herbe du plateau qui descend en escalier.
+- Chaque marche de niveau est lissée à part : une chute de deux niveaux ondule autant qu'une chute d'un niveau.
+- Au pied d'une falaise, le sol vient d'une seconde grille double construite avec les seules cellules basses (`dual_tile_image(atlas, true)`) : les transitions entre terrains bas sont gardées.
+- Les rampes n'ont ni face ni rebord : l'autotile dessine le chemin qui descend, ses bords restent organiques.
+- Sentiers : ils ne passent plus par l'autotile par cellules. Le shader les dessine en courbes à partir du masque des tracés lissés (`trails_soft`), avec un bord usé plus sombre. Les gués sont de l'eau dans l'atlas ; le long du sentier, le shader dessine une eau peu profonde avec des pierres de gué.
+- Plaine aride désaturée vers un ocre poussiéreux (couleurs retouchées dans `trias_atlas.png`, l'original RD est gardé dans les sources).
 - Texture de roche : `assets/decor/falaise_roche.png` (Retro Diffusion). Éboulis, rochers et touffes posés au pied et sur le rebord par `DecorChunk._cliff_decor`.
 
 ## Boss du Trias : Postosuchus géant

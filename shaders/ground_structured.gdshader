@@ -24,8 +24,11 @@ uniform sampler2D cliff_top : filter_nearest, repeat_enable;    // grass rim + r
 uniform bool has_edges = false;
 uniform sampler2D rock : filter_nearest, repeat_enable;   // cliff face texture for the organic cliffs
 uniform bool has_rock = false;
-uniform vec2 full_tile[6];   // atlas tile (column, row) filled with one terrain, per index-map terrain
+uniform sampler2D dual_low : filter_nearest;   // like dual_map, built from the lowest cells of each tile only
 uniform sampler2D trails : filter_nearest;
+uniform sampler2D trails_soft : filter_linear;   // same mask, smoothed: trails drawn as curves over the atlas
+uniform vec2 path_tile;                          // atlas tile filled with path
+uniform bool smooth_trails = false;
 uniform sampler2D index_map : filter_nearest;   // same image as the sprite texture
 uniform vec2 map_cells;
 uniform float cell = 32.0;
@@ -48,11 +51,14 @@ vec4 cell_at(vec2 c) {
 float lev(vec2 p) {
 	vec2 q = p / cell - 0.5;
 	vec2 i = floor(q); vec2 f = fract(q);
-	float a = cell_at(i).g; float b = cell_at(i + vec2(1, 0)).g;
-	float c = cell_at(i + vec2(0, 1)).g; float d = cell_at(i + vec2(1, 1)).g;
-	float h = mix(mix(a, b, f.x), mix(c, d, f.x), f.y) * 2.0;
+	vec4 g = vec4(cell_at(i).g, cell_at(i + vec2(1, 0)).g, cell_at(i + vec2(0, 1)).g, cell_at(i + vec2(1, 1)).g);
+	vec4 w = vec4((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
+	// each level boundary is blended on its own, so a two-level drop curves as much as a single one
 	float n = 0.04 + 0.34 * vnoise(p / 13.0) + 0.08 * vnoise(p / 4.0);
-	return floor(h + 0.5 - n);
+	float n2 = 0.04 + 0.34 * vnoise(p / 13.0 + 17.0) + 0.08 * vnoise(p / 4.0 + 5.0);
+	float l1 = dot(w, step(vec4(0.25), g));
+	float l2 = dot(w, step(vec4(0.75), g));
+	return step(0.5 + n, l1) + step(0.5 + n2, l2);
 }
 
 int terrain_of(vec4 m) { return int(floor(m.r * 8.0 + 0.5)); }
@@ -113,36 +119,25 @@ vec4 cliffs(vec4 c, vec2 px, vec4 here) {
 		|| cell_at(cc + vec2(-1, -1)).b > 0.4 || cell_at(cc + vec2(1, -1)).b > 0.4
 		|| cell_at(cc + vec2(-1, 1)).b > 0.4 || cell_at(cc + vec2(1, 1)).b > 0.4;
 	if (!near) return c;
+	// a ramp is a slope: no cliff on it, the autotile draws the path going down
+	if (terrain_of(here) == 4) return c;
 	float L = lev(px);
 	if (has_atlas) {
-		// the dual-grid tile under this pixel may mix in a higher plateau (grass running down the cliff);
-		// on the lower ground, take the ground from further away from the higher cells instead
+		// the dual-grid tile under this pixel may mix in a higher plateau (its grass would run down the cliff):
+		// on the lower ground, use the tile built from the low cells only, transitions between low terrains kept
 		vec2 dc = floor((px + cell * 0.5) / cell);
-		vec2 away = vec2(0.0);
-		bool mixed = false;
+		float minl = 9.0;
+		float maxl = 0.0;
 		for (int j = 0; j < 4; j++) {
-			vec2 k = dc - vec2(float(j % 2), float(j / 2));
-			if (cell_at(k).g * 2.0 > L + 0.5) { away += (px - (k + 0.5) * cell); mixed = true; }
+			vec4 m = cell_at(dc - vec2(float(j % 2), float(j / 2)));
+			if (terrain_of(m) == 4) continue;   // ramps blend with whatever is around them
+			minl = min(minl, m.g * 2.0); maxl = max(maxl, m.g * 2.0);
 		}
-		if (mixed) {
-			// terrain of this level: the cell itself, else the nearest neighbour on this level, towards "away" first
-			vec2 h = floor(px / cell);
-			vec2 d = abs(away.x) > abs(away.y) ? vec2(sign(away.x), 0.0) : vec2(0.0, away.y < 0.0 ? -1.0 : 1.0);
-			vec2 pick = vec2(1e5);
-			if (cell_at(h).g * 2.0 <= L + 0.5) pick = h;
-			else if (cell_at(h + d).g * 2.0 <= L + 0.5) pick = h + d;
-			else {
-				for (int j = 0; j < 8; j++) {
-					vec2 o = vec2(float(j % 3) - 1.0, float(j / 3) - 1.0);
-					if (j >= 4) o = vec2(float((j + 1) % 3) - 1.0, float((j + 1) / 3) - 1.0);
-					if (cell_at(h + o).g * 2.0 <= L + 0.5) { pick = h + o; break; }
-				}
-			}
-			int tl = pick.x < 1e4 ? terrain_of(cell_at(pick)) : -1;
-			if (tl >= 0) {
-				c = atlas_tile(full_tile[tl], mod(px, cell), px);
-				c.rgb *= 1.0 + 0.06 * L;
-			}
+		if (maxl > minl + 0.5 && L < minl + 0.5) {
+			vec2 dsz = vec2(textureSize(dual_low, 0));
+			vec2 t = floor(texture(dual_low, (dc + 0.5) / dsz).rg * 255.0 + 0.5);
+			c = atlas_tile(t, px + cell * 0.5 - dc * cell, px);
+			c.rgb *= 1.0 + 0.04 * L;
 		}
 	}
 	vec2 rs = vec2(textureSize(rock, 0));
@@ -222,6 +217,37 @@ void fragment() {
 		c = atlas_px(px);
 		margin = 1.0;
 		best = -1;
+		if (smooth_trails) {
+			float tv = texture(trails_soft, world / (map_cells * cell)).r;
+			float thr = 0.42 + 0.22 * vnoise(px / 7.0);
+			// ford or land, blended between cell centres so the change does not follow the grid
+			vec2 q = px / cell - 0.5;
+			vec2 qi = floor(q); vec2 qf = fract(q);
+			vec4 tt = vec4(float(terrain_of(cell_at(qi))), float(terrain_of(cell_at(qi + vec2(1, 0)))),
+				float(terrain_of(cell_at(qi + vec2(0, 1)))), float(terrain_of(cell_at(qi + vec2(1, 1)))));
+			vec4 qw = vec4((1.0 - qf.x) * (1.0 - qf.y), qf.x * (1.0 - qf.y), (1.0 - qf.x) * qf.y, qf.x * qf.y);
+			float fordness = dot(qw, vec4(equal(tt, vec4(5.0))));
+			float waterness = dot(qw, vec4(equal(tt, vec4(3.0))));
+			float fn = 0.4 + 0.2 * vnoise(px / 6.0);
+			int here_t = waterness > fn ? 3 : (fordness + waterness > fn ? 5 : 0);
+			if (tv > thr && here_t != 3) {
+				vec4 pc = atlas_tile(path_tile, mod(px, cell), px);
+				if (here_t == 5) {
+					// ford: shallow water over the path, stepping stones
+					vec4 wv = atlas_tile(vec2(0.0), mod(px + vec2(TIME * 3.0, 0.0), cell), px);
+					pc.rgb = mix(wv.rgb, pc.rgb, 0.4);
+					vec2 st = floor(px / 9.0);
+					vec2 sp = (fract(px / 9.0) - 0.5) * vec2(1.0, 1.4);
+					if (hash(st) > 0.72 && length(sp) < 0.3)
+						pc.rgb = vec3(0.58, 0.56, 0.52) * (sp.y < 0.0 ? 1.1 : 0.85);
+					if (tv < thr + 0.07) pc.rgb = mix(pc.rgb, vec3(0.8, 0.9, 0.93), 0.5);
+				} else if (tv < thr + 0.07) {
+					// darker worn edge where the path meets the ground around it
+					pc.rgb = mix(c.rgb, pc.rgb, 0.5) * 0.82;
+				}
+				c = pc;
+			}
+		}
 	}
 	// trails (8 px mask) over land
 	if (!has_atlas && best != 3 && best != 5) {
@@ -239,7 +265,7 @@ void fragment() {
 	// relief
 	vec4 here = cell_at(floor(px / cell));
 	float lvl = here.g * 2.0;
-	c.rgb *= 1.0 + 0.06 * lvl;
+	c.rgb *= 1.0 + 0.04 * lvl;
 	float ly = mod(px.y, cell);
 	if (has_rock) {
 		c = cliffs(c, px, here);

@@ -159,18 +159,23 @@ const T_FORET := 4
 const T_NAMES := ["eau", "berges", "sentier", "terre", "foret"]
 
 
-func cell_terrains() -> PackedByteArray:
+## with_paths false: trails are left out (the ground shader draws them as smooth curves), ramps and fords stay.
+func cell_terrains(with_paths := true) -> PackedByteArray:
 	var t := PackedByteArray()
 	t.resize(gen.cells.x * gen.cells.y)
 	for y in gen.cells.y:
 		for x in gen.cells.x:
 			var i := gen.idx(Vector2i(x, y))
 			var v: int = [T_TERRE, T_FORET, T_BERGES][gen.biome[i]]
-			if gen.path[i] == 1 or gen.cliff[i] == 2 or gen.river[i] == 2:
+			if not with_paths and gen.river[i] == 2:
+				v = T_EAU   # ford: water in the atlas, the shader draws the shallow crossing along the trail
+			elif (with_paths and gen.path[i] == 1) or gen.cliff[i] == 2 or gen.river[i] == 2:
 				v = T_SENTIER
 			elif gen.river[i] == 1:
 				v = T_EAU
 			t[i] = v
+	if not with_paths:
+		return t
 	# diagonal steps of a path get an extra cell, so the autotile draws a continuous trail
 	var add: Array[int] = []
 	for y in range(gen.cells.y - 1):
@@ -191,8 +196,10 @@ func cell_terrains() -> PackedByteArray:
 
 ## Dual grid: one tile per cell corner, chosen from the 4 cells around it.
 ## Returns an RG8 image of (cells + 1): R = atlas column, G = atlas row (raw bytes).
-func dual_tile_image(atlas: Dictionary) -> Image:
-	var t := cell_terrains()
+## low_only: tiles that straddle a level change are built from the lowest cells only (the higher cells take the
+## terrain of a low one), for the ground seen at the foot of a cliff.
+func dual_tile_image(atlas: Dictionary, low_only := false) -> Image:
+	var t := cell_terrains(false)
 	var sets: Array = atlas["sets"]
 	var masks: Dictionary = atlas["masks"]
 	var rows := int(atlas["rows_per_set"])
@@ -202,9 +209,20 @@ func dual_tile_image(atlas: Dictionary) -> Image:
 	for y in h:
 		for x in w:
 			var cs := []
+			var lv := []
 			for o in [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 0)]:
 				var c: Vector2i = (Vector2i(x, y) + o).clamp(Vector2i.ZERO, gen.cells - Vector2i.ONE)
 				cs.append(t[gen.idx(c)])
+				lv.append(-1 if gen.cliff[gen.idx(c)] == 2 else gen.level[gen.idx(c)])   # ramps keep their path
+			if low_only:
+				var minl: int = 9
+				for l in lv:
+					if l >= 0 and l < minl:
+						minl = l
+				var low_t: int = cs[lv.find(minl)] if minl < 9 else cs[0]
+				for k in 4:
+					if lv[k] > minl:
+						cs[k] = low_t
 			var up: int = cs.max()
 			var low: int = -1
 			for v in cs:
