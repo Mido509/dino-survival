@@ -14,6 +14,8 @@
 
 - Boss Postosuchus (600 PV, charge, morsure) dans son arène, échantillon pour le labo.
 - Formule de stats unique pour les espèces.
+- Bilan chiffré : `tools/balance_report.py` (rapport dans `docs/equilibrage/rapport_trias.md`, `--check` pour les alertes).
+- 2026-12-05 : première passe (#200) : la lance gagne en portée (42, fer 44) et en cadence (0,5 s) pour rester utile face à l'épée.
 
 ## À faire
 

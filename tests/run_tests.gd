@@ -657,6 +657,11 @@ func _test_tiers() -> void:
 	check(d.call("lance_cuivre") >= d.call("lance") * 1.2 and d.call("lance_fer") >= d.call("lance_cuivre") * 1.2, "spears: stone < copper < iron")
 	check(d.call("epee_cuivre") > d.call("epee") and d.call("epee_fer") > d.call("epee_cuivre"), "swords: stone < copper < iron")
 	check(d.call("arc_composite") > d.call("arc"), "composite bow beats the plain bow")
+	# Chantier 07 (#200): the spear trades damage per second for reach, it must keep a real role.
+	var dps := func(id): return float(GameData.weapon(id)["damage"]) / float(GameData.weapon(id)["cooldown"])
+	for t in [["lance", "epee"], ["lance_cuivre", "epee_cuivre"], ["lance_fer", "epee_fer"]]:
+		check(dps.call(t[1]) <= dps.call(t[0]) * 1.35, "%s keeps at least 3/4 of the %s DPS" % [t[0], t[1]])
+		check(float(GameData.weapon(t[0])["range"]) > Boss.BITE_RANGE, "%s reaches further than the boss bite" % t[0])
 	var inv := Inventory.new()
 	inv.items = {"lance": 1, "lance_cuivre": 1, "lance_fer": 1}
 	check(inv.best_of_family("lance") == "lance_fer", "the best spear carried is picked")
