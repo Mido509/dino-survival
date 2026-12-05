@@ -68,9 +68,9 @@
     "name": "Lance",
     "weapon": {
       "damage": 11,
-      "range": 34,
+      "range": 42,
       "arc": 30,
-      "cooldown": 0.6,
+      "cooldown": 0.5,
       "knockback": 15
     }
   },
@@ -229,9 +229,9 @@
     "tier": 2,
     "weapon": {
       "damage": 14,
-      "range": 34,
+      "range": 42,
       "arc": 30,
-      "cooldown": 0.6,
+      "cooldown": 0.5,
       "knockback": 18
     }
   },
@@ -305,9 +305,9 @@
     "tier": 3,
     "weapon": {
       "damage": 19,
-      "range": 36,
+      "range": 44,
       "arc": 30,
-      "cooldown": 0.6,
+      "cooldown": 0.5,
       "knockback": 22
     }
   },
