@@ -128,6 +128,7 @@ func is_boss() -> bool:
 
 var _knock := Vector2.ZERO
 var _repel_cd := 0.0
+var _at_field := false   # chasing a prey that stands just inside the safe zone, and touching it
 
 
 func take_hit(amount: float, from: Node2D, knockback: Vector2 = Vector2.ZERO) -> void:
@@ -219,10 +220,7 @@ func _physics_process(delta: float) -> void:
 		if species.aggressive and night:
 			speed *= float(Clock.data()["night"]["speed_mult"])
 		if species.aggressive and _target == null:
-			_target = _nearest_player(aggro)
-			# never picks a prey already inside the ship's safe zone
-			if world and _target and world.in_safe_zone(_target.global_position):
-				_target = null
+			_target = _nearest_player(aggro, true)   # never picks a prey already inside the safe zone
 		# a prey that fled into the safe zone: the chase goes on up to the edge, where the field pushes back
 		var prey_safe: bool = species.aggressive and world != null and _target != null \
 			and is_instance_valid(_target) and world.in_safe_zone(_target.global_position)
@@ -234,6 +232,7 @@ func _physics_process(delta: float) -> void:
 				_target = null
 			elif species.aggressive or species.retaliates:
 				dir = to.normalized() if to.length() > HIT_RANGE * 0.7 or prey_safe else Vector2.ZERO
+				_at_field = prey_safe and to.length() <= _reach(_target) + 6.0   # stuck against a prey standing just inside
 				if to.length() <= _reach(_target) and _attack_cd <= 0.0 and not prey_safe:
 					_attack_cd = ATTACK_COOLDOWN
 					var h: HealthComponent = _target.get("health")
@@ -263,7 +262,8 @@ func _physics_process(delta: float) -> void:
 			speed *= 0.4
 	if not is_tamed() and species.aggressive:
 		var w := get_tree().get_first_node_in_group("world")
-		if w and w.in_safe_zone(global_position + dir * 8.0):
+		if w and (_at_field or w.in_safe_zone(global_position + dir * 8.0)):
+			_at_field = false
 			dir = (global_position - w.ship_position()).normalized()   # turn back at the edge
 			_target = null   # gives up the chase
 			if _repel_cd <= 0.0:
@@ -427,11 +427,15 @@ func _find_player(peer: int) -> Player:
 	return null
 
 
-func _nearest_player(max_dist: float) -> Player:
+## skip_safe: ignores players inside the ship's safe zone (a sheltered player must not hide an exposed one).
+func _nearest_player(max_dist: float, skip_safe := false) -> Player:
 	var best: Player = null
 	var best_d := max_dist
+	var world := get_tree().get_first_node_in_group("world") if skip_safe else null
 	for p in get_tree().get_nodes_in_group("players"):
 		if (p as Player).is_down():
+			continue
+		if world and world.in_safe_zone((p as Node2D).global_position):
 			continue
 		var d := (p as Node2D).global_position.distance_to(global_position)
 		if d < best_d:
