@@ -87,7 +87,7 @@ Le développement a démarré le 2 décembre 2026 : 48 commits en 3 jours.
 
 - **Son et musique** : rien, aucun fichier audio.
 - **Animations** : le joueur est un rectangle de couleur dessiné par le code. Les dinos sont des sprites fixes animés par le code (rebond, battement d'ailes). Pas d'animation de marche ni d'attaque.
-- **Progression du Trias revue de bout en bout** : l'ordre du craft, des armes, de l'énergie et du moment où l'on est prêt pour le boss n'a pas été repensé pour la grande carte.
+- **Progression du Trias** : la boucle est conçue (chantier 07, 5 décembre), pas encore codée. 4 paliers sur 8 à 10 h, tiers bois, pierre, cuivre, fer, faim, offrande en 3 composants. Tâches : issues #219 à #227 et #234 à #236.
 - **Modules du vaisseau** : évoqués, pas conçus. Seul le module de labo existe.
 - **Ères suivantes** : le Jurassique est à concevoir (atlas, boss, carte structurée, évolution des Sauriens). Les ères au-delà ne sont pas définies.
 - **Histoire** : la prémisse existe (biologiste temporel, trois peuples). Il n'y a ni scénario, ni introduction, ni fin, ni raison donnée au voyage.
@@ -96,7 +96,7 @@ Le développement a démarré le 2 décembre 2026 : 48 commits en 3 jours.
 
 ## Questions de conception ouvertes
 
-1. **Boucle de progression du Trias** : quelles étapes entre l'arrivée et le boss ? Combien d'heures ? Quel rôle pour le journal (un pourcentage d'espèces documentées est-il requis pour partir) ?
+1. **Boucle de progression du Trias** : tranchée le 5 décembre (voir `chantiers/07_progression-equilibrage.md`, section Décisions). Le journal compte : 30 à 35 fiches complètes pour l'essence de l'offrande.
 2. **Modules du vaisseau** : lesquels, à quel prix, que débloquent-ils ?
 3. **But du biologiste** : que rapporte un journal complet ? Une récompense par ère ? Une fin ?
 4. **Rôle des peuples à long terme** : réputation alliée, commerce, aide contre le boss, suite des quêtes d'une ère à l'autre.

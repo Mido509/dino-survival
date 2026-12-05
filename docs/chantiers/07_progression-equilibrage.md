@@ -32,7 +32,17 @@ Kanban « Tests manuels », labels : `test:boss-saut`, `test:equilibrage`, `test
 
 ## Décisions
 
-_Aucune décision enregistrée dans ce chantier pour l'instant. Noter ici chaque choix validé par Mido, avec sa date._
+Document de travail : https://claude.ai/artifact/D4ntWrxeEwvuY6uhTEq72P (onglet « Boucle du Trias » : 4 paliers ; onglet « Recettes par palier » : cahier des charges du chantier 05).
+
+- 2026-12-04 : durée visée 8 à 10 h par ère, en solo. Paliers : arrivée (0 à 1 h 30), expansion (1 h 30 à 4 h), maîtrise (4 h à 7 h), gardien (7 h à 9 h).
+- 2026-12-04 : le boss s'ouvre par une offrande en 3 composants : cœur d'ancien (combat), sceau d'un peuple (un seul suffit, les autres aident contre le boss), essence temporelle (labo). Plus tard, des sous-composants pour fabriquer chacun.
+- 2026-12-04 : seuil du journal pour l'essence : 30 à 35 fiches complètes sur 50, réglable.
+- 2026-12-04 : élites (espèces existantes avec un attribut), 3 mini-boss (Reine des Coelophysis, vieux Fasolasuchus, Plateosaurus ancien), 3 boss de faction (Saurosuchus de l'épave, Prestosuchus sacré, Allosaurus venu du Jurassique).
+- 2026-12-04 : faim et nourriture à ajouter (chantier 05), cuisine plus tard.
+- 2026-12-05 : tiers de matériaux : bois, pierre, cuivre (palier 2, pied des falaises), fer (palier 3, plateau aride). Os et cuir servent aux armures, à la selle et aux repas. Autres minerais possibles plus tard.
+- 2026-12-05 : boss Postosuchus à 800 PV en solo (au lieu de 600), +60 % par joueur inchangé. À appliquer avec les armes de fer (#235).
+- 2026-12-05 : la monture demande une selle (palier 2). Deux nouveaux postes : séchoir à peaux et fonderie.
+- 2026-12-05 : ordre des chantiers après le 07 : 05, 06, 04, 03, 02.
 
 ## Démarrer une conversation sur ce chantier
 
