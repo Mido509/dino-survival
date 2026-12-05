@@ -31,6 +31,8 @@ func _init() -> void:
 	_test_map_bytes()
 	_test_exploration()
 	_test_stamina()
+	_test_food()
+	_test_data_links()
 	print("\n%d checks, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -598,6 +600,45 @@ func _test_stamina() -> void:
 		p._tick_speed(0.1)
 	check(p.stamina >= Player.STAMINA_RESTART and not p._exhausted, "stamina comes back after a rest")
 	p.free()
+
+
+func _test_food() -> void:
+	print("food")
+	check(Player.best_food({"viande": 2, "viande_grillee": 1}) == "viande_grillee", "cooked meat before raw meat")
+	check(Player.best_food({"viande_grillee": 1, "brochette_prele": 1}) == "brochette_prele", "the most filling meal first")
+	check(Player.best_food({"bois": 3}) == "", "nothing to eat")
+	check(float(GameData.food("viande").get("hp", 0)) < 0.0, "raw meat has a malus")
+	check(GameData.recipe_station("viande_grillee") == "feu_camp", "meals are cooked at the camp fire")
+	check(not bool(GameData.structures()["feu_camp"].get("zoned", false)), "camp fire goes anywhere")
+
+
+## Every recipe input, output, station and placeable points to something that exists.
+func _test_data_links() -> void:
+	print("data links")
+	var items := GameData.items()
+	var bad: Array[String] = []
+	var keys := {}
+	for id in GameData.recipes():
+		var r: Dictionary = GameData.recipes()[id]
+		if not items.has(id):
+			bad.append("recette sans objet : " + id)
+		for input in r["inputs"]:
+			if not items.has(input):
+				bad.append("%s : ingrédient inconnu %s" % [id, input])
+		var st := String(r.get("station", ""))
+		if st != "" and not GameData.structures().has(st):
+			bad.append("%s : poste inconnu %s" % [id, st])
+		var k := int(r["key"])
+		if keys.has(k):
+			bad.append("%s : clé %d déjà prise par %s" % [id, k, keys[k]])
+		keys[k] = id
+	for id in items:
+		var pl := String(items[id].get("placeable", ""))
+		if pl != "" and not GameData.structures().has(pl):
+			bad.append("%s : structure inconnue %s" % [id, pl])
+	for b in bad:
+		print("    ", b)
+	check(bad.is_empty(), "recipes, stations and placeables are consistent")
 
 
 func _test_map_bytes() -> void:

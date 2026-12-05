@@ -134,6 +134,7 @@ static func player_state(pl: Player) -> Dictionary:
 	return {
 		"pos": v2a(pl.position), "hp": pl.health.current_health,
 		"inventory": pl.inventory.to_dict(), "order": pl.ally_order, "equipped": pl.equipped,
+		"hunger": pl.hunger, "sated": pl.sated_t,
 	}
 
 

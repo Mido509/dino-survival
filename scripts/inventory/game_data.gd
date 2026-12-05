@@ -25,6 +25,16 @@ static func resource_nodes() -> Dictionary:
 	return _load("resource_nodes")
 
 
+## Hunger settings (data/survival.json).
+static func survival() -> Dictionary:
+	return _load("survival")
+
+
+## Food values of an item ({hunger, hp, sated_s}), empty if it cannot be eaten.
+static func food(id: String) -> Dictionary:
+	return items().get(id, {}).get("food", {})
+
+
 static func item_name(id: StringName) -> String:
 	return items().get(String(id), {}).get("name", String(id))
 

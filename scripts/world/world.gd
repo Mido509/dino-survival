@@ -109,7 +109,7 @@ func _setup_input() -> void:
 		"build_wall": [KEY_B], "build_gate": [KEY_G], "dismantle": [KEY_X],
 		"send_home": [KEY_V], "recall": [KEY_T], "sprint": [KEY_SHIFT],
 		"ui_craft": [KEY_C], "ui_inventory": [KEY_I], "ui_codex": [KEY_J], "ui_pause": [KEY_ESCAPE], "use_item": [KEY_F],
-		"save": [KEY_F5], "weapon_next": [KEY_TAB], "ui_map": [KEY_M],
+		"save": [KEY_F5], "weapon_next": [KEY_TAB], "ui_map": [KEY_M], "eat": [KEY_H],
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -194,6 +194,10 @@ func _build_scene() -> void:
 		var me := local_player()
 		if me:
 			me.request_place(id))
+	hud.eat_requested.connect(func(id):
+		var me := local_player()
+		if me:
+			me.request_eat(id))
 	hud.ship_deposit_requested.connect(func():
 		var me := local_player()
 		if me:
@@ -851,6 +855,8 @@ func _handle_cmdline() -> void:
 			add_child(preload("res://scripts/world/test_bot_wall.gd").new())
 		elif a == "--bot=field":
 			add_child(preload("res://scripts/world/test_bot_field.gd").new())
+		elif a == "--bot=survival":
+			add_child(preload("res://scripts/world/test_bot_survival.gd").new())
 		elif a == "--bot=weapons":
 			add_child(preload("res://scripts/world/test_bot_weapons.gd").new())
 		elif a.begins_with("--give=") and OS.is_debug_build():
@@ -1042,6 +1048,8 @@ func _on_player_registered(peer_id: int, sid: String) -> void:
 		for id in saved.get("inventory", {}):
 			p.inventory.add(id, int(saved["inventory"][id]))
 		p.ally_order = int(saved.get("order", 0)) as Dino.Order
+		p.hunger = float(saved.get("hunger", p.hunger))
+		p.sated_t = float(saved.get("sated", 0.0))
 		var eq: String = saved.get("equipped", "poing")
 		p.equipped = eq if eq == "poing" or p.inventory.count(eq) > 0 else "poing"
 		p._push_inventory()
@@ -2209,7 +2217,7 @@ func _quit_with_report() -> void:
 			items += int(me.inv_view[id])
 	var fb := get_tree().get_first_node_in_group("bot")
 	if fb and "log_lines" in fb:
-		var tag := "ZONE " if "_zone_run" in fb else "TRAVEL " if "_travel_run" in fb else "FAUNA " if "_fauna" in fb else "CLOCK " if "_clock_run" in fb else "QUEST " if "_quest_run" in fb else "CODEX " if "_codex_run" in fb else "BRIDGE " if "_bridge" in fb else "WORK " if "_post" in fb else "HOME " if "_e0" in fb else "STRUCT " if "_uid" in fb else ("WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP "))
+		var tag: String = fb.report_tag + " " if "report_tag" in fb else "ZONE " if "_zone_run" in fb else "TRAVEL " if "_travel_run" in fb else "FAUNA " if "_fauna" in fb else "CLOCK " if "_clock_run" in fb else "QUEST " if "_quest_run" in fb else "CODEX " if "_codex_run" in fb else "BRIDGE " if "_bridge" in fb else "WORK " if "_post" in fb else "HOME " if "_e0" in fb else "STRUCT " if "_uid" in fb else ("WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP "))
 		print(tag, " ".join(fb.log_lines))
 	var wb := get_tree().get_first_node_in_group("bot")
 	if wb and "arrows_fired" in wb:

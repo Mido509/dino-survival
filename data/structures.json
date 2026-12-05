@@ -88,5 +88,20 @@
     "range": 40,
     "work": true,
     "zoned": true
+  },
+  "feu_camp": {
+    "name": "Feu de camp",
+    "item": "feu_camp",
+    "size": [
+      12,
+      10
+    ],
+    "color": [
+      0.4,
+      0.3,
+      0.25
+    ],
+    "range": 40,
+    "light": 110
   }
 }
