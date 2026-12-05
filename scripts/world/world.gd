@@ -1023,6 +1023,7 @@ func _on_player_registered(peer_id: int, sid: String) -> void:
 		return
 	if peer_id != 1:
 		_sync_hold.rpc_id(peer_id, ship_hold.to_dict())
+		_sync_modules.rpc_id(peer_id, field.installed.keys())
 		if res_field:
 			res_field.send_full_state(peer_id)
 		_sync_progress.rpc_id(peer_id, bosses_defeated)
@@ -1127,6 +1128,12 @@ func load_world() -> bool:
 	field.energy = float(data["field"]["energy"])
 	ship_hold.items = data.get("hold", {}).duplicate()
 	codex.load_dict(data.get("codex", {}))
+	field.installed.clear()
+	for m in data.get("modules", []):
+		field.installed[String(m)] = true
+	if codex.lab_level >= int(Codex.data()["lab"]["boss_level"]):
+		field.installed["labo_avance"] = true   # saves from before the module system
+	field.level = mini(field.level, field.max_level())
 	quests.load_dict(data.get("quests", {}))
 	clock.load_dict(data.get("clock", {}))
 	if codex.busy() and data.has("saved_unix"):
@@ -1937,17 +1944,10 @@ func lab_request(pl: Player, action: String, item_id: String) -> void:
 		notify.rpc_id(pl.peer_id, "Le labo est dans le vaisseau")
 		return
 	if action == "install":
-		var module: String = Codex.data()["lab"]["module"]
-		if codex.lab_level >= int(Codex.data()["lab"]["boss_level"]):
-			notify.rpc_id(pl.peer_id, "Le labo est déjà amélioré")
-		elif pl.inventory.count(module) <= 0:
-			notify.rpc_id(pl.peer_id, "Il te faut : " + GameData.item_name(StringName(module)))
-		else:
-			pl.inventory.remove(module)
-			pl._push_inventory()
-			codex.lab_level = int(Codex.data()["lab"]["boss_level"])
-			notify.rpc("Labo amélioré : les spécimens de boss peuvent être analysés")
-			_push_codex()
+		install_module(pl, "labo_avance")
+		return
+	if action == "module":
+		install_module(pl, item_id)
 		return
 	if action != "analyse" or pl.inventory.count(item_id) <= 0:
 		return
@@ -1970,6 +1970,48 @@ func _tick_lab(delta: float) -> void:
 		var sp: SpeciesData = load("res://data/species/%s.tres" % done)
 		notify.rpc("Labo : analyse terminée, fiche complète (%s)" % (sp.display_name if sp else done))
 		_push_codex()
+
+
+## Host. Installs a ship module from the player's inventory (once; it travels with the ship).
+func install_module(pl: Player, id: String) -> void:
+	if not near_ship(pl.position):
+		notify.rpc_id(pl.peer_id, "Les modules s'installent à la console du vaisseau")
+		return
+	var why := field.module_refusal(id)
+	var item := String(field.module_def(id).get("item", ""))
+	if why == "" and pl.inventory.count(item) <= 0:
+		why = "Il te faut : " + GameData.item_name(StringName(item))
+	if why != "":
+		notify.rpc_id(pl.peer_id, why)
+		return
+	pl.inventory.remove(item)
+	pl._push_inventory()
+	field.installed[id] = true
+	_apply_modules()
+	notify.rpc("Module installé : %s" % field.module_def(id)["name"])
+	push_modules()
+	push_field()
+
+
+## Effects of the installed modules that live outside the field (the lab level).
+func _apply_modules() -> void:
+	if field.installed.has("labo_avance"):
+		codex.lab_level = maxi(codex.lab_level, int(field.module_def("labo_avance")["effect"].get("lab_level", 2)))
+		_push_codex()
+
+
+## Host only. Sends the installed modules to every peer.
+func push_modules() -> void:
+	_sync_modules.rpc(field.installed.keys())
+
+
+@rpc("authority", "call_local", "reliable")
+func _sync_modules(ids: Array) -> void:
+	if multiplayer.is_server():
+		return
+	field.installed.clear()
+	for m in ids:
+		field.installed[String(m)] = true
 
 
 ## Ship force field (host simulates, clients get level/energy). Replaces the fixed safe zone.

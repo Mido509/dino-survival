@@ -49,8 +49,37 @@ func mode_name() -> String:
 	return ["actif", "veille", "repos"][mode]
 
 
+## Reserve size: the base value, or more with a tank module.
 func max_energy() -> float:
-	return float(data["max_energy"])
+	var best := float(data["max_energy"])
+	for m in installed:
+		best = maxf(best, float(module_def(m).get("effect", {}).get("max_energy", 0)))
+	return best
+
+
+## Energy made every minute by the generator modules (the best one counts), field on or not.
+func generated_per_minute() -> float:
+	var best := 0.0
+	for m in installed:
+		best = maxf(best, float(module_def(m).get("effect", {}).get("energy_per_minute", 0)))
+	return best
+
+
+func module_def(id: String) -> Dictionary:
+	return data.get("modules", {}).get(id, {})
+
+
+## Why a module cannot be installed now ("" = it can). Item checks are the caller's.
+func module_refusal(id: String) -> String:
+	var def := module_def(id)
+	if def.is_empty():
+		return "Module inconnu"
+	if installed.has(id):
+		return "Déjà installé"
+	var req := String(def.get("requires", ""))
+	if req != "" and not installed.has(req):
+		return "Il faut d'abord : " + String(module_def(req).get("name", req))
+	return ""
 
 
 func is_up() -> bool:
@@ -81,6 +110,9 @@ func set_level(l: int) -> void:
 
 ## Returns true if the field just went down.
 func tick(delta: float) -> bool:
+	var gen := generated_per_minute()
+	if gen > 0.0:
+		energy = minf(max_energy(), energy + gen / 60.0 * delta)
 	if not is_up():
 		return false
 	energy = maxf(0.0, energy - drain_per_second() * delta)
