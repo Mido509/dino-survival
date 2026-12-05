@@ -35,6 +35,7 @@ func _physics_process(delta: float) -> void:
 				# second run: only check what the lab did during the absence
 				_codex_run = 2
 				_log("boss_done_offline", c.level("postosuchus") == Codex.COMPLETE and not c.busy())
+				_log("module_saved", world.field.installed.has("labo_avance"))
 				_step = 9
 				return
 			var e0: float = world.field.energy
@@ -50,7 +51,7 @@ func _physics_process(delta: float) -> void:
 			me.request_lab("analyse", "echantillon_postosuchus")
 			_log("boss_needs_module", me.inventory.count("echantillon_postosuchus") == 1 and not c.busy())
 			me.request_lab("install", "module_labo")
-			_log("lab_upgraded", c.lab_level == 2 and me.inventory.count("module_labo") == 0)
+			_log("lab_upgraded", c.lab_level == 2 and me.inventory.count("module_labo") == 0 and world.field.installed.has("labo_avance"))
 			world.codex_harvested("fougere")
 			world.codex_harvested("rocher")
 			_log("flora", c.level("flore:fougere") == Codex.COMPLETE and c.level("flore:rocher") == 0)

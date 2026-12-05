@@ -273,6 +273,24 @@ func _test_force_field() -> void:
 	check(f.level == 4 and f.radius() == 600.0, "back to the chosen level when someone returns")
 	f.installed.clear()
 	f.set_level(3)
+	check(is_equal_approx(f.max_energy(), 100.0) and f.generated_per_minute() == 0.0, "no module: 100 max, no generation")
+	check(f.module_refusal("generateur_2") != "" and f.module_refusal("generateur_1") == "", "generator 2 needs generator 1")
+	f.installed["reservoir"] = true
+	f.installed["generateur_1"] = true
+	check(is_equal_approx(f.max_energy(), 250.0), "tank module: 250 max")
+	f.mode = ForceField.REST
+	f.energy = 10.0
+	f.tick(600.0)
+	check(is_equal_approx(f.energy, 20.0), "generator 1: +1 per minute, even at rest")
+	f.installed["generateur_2"] = true
+	f.tick(60.0)
+	check(is_equal_approx(f.energy, 22.0), "generator 2: 2 per minute in total")
+	f.energy = 249.5
+	f.tick(600.0)
+	check(is_equal_approx(f.energy, 250.0), "generation stops at the reserve size")
+	check(f.module_refusal("reservoir") != "", "a module installs once")
+	f.mode = ForceField.ACTIVE
+	f.installed.clear()
 	f.set_level(0)
 	e = f.energy
 	f.tick(600.0)

@@ -234,6 +234,7 @@ func refresh(me: Player, world: Node) -> void:
 			ship_bar.value = f.energy
 			_refresh_eras(world)
 			_refresh_hold(world)
+			_refresh_modules(world, me)
 			_refresh_travel_row(ship_travel_row, world, "vaisseau")
 			ship_info.text = "Niveau %d / %d   rayon %d px   %s\nCharbon porté : %d" % [f.level, f.max_level(), f.radius(),
 				"consommation %d/min" % int(f.per_minute()) if f.level > 0 else "éteint", int(me.inv_view.get("charbon", 0))]
@@ -410,6 +411,16 @@ func _build_ship_panel() -> void:
 	hold_grid = GridContainer.new()
 	hold_grid.columns = 3
 	body.add_child(hold_grid)
+	modules_button = Button.new()
+	modules_button.text = "Modules"
+	modules_button.add_theme_font_size_override("font_size", FONT)
+	modules_button.focus_mode = Control.FOCUS_NONE
+	modules_button.modulate = Color(1, 0.85, 0.4)
+	modules_button.pressed.connect(func(): modules_box.visible = not modules_box.visible)
+	body.add_child(modules_button)
+	modules_box = VBoxContainer.new()
+	modules_box.visible = false   # folded: the ship panel is already tall
+	body.add_child(modules_box)
 	var t := _label("Voyager (saut : %d énergie, vote du groupe)" % 20)
 	t.modulate = Color(1, 0.85, 0.4)
 	body.add_child(t)
@@ -484,6 +495,56 @@ func _refresh_travel_row(row: Container, world: Node, here: String) -> void:
 		row.add_child(b)
 	if not any:
 		row.add_child(_label("Aucune pierre activée : va les toucher sur la carte."))
+
+
+var modules_box: VBoxContainer
+var modules_button: Button
+var _modules_hash := 0
+
+
+## Ship modules: installed ones, and an install button when the player carries one that fits.
+func _refresh_modules(world: Node, me: Player) -> void:
+	var f: ForceField = world.field
+	var mods: Dictionary = f.data.get("modules", {})
+	var h := [f.installed.keys(), me.inv_view].hash()
+	if h == _modules_hash:
+		return
+	_modules_hash = h
+	var n_ready := mods.keys().filter(func(m): return not f.installed.has(m) and f.module_refusal(m) == "" \
+		and int(me.inv_view.get(String(mods[m].get("item", "")), 0)) > 0).size()
+	modules_button.text = "Modules (%d / %d installés)%s" % [f.installed.size(), mods.size(), ", %d à installer" % n_ready if n_ready > 0 else ""]
+	for c in modules_box.get_children():
+		c.queue_free()
+	for id in mods:
+		var def: Dictionary = mods[id]
+		var row := HBoxContainer.new()
+		modules_box.add_child(row)
+		var item := String(def.get("item", ""))
+		var status := ""
+		var can := false
+		if f.installed.has(id):
+			status = "installé"
+		else:
+			var why := f.module_refusal(id)
+			if why != "":
+				status = why.to_lower()
+			elif int(me.inv_view.get(item, 0)) > 0:
+				can = true
+			elif GameData.items().has(item):
+				status = "il faut : " + GameData.item_name(StringName(item))
+			else:
+				status = "recette à venir"
+		var l := _label("%s (palier %d) : %s%s" % [def["name"], int(def.get("tier", 0)), def.get("text", ""), "" if status == "" else "   [%s]" % status])
+		l.modulate = Color(0.6, 1.0, 0.6) if f.installed.has(id) else Color.WHITE
+		row.add_child(l)
+		if can:
+			var b := Button.new()
+			b.text = "Installer"
+			b.add_theme_font_size_override("font_size", FONT)
+			b.focus_mode = Control.FOCUS_NONE
+			var mid: String = id
+			b.pressed.connect(func(): lab_requested.emit("module", mid))
+			row.add_child(b)
 
 
 var hold_grid: GridContainer
