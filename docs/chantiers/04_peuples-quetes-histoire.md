@@ -19,9 +19,10 @@
 
 ## À faire
 
-- [ ] Écrire l'histoire : pourquoi le biologiste voyage, ce qu'il cherche, comment ça finit.
-- [ ] Introduction jouable et première heure guidée.
-- [ ] Plus de quêtes pour une carte 12 fois plus grande (à juger après les tests).
+La liste des tâches vit dans les issues GitHub, pas ici. Une issue fermée = fait.
+
+- [Tâches de dev du chantier](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A04-peuples-quetes-histoire%22%20label%3Adev)
+- [Tout le chantier (dev, décisions, tests)](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A04-peuples-quetes-histoire%22)
 
 ## Questions de conception ouvertes
 
