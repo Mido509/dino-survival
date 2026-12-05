@@ -8,6 +8,13 @@ signal player_registered(peer_id: int, stable_id: String)
 signal player_left(peer_id: int)
 
 const DEFAULT_PORT := 24680
+
+
+## Port used when none is given: DINO_TEST_PORT in the environment if set (tests run side by side),
+## otherwise DEFAULT_PORT.
+static func default_port() -> int:
+	var env := OS.get_environment("DINO_TEST_PORT")
+	return int(env) if env.is_valid_int() else DEFAULT_PORT
 ## Design: 4 players at launch, maybe more later. Never hard-code 4 elsewhere.
 var max_players := 4
 
@@ -106,7 +113,9 @@ func _ready() -> void:
 	multiplayer.server_disconnected.connect(func(): session_failed.emit(_refusal if _refusal != "" else "hôte déconnecté"))
 
 
-func host(port: int = DEFAULT_PORT) -> Error:
+func host(port: int = 0) -> Error:
+	if port <= 0:
+		port = default_port()
 	var peer := ENetMultiplayerPeer.new()
 	# One spare ENet slot: a player over the limit must connect to hear "serveur plein".
 	var err := peer.create_server(port, max_players)
@@ -138,7 +147,9 @@ func host_dedicated(port: int) -> Error:
 	return OK
 
 
-func join(address: String, port: int = DEFAULT_PORT) -> Error:
+func join(address: String, port: int = 0) -> Error:
+	if port <= 0:
+		port = default_port()
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_client(address, port)
 	if err != OK:

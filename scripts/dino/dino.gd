@@ -175,6 +175,10 @@ func _on_down(source: int) -> void:
 		var killer := _find_player(source)
 		if killer:
 			killer.give("viande", 1 + int(species.max_health / 40.0))
+			var surv := GameData.survival()
+			if species.max_health >= float(surv.get("hide_min_health", 80)):
+				killer.give("cuir", 1 + int(species.max_health / float(surv.get("leather_per_health", 90))))
+				killer.give("os", 1 + int(species.max_health / float(surv.get("bone_per_health", 120))))
 			var w := get_tree().get_first_node_in_group("world")
 			if w:
 				w.codex_sample_drop(String(species_id), killer)

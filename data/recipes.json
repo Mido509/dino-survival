@@ -269,5 +269,64 @@
     "count": 1,
     "key": 29,
     "station": "etabli"
+  },
+  "sechoir": {
+    "inputs": {
+      "bois": 6,
+      "fibre": 4,
+      "cuir": 2
+    },
+    "count": 1,
+    "key": 30
+  },
+  "armure_cuir": {
+    "inputs": {
+      "cuir": 6,
+      "fibre": 3
+    },
+    "count": 1,
+    "key": 31,
+    "station": "sechoir"
+  },
+  "armure_cuir_cloute": {
+    "inputs": {
+      "cuir": 6,
+      "lingot_cuivre": 2,
+      "os": 2
+    },
+    "count": 1,
+    "key": 32,
+    "station": "sechoir",
+    "unlock": "reine_coelophysis"
+  },
+  "selle": {
+    "inputs": {
+      "cuir": 4,
+      "fibre": 2,
+      "bois": 2
+    },
+    "count": 1,
+    "key": 33,
+    "station": "sechoir"
+  },
+  "ragout": {
+    "inputs": {
+      "viande": 2,
+      "fougere": 1,
+      "prele": 1,
+      "os": 1
+    },
+    "count": 1,
+    "key": 34,
+    "station": "feu_camp"
+  },
+  "rations": {
+    "inputs": {
+      "ragout": 2,
+      "cuir": 1
+    },
+    "count": 1,
+    "key": 35,
+    "station": "feu_camp"
   }
 }

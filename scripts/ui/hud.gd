@@ -175,7 +175,11 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- per-frame update
 
+var _world: Node
+
+
 func refresh(me: Player, world: Node) -> void:
+	_world = world
 	if me == null:
 		return
 	health_bar.max_value = me.health.max_health
@@ -671,7 +675,11 @@ func _fill_craft_list(inv: Dictionary) -> void:
 		for id in ids:
 			if GameData.recipe_station(id) != station:
 				continue
-			craft_list.add_child(_recipe_row(id, recipes[id], inv, near))
+			var row := _recipe_row(id, recipes[id], inv, near)
+			if _world and not _world.recipe_unlocked(id):
+				(row.get_child(0) as Button).disabled = true
+				(row.get_child(1) as RichTextLabel).text = "recette à découvrir"
+			craft_list.add_child(row)
 
 
 func _recipe_row(id: String, r: Dictionary, inv: Dictionary, near: bool) -> HBoxContainer:

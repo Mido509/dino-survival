@@ -119,6 +119,9 @@ func _physics_process(delta: float) -> void:
 			if _t < 0.3:
 				return
 			me.request_mount()
+			_log("needs_saddle", me.mount_name == "")   # no saddle carried: refused
+			me.inventory.add("selle", 1)
+			me.request_mount()
 			_log("riding", me.mount_name == String(_mount.name))
 			_p0 = me.position
 			wanted_dir = _open_dir(me)

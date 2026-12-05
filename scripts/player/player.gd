@@ -242,7 +242,7 @@ func _tick_hunger(delta: float) -> void:
 	else:
 		hunger = maxf(0.0, hunger - float(s.get("hunger_per_minute", 2.5)) / 60.0 * delta)
 	if hunger <= 0.0 and not is_down():
-		health.apply_damage(float(s.get("starving_hp_per_second", 0.25)) * delta, 0)
+		health.apply_damage(float(s.get("starving_hp_per_second", 0.25)) * delta, 0, true)
 
 
 ## Food to eat when none is named: the best cooked food carried, raw meat last.
@@ -295,7 +295,7 @@ func _do_eat(item_id: String) -> void:
 	if hp > 0.0:
 		health.heal(hp)
 	elif hp < 0.0:
-		health.apply_damage(minf(-hp, health.current_health - 1.0), 0)   # raw meat hurts, never kills
+		health.apply_damage(minf(-hp, health.current_health - 1.0), 0, true)   # raw meat hurts, never kills
 	var msg := "Mangé : %s" % GameData.item_name(StringName(item_id))
 	if hp < 0.0:
 		msg += " (cru : -%d PV)" % int(-hp)
@@ -346,6 +346,10 @@ func _do_mount() -> void:
 		return
 	var d := mount_near()
 	if d == null:
+		return
+	var saddle := String(GameData.survival().get("mount_item", ""))
+	if saddle != "" and inventory.count(saddle) == 0:
+		get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "Il te faut une selle pour monter (séchoir à peaux)")
 		return
 	mount_name = d.name
 	d.rider_peer = peer_id
@@ -807,6 +811,9 @@ func _do_craft(key: int) -> void:
 	var world := get_tree().get_first_node_in_group("world")
 	if recipe == "":
 		return
+	if not world.recipe_unlocked(recipe):
+		world.notify.rpc_id(peer_id, "Recette encore inconnue")
+		return
 	var station := GameData.recipe_station(recipe)
 	if not world.near_station(global_position, station):
 		world.notify.rpc_id(peer_id, "Il faut être près : %s" % GameData.station_name(station).to_lower())
@@ -827,7 +834,22 @@ func give(item: String, n: int) -> void:
 	get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "+%d %s" % [n, GameData.item_name(StringName(item))])
 
 
+## Best armor carried ("" = none): it is worn automatically.
+static func best_armor(inv: Dictionary) -> String:
+	var best := ""
+	var best_v := 0.0
+	for id in inv:
+		var v := float(GameData.items().get(id, {}).get("armor", 0))
+		if v > best_v and int(inv[id]) > 0:
+			best = String(id)
+			best_v = v
+	return best
+
+
 func _push_inventory() -> void:
+	if health:
+		var armor := best_armor(inventory.items)
+		health.damage_factor = 1.0 - float(GameData.items().get(armor, {}).get("armor", 0))
 	if peer_id == multiplayer.get_unique_id():
 		inv_view = inventory.to_dict()
 	else:

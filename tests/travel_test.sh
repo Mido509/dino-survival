@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 line=$(grep "^TRAVEL" /tmp/travel.log); echo "$line"
 ok=1
 for want in sprint_faster=true stamina_used=true stones=4 asleep=true switched_on=true at_ship=true energy_paid=true \
-            back_at_stone=true asleep_refused=true saved_stone=true coelophysis_no_saddle=true riding=true ride_faster=true \
+            back_at_stone=true asleep_refused=true saved_stone=true coelophysis_no_saddle=true needs_saddle=true riding=true ride_faster=true \
             mount_carries=true thrown_off=true back_in_saddle=true got_off=true; do
   echo "$line" | grep -q "\b$want\b" || { echo "attendu : $want"; ok=0; }
 done
