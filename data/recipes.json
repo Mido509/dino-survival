@@ -424,5 +424,16 @@
     "count": 1,
     "key": 45,
     "station": "fonderie"
+  },
+  "balise_avant_poste": {
+    "inputs": {
+      "lingot_cuivre": 4,
+      "pierre": 8,
+      "bois": 4,
+      "charbon": 2
+    },
+    "count": 1,
+    "key": 46,
+    "station": "fonderie"
   }
 }

@@ -226,6 +226,10 @@ func _build_scene() -> void:
 		var me := local_player()
 		if me:
 			me.request_jump(target))
+	hud.outpost_requested.connect(func(action, item_id):
+		var me := local_player()
+		if me:
+			me.request_outpost(action, item_id))
 	hud.travel_requested.connect(func(dest):
 		var me := local_player()
 		if me:
@@ -564,6 +568,10 @@ func waystone_near(pos: Vector2) -> Waystone:
 ## Where a player can travel to: the ship plus every stone switched on. [[id, label], ...]
 func travel_destinations() -> Array:
 	var out := [["vaisseau", "Vaisseau"]]
+	var i := 0
+	for o in outposts():
+		i += 1
+		out.append([String(o.name), "Avant-poste %d" % i])
 	if _waystones:
 		for w in _waystones.get_children():
 			if (w as Waystone).active:
@@ -634,7 +642,7 @@ func _apply_waystones() -> void:
 ## Host only. Travel from the ship or from a stone that is on, to another destination.
 func travel_request(p: Player, dest_id: String) -> void:
 	var here := waystone_near(p.position)
-	var at_ship := near_ship(p.position)
+	var at_ship := near_ship(p.position) or outpost_near(p.position, 60.0) != null
 	if not at_ship and (here == null or not here.active):
 		notify.rpc_id(p.peer_id, "Il faut être au vaisseau ou près d'une pierre de passage active")
 		return
@@ -643,6 +651,10 @@ func travel_request(p: Player, dest_id: String) -> void:
 	if dest_id == "vaisseau":
 		dest = ship_position() + Vector2(0, 26)
 		label = "le vaisseau"
+	elif outpost_by_name(dest_id):
+		var op := outpost_by_name(dest_id)
+		dest = op.position + Vector2(0, 20)
+		label = "l'avant-poste"
 	else:
 		var ws := waystone(dest_id)
 		if ws and ws.active:
@@ -865,6 +877,8 @@ func _handle_cmdline() -> void:
 			add_child(preload("res://scripts/world/test_bot_iron.gd").new())
 		elif a == "--bot=modules":
 			add_child(preload("res://scripts/world/test_bot_modules.gd").new())
+		elif a == "--bot=outpost":
+			add_child(preload("res://scripts/world/test_bot_outpost.gd").new())
 		elif a == "--bot=weapons":
 			add_child(preload("res://scripts/world/test_bot_weapons.gd").new())
 		elif a.begins_with("--give=") and OS.is_debug_build():
@@ -1196,6 +1210,7 @@ func _load_era(target: String, state: Dictionary) -> void:
 		var placed := place_structure(st["kind"], SaveGame.a2v(st["pos"]), int(st.get("rot", 0)))
 		placed.stock = st.get("stock", {}).duplicate()
 		placed.progress = st.get("progress", {}).duplicate()
+		placed.energy = float(st.get("energy", 0.0))
 	for w in state.get("workers", []):
 		var post := post_near(SaveGame.a2v(w["post"]), 2.0)
 		if post == null:
@@ -2049,6 +2064,127 @@ var ship_marker: ShipMarker
 
 
 ## Inside the active force field? (false when the field is down)
+# --- Outposts -------------------------------------------------------------------------------
+## Placed beacons far from the ship: a 300 px build zone, a small field with its own charcoal reserve,
+## a chest, and a passage stone. Tuning in data/ship.json, "outpost".
+
+func outposts() -> Array:
+	return structures_root.get_children().filter(func(s): return (s as Structure).is_outpost() and not s.is_queued_for_deletion())
+
+
+func outpost_near(pos: Vector2, dist := 34.0) -> Structure:
+	for o in outposts():
+		if (o as Structure).position.distance_to(pos) <= dist:
+			return o
+	return null
+
+
+func outpost_by_name(n: String) -> Structure:
+	var st := structures_root.get_node_or_null(n) as Structure
+	return st if st and st.is_outpost() else null
+
+
+## Why an outpost cannot go here ("" = it can): far from the ship and from the others, a few per era.
+func outpost_refusal(pos: Vector2) -> String:
+	var cfg := Structure.ocfg()
+	var min_d := float(cfg.get("min_distance", 2500))
+	if outposts().size() >= int(cfg.get("max_per_era", 2)):
+		return "Déjà %d avant-postes sur cette carte : démonte-en un d'abord" % int(cfg.get("max_per_era", 2))
+	if pos.distance_to(ship_position()) < min_d:
+		return "Trop près du vaisseau : un avant-poste se pose à plus de %d px" % int(min_d)
+	for o in outposts():
+		if (o as Structure).position.distance_to(pos) < min_d:
+			return "Trop près d'un autre avant-poste"
+	return ""
+
+
+## Host. Outpost fields: active with a player in their zone, standby with only working dinos, rest otherwise.
+func _tick_outposts(delta: float) -> void:
+	var cfg := Structure.ocfg()
+	var drain := float(cfg.get("per_minute", 1)) / 60.0
+	for o in outposts():
+		var st := o as Structure
+		var r := float(st.def.get("build_radius", 300))
+		var m := ForceField.REST
+		for p in players_root.get_children():
+			if (p as Node2D).position.distance_to(st.position) <= r:
+				m = ForceField.ACTIVE
+				break
+		if m == ForceField.REST:
+			for s2 in structures_root.get_children():
+				if (s2 as Structure).is_post() and (s2 as Structure).workers > 0 and (s2 as Node2D).position.distance_to(st.position) <= r:
+					m = ForceField.STANDBY
+					break
+		st.field_mode = m
+		if m != ForceField.REST and st.energy > 0.0:
+			st.energy = maxf(0.0, st.energy - drain * delta)
+			if st.energy <= 0.0:
+				notify.rpc("Le champ de l'avant-poste s'est éteint : plus de charbon")
+
+
+## Host only. Energy and mode of every outpost, to every peer.
+func push_outposts() -> void:
+	var out := []
+	for o in outposts():
+		out.append([String(o.name), (o as Structure).energy, (o as Structure).field_mode, (o as Structure).stock])
+	if not out.is_empty():
+		_sync_outposts.rpc(out)
+
+
+@rpc("authority", "call_local", "unreliable")
+func _sync_outposts(list: Array) -> void:
+	for e in list:
+		var st := outpost_by_name(String(e[0]))
+		if st:
+			if not multiplayer.is_server():
+				st.energy = float(e[1])
+				st.field_mode = int(e[2])
+				st.stock = (e[3] as Dictionary).duplicate()
+			st.queue_redraw()
+
+
+## Host. A player at an outpost: fuel its field, fill or empty its chest.
+func outpost_request(pl: Player, action: String, item_id: String) -> void:
+	var st := outpost_near(pl.position, 60.0)
+	if st == null:
+		notify.rpc_id(pl.peer_id, "Il faut être près d'un avant-poste")
+		return
+	match action:
+		"fuel":
+			var cfg := Structure.ocfg()
+			var per := float(field.data["energy_per_fuel"].get("charbon", 10))
+			var room := int(floor((float(cfg.get("max_energy", 50)) - st.energy) / per))
+			var used := mini(pl.inventory.count("charbon"), room)
+			if used <= 0:
+				notify.rpc_id(pl.peer_id, "Réserve pleine" if room <= 0 else "Pas de charbon sur toi")
+				return
+			pl.inventory.remove("charbon", used)
+			st.energy += used * per
+			notify.rpc_id(pl.peer_id, "Avant-poste : +%d d'énergie (%d charbon)" % [int(used * per), used])
+		"store":
+			var chest := Inventory.new()
+			chest.items = st.stock
+			if pl.move_resources_to(chest) == 0:
+				notify.rpc_id(pl.peer_id, "Aucune ressource à déposer")
+			st.stock = chest.items
+		"take":
+			var n := int(st.stock.get(item_id, 0))
+			if n > 0:
+				st.stock.erase(item_id)
+				pl.inventory.add(item_id, n)
+	pl._push_inventory()
+	push_outposts()
+
+
+## Centre of the field that protects pos (an outpost's, or the ship's).
+func safe_centre(pos: Vector2) -> Vector2:
+	for o in outposts():
+		var st := o as Structure
+		if st.field_up() and pos.distance_to(st.position) < st.field_radius() + 12.0:
+			return st.position
+	return ship_position()
+
+
 ## Healing speed of allies in the field: doubled by the infirmary module.
 func ally_heal_factor() -> float:
 	var best := 1.0
@@ -2058,15 +2194,26 @@ func ally_heal_factor() -> float:
 
 
 func in_safe_zone(pos: Vector2) -> bool:
-	return pos.distance_to(ship_position()) < field.radius()
+	if pos.distance_to(ship_position()) < field.radius():
+		return true
+	for o in outposts():
+		if (o as Structure).field_up() and pos.distance_to((o as Structure).position) < (o as Structure).field_radius():
+			return true
+	return false
 
 
 func near_ship(pos: Vector2) -> bool:
 	return pos.distance_to(ship_position()) <= float(field.data["console_range"])
 
 
-## Host only. A carnivore was pushed back by the field.
-func field_repelled(attack_damage: float) -> void:
+## Host only. A carnivore was pushed back by the field (the outpost's one if it stands in it).
+func field_repelled(attack_damage: float, at := Vector2.INF) -> void:
+	if at != Vector2.INF:
+		for o in outposts():
+			var st := o as Structure
+			if st.field_up() and at.distance_to(st.position) < st.field_radius() + 12.0:
+				st.energy = maxf(0.0, st.energy - attack_damage * float(field.data["repel_cost_per_damage"]))
+				return
 	if field.repel(attack_damage):
 		_field_down()
 
@@ -2112,6 +2259,7 @@ func _physics_process(delta: float) -> void:
 	_tick_lab(delta)
 	_tick_waystones(delta)
 	_tick_exploration(delta)
+	_tick_outposts(delta)
 	if not _vote.is_empty():
 		_vote["t_left"] -= delta
 		if _vote["t_left"] <= 0.0:
@@ -2121,6 +2269,7 @@ func _physics_process(delta: float) -> void:
 		_field_sync_t = 0.5
 		_update_field_mode()
 		push_field()
+		push_outposts()
 
 
 ## Host only. Active while a player is in the ship's build zone, standby while only working

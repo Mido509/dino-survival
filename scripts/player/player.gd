@@ -154,6 +154,8 @@ func _physics_process(delta: float) -> void:
 				world.hud.toggle_post()
 			elif world.villager_near(global_position):
 				world.hud.open_dialogue(world.villager_near(global_position))
+			elif world.outpost_near(global_position):
+				world.hud.open_outpost(world.outpost_near(global_position))
 			elif world.waystone_near(global_position):
 				world.hud.open_travel(world.waystone_near(global_position))
 			elif mount_near() != null:
@@ -547,6 +549,11 @@ func _do_place(item_id: String) -> void:
 		var slot := Structure.wall_slot(global_position, facing)
 		pos = slot[0]
 		rot = slot[1]
+	if bool(GameData.structures()[kind].get("outpost", false)):
+		var why: String = world.outpost_refusal(pos)
+		if why != "":
+			world.notify.rpc_id(peer_id, why)
+			return
 	if bool(GameData.structures()[kind].get("zoned", false)) and not world.in_build_zone(pos):
 		world.notify.rpc_id(peer_id, "Hors de la zone de construction : pose-le près du vaisseau ou d'un avant-poste")
 		return
@@ -587,6 +594,10 @@ func _do_dismantle() -> void:
 	if best == null:
 		world.notify.rpc_id(peer_id, "Rien à démonter")
 		return
+	if best.is_outpost():
+		for k in best.stock:   # the chest empties into the bag of whoever takes the outpost down
+			inventory.add(k, int(best.stock[k]))
+		best.stock.clear()
 	var item: String = world.dismantle(best)
 	if item != "":
 		give(item, 1)
@@ -1103,6 +1114,22 @@ func _do_hold(action: String, item_id: String) -> void:
 	_push_inventory()
 	world.push_hold()
 
+
+
+# --- Outposts -------------------------------------------------------------------------------
+
+## At an outpost: "fuel" (charcoal into its reserve), "store" (resources into its chest), "take" an item.
+func request_outpost(action: String, item_id: String) -> void:
+	if multiplayer.is_server():
+		get_tree().get_first_node_in_group("world").outpost_request(self, action, item_id)
+	else:
+		_server_outpost.rpc_id(1, action, item_id)
+
+
+@rpc("any_peer", "reliable")
+func _server_outpost(action: String, item_id: String) -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
+		get_tree().get_first_node_in_group("world").outpost_request(self, action, item_id)
 
 
 # --- Work posts ----------------------------------------------------------------------------

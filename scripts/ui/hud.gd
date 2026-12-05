@@ -165,6 +165,7 @@ func _ready() -> void:
 	_build_codex_panel()
 	_build_talk_panel()
 	_build_travel_panel()
+	_build_outpost_panel()
 	map_view = MapView.new()
 	map_view.set_anchors_preset(Control.PRESET_FULL_RECT)
 	map_view.hide()
@@ -233,6 +234,8 @@ func refresh(me: Player, world: Node) -> void:
 		field_label.modulate = Color(1, 0.45, 0.4)
 	if post_panel.visible:
 		_refresh_post(world, me)
+	if outpost_panel.visible:
+		_refresh_outpost(world, me)
 	if travel_panel.visible:
 		if not is_instance_valid(_travel_from) or me.position.distance_to(_travel_from.position) > Waystone.USE_RANGE * 2.0:
 			travel_panel.hide()
@@ -334,7 +337,8 @@ func toggle_pause(can_save: bool) -> void:
 
 func any_panel_open() -> bool:
 	return craft_panel.visible or inv_panel.visible or pause_panel.visible or ship_panel.visible or post_panel.visible \
-		or codex_panel.visible or talk_panel.visible or travel_panel.visible or map_view.visible or keys_panel.visible
+		or codex_panel.visible or talk_panel.visible or travel_panel.visible or map_view.visible or keys_panel.visible \
+		or outpost_panel.visible
 
 
 func close_panels() -> void:
@@ -349,6 +353,7 @@ func close_panels() -> void:
 	codex_panel.hide()
 	talk_panel.hide()
 	travel_panel.hide()
+	outpost_panel.hide()
 
 
 var post_panel: PanelContainer
@@ -483,12 +488,14 @@ func open_travel(ws: Waystone) -> void:
 func _refresh_travel_row(row: Container, world: Node, here: String) -> void:
 	var cost := int(world.field.data["waystone_cost"])
 	var dests: Array = world.travel_destinations()
-	var active: bool = here == "vaisseau" or world.waystones_on.has(here)
+	var active: bool = here == "vaisseau" or world.waystones_on.has(here) or world.outpost_by_name(here) != null
 	var h := [dests, here, active, world.field.energy >= cost].hash()
 	if _travel_hashes.get(row, 0) == h:
 		return
 	_travel_hashes[row] = h
-	if row == _travel_list:
+	if row == outpost_travel_row:
+		pass
+	elif row == _travel_list:
 		(travel_panel.get_meta("info") as Label).text = ("Voyager vers (%d énergie du vaisseau, 3 s sans bouger) :" % cost) if active \
 			else "Cette pierre dort encore."
 	else:
@@ -514,6 +521,81 @@ func _refresh_travel_row(row: Container, world: Node, here: String) -> void:
 		row.add_child(b)
 	if not any:
 		row.add_child(_label("Aucune pierre activée : va les toucher sur la carte."))
+
+
+# --- Outpost [F] ------------------------------------------------------------------------------
+
+signal outpost_requested(action: String, item_id: String)
+
+var outpost_panel: PanelContainer
+var outpost_info: Label
+var outpost_grid: GridContainer
+var outpost_travel_row: HFlowContainer
+var _outpost: Structure
+var _outpost_hash := 0
+
+
+func _build_outpost_panel() -> void:
+	outpost_panel = _panel(Vector2(260, 150), "Avant-poste  [F]")
+	var body: VBoxContainer = outpost_panel.get_meta("body")
+	outpost_info = _label("")
+	body.add_child(outpost_info)
+	var row := HBoxContainer.new()
+	body.add_child(row)
+	for spec in [["Déposer le charbon", "fuel"], ["Tout déposer au coffre", "store"]]:
+		var b := Button.new()
+		b.text = spec[0]
+		b.add_theme_font_size_override("font_size", FONT)
+		b.focus_mode = Control.FOCUS_NONE
+		var action: String = spec[1]
+		b.pressed.connect(func(): outpost_requested.emit(action, ""))
+		row.add_child(b)
+	var ct := _label("Coffre")
+	ct.modulate = Color(1, 0.85, 0.4)
+	body.add_child(ct)
+	outpost_grid = GridContainer.new()
+	outpost_grid.columns = 3
+	body.add_child(outpost_grid)
+	var tt := _label("Pierre de passage (énergie du vaisseau)")
+	tt.modulate = Color(1, 0.85, 0.4)
+	body.add_child(tt)
+	outpost_travel_row = HFlowContainer.new()
+	body.add_child(outpost_travel_row)
+
+
+func open_outpost(st: Structure) -> void:
+	close_panels()
+	_outpost = st
+	_outpost_hash = 0
+	outpost_panel.show()
+
+
+func _refresh_outpost(world: Node, me: Player) -> void:
+	if not is_instance_valid(_outpost) or me.position.distance_to(_outpost.position) > 60.0:
+		outpost_panel.hide()
+		return
+	var cfg := Structure.ocfg()
+	var state := "repos (personne autour)" if _outpost.field_mode == ForceField.REST else ("actif" if _outpost.field_mode == ForceField.ACTIVE else "veille")
+	outpost_info.text = "Champ %d px : %s%s\nÉnergie %d / %d (1 charbon = %d)   Charbon porté : %d" % [int(cfg.get("field_radius", 150)), state,
+		"" if _outpost.energy > 0.0 else ", ÉTEINT", _outpost.energy, int(cfg.get("max_energy", 50)),
+		int(world.field.data["energy_per_fuel"].get("charbon", 10)), int(me.inv_view.get("charbon", 0))]
+	_refresh_travel_row(outpost_travel_row, world, String(_outpost.name))
+	var h := _outpost.stock.hash()
+	if h == _outpost_hash:
+		return
+	_outpost_hash = h
+	for c in outpost_grid.get_children():
+		c.queue_free()
+	if _outpost.stock.is_empty():
+		outpost_grid.add_child(_label("vide"))
+	for id in _outpost.stock:
+		var b := Button.new()
+		b.text = "%s x%d" % [GameData.item_name(StringName(id)), int(_outpost.stock[id])]
+		b.add_theme_font_size_override("font_size", FONT)
+		b.focus_mode = Control.FOCUS_NONE
+		var item_id: String = id
+		b.pressed.connect(func(): outpost_requested.emit("take", item_id))
+		outpost_grid.add_child(b)
 
 
 var modules_box: VBoxContainer

@@ -356,5 +356,9 @@
   },
   "piece_epave": {
     "name": "Pièce d'épave"
+  },
+  "balise_avant_poste": {
+    "name": "Balise d'avant-poste",
+    "placeable": "avant_poste"
   }
 }

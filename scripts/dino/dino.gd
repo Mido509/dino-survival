@@ -268,11 +268,11 @@ func _physics_process(delta: float) -> void:
 		var w := get_tree().get_first_node_in_group("world")
 		if w and (_at_field or w.in_safe_zone(global_position + dir * 8.0)):
 			_at_field = false
-			dir = (global_position - w.ship_position()).normalized()   # turn back at the edge
+			dir = (global_position - w.safe_centre(global_position + dir * 8.0)).normalized()   # turn back at the edge
 			_target = null   # gives up the chase
 			if _repel_cd <= 0.0:
 				_repel_cd = 1.0
-				w.field_repelled(species.attack_damage)   # resistance: pushing back costs energy
+				w.field_repelled(species.attack_damage, global_position)   # resistance: pushing back costs energy
 	if not is_tamed():
 		dir = _habitat_steer(dir)
 	velocity = dir * speed + _knock

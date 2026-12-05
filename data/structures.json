@@ -133,5 +133,22 @@
     ],
     "range": 40,
     "zoned": true
+  },
+  "avant_poste": {
+    "name": "Avant-poste",
+    "item": "balise_avant_poste",
+    "size": [
+      14,
+      14
+    ],
+    "color": [
+      0.55,
+      0.6,
+      0.68
+    ],
+    "range": 40,
+    "build_radius": 300,
+    "outpost": true,
+    "light": 90
   }
 }

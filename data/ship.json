@@ -96,5 +96,14 @@
       "effect": {},
       "text": "Niveau 4 du champ (600 px)"
     }
+  },
+  "outpost": {
+    "_doc": "Avant-postes (#242) : posés à plus de min_distance du vaisseau et des autres, max_per_era par ère. Petit champ d'un niveau, réserve propre remplie au charbon, mêmes modes que le vaisseau (actif, veille, repos).",
+    "min_distance": 2500,
+    "max_per_era": 2,
+    "field_radius": 150,
+    "per_minute": 1,
+    "max_energy": 50,
+    "start_energy": 0
   }
 }
