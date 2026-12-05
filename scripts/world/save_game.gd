@@ -39,6 +39,8 @@ static func read_map(world_name: String, era: String, seed: int) -> PackedByteAr
 
 ## Removes the saved maps of a world (when a new world takes its name).
 static func delete_maps(world_name: String) -> void:
+	if not DirAccess.dir_exists_absolute(DIR):
+		return
 	var prefix := world_name.validate_filename() + "."
 	for f in DirAccess.get_files_at(DIR):
 		if f.begins_with(prefix) and f.ends_with(".map"):
