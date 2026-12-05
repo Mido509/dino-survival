@@ -861,6 +861,8 @@ func _handle_cmdline() -> void:
 			add_child(preload("res://scripts/world/test_bot_copper.gd").new())
 		elif a == "--bot=hide":
 			add_child(preload("res://scripts/world/test_bot_hide.gd").new())
+		elif a == "--bot=iron":
+			add_child(preload("res://scripts/world/test_bot_iron.gd").new())
 		elif a == "--bot=weapons":
 			add_child(preload("res://scripts/world/test_bot_weapons.gd").new())
 		elif a.begins_with("--give=") and OS.is_debug_build():

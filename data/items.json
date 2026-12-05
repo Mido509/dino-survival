@@ -294,5 +294,49 @@
       "hp": 20,
       "sated_s": 900
     }
+  },
+  "lingot_fer": {
+    "name": "Lingot de fer",
+    "resource": true
+  },
+  "lance_fer": {
+    "name": "Lance de fer",
+    "family": "lance",
+    "tier": 3,
+    "weapon": {
+      "damage": 19,
+      "range": 36,
+      "arc": 30,
+      "cooldown": 0.6,
+      "knockback": 22
+    }
+  },
+  "epee_fer": {
+    "name": "Épée de fer",
+    "family": "epee",
+    "tier": 3,
+    "weapon": {
+      "damage": 17,
+      "range": 25,
+      "arc": 120,
+      "cooldown": 0.35,
+      "knockback": 14
+    }
+  },
+  "arc_composite": {
+    "name": "Arc composite",
+    "family": "arc",
+    "tier": 2,
+    "weapon": {
+      "damage": 10,
+      "range": 200,
+      "cooldown": 0.6,
+      "projectile_speed": 260,
+      "ammo": "fleche"
+    }
+  },
+  "armure_fer": {
+    "name": "Armure de fer",
+    "armor": 0.4
   }
 }

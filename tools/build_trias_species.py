@@ -23,7 +23,7 @@ def stats(s):
     herb = not carn   # herbivores, omnivores and debated diets (Proganochelys, Henodus)
     aggressive = kind == "land" and carn and m >= 2.0
     if s.get("boss"):
-        return dict(max_health=600.0, move_speed=60.0, attack_damage=22.0, aggressive=True, flee_chance=0.0,
+        return dict(max_health=800.0, move_speed=60.0, attack_damage=22.0, aggressive=True, flee_chance=0.0,
                     retaliates=False, capture_base=0.1, roles=[2], diet=1, tameable=False)
     hp = round(min(300, 20 + 24 * m))
     if kind == "land" and aggressive:
