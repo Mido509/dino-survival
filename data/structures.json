@@ -103,5 +103,20 @@
     ],
     "range": 40,
     "light": 110
+  },
+  "fonderie": {
+    "name": "Fonderie",
+    "item": "fonderie",
+    "size": [
+      16,
+      14
+    ],
+    "color": [
+      0.5,
+      0.32,
+      0.22
+    ],
+    "range": 40,
+    "zoned": true
   }
 }

@@ -202,5 +202,72 @@
     "count": 1,
     "key": 22,
     "station": "feu_camp"
+  },
+  "pioche_silex": {
+    "inputs": {
+      "bois": 2,
+      "pierre": 3,
+      "fibre": 2
+    },
+    "count": 1,
+    "key": 23,
+    "station": "etabli"
+  },
+  "fonderie": {
+    "inputs": {
+      "pierre": 12,
+      "charbon": 4,
+      "bois": 2
+    },
+    "count": 1,
+    "key": 24
+  },
+  "lingot_cuivre": {
+    "inputs": {
+      "minerai_cuivre": 2,
+      "charbon": 1
+    },
+    "count": 1,
+    "key": 25,
+    "station": "fonderie"
+  },
+  "lance_cuivre": {
+    "inputs": {
+      "bois": 3,
+      "lingot_cuivre": 2,
+      "fibre": 2
+    },
+    "count": 1,
+    "key": 26,
+    "station": "etabli"
+  },
+  "epee_cuivre": {
+    "inputs": {
+      "bois": 1,
+      "lingot_cuivre": 3,
+      "fibre": 1
+    },
+    "count": 1,
+    "key": 27,
+    "station": "etabli"
+  },
+  "fleche_cuivre": {
+    "inputs": {
+      "bois": 1,
+      "lingot_cuivre": 1,
+      "fibre": 1
+    },
+    "count": 5,
+    "key": 28,
+    "station": "etabli"
+  },
+  "pioche_cuivre": {
+    "inputs": {
+      "bois": 2,
+      "lingot_cuivre": 3
+    },
+    "count": 1,
+    "key": 29,
+    "station": "etabli"
   }
 }

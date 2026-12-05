@@ -533,6 +533,14 @@ func _test_big_map() -> void:
 	check(g.walkable(g.ship_cell) and g.ship_cell.x < g.coast[g.ship_cell.y] - 20, "the ship stands on land, away from the sea")
 	check(g.settlements.size() == 3 and g.pois.size() > 100, "villages and many more points of interest")
 	check(not g.walkable(Vector2i(g.cells.x - 3, g.cells.y / 2)), "nobody walks on the sea")
+	# ore veins: copper at the foot of cliffs beyond 2500 px, iron on the plateau beyond 7000 px
+	var ship := g.world_of(g.ship_cell)
+	var cu := g.nodes.filter(func(n): return n["kind"] == "filon_cuivre")
+	var fe := g.nodes.filter(func(n): return n["kind"] == "filon_fer")
+	print("    filons : %d cuivre, %d fer" % [cu.size(), fe.size()])
+	check(cu.size() > 100 and cu.all(func(n): return n["pos"].distance_to(ship) > MapGen.COPPER_MIN_PX - 20.0), "copper veins, never near the ship")
+	check(fe.size() > 60 and fe.all(func(n): return n["pos"].distance_to(ship) > MapGen.IRON_MIN_PX - 20.0), "iron veins, far out on the plateau")
+	check(g.nodes[g.nodes.size() - 1]["kind"].begins_with("filon_"), "veins come after the other resources (old uids unchanged)")
 	# passage stones: one per village and one by the arena, all on free land
 	var spots := []
 	for st in g.settlements:

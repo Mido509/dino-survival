@@ -95,7 +95,8 @@
     }
   },
   "fleche": {
-    "name": "Flèche"
+    "name": "Flèche",
+    "ammo_of": "fleche"
   },
   "offrande_postosuchus": {
     "name": "Offrande au Postosuchus",
@@ -199,5 +200,60 @@
       "hunger": 45,
       "hp": 10
     }
+  },
+  "pioche_silex": {
+    "name": "Pioche en silex",
+    "tool": "pioche",
+    "tier": 1
+  },
+  "pioche_cuivre": {
+    "name": "Pioche de cuivre",
+    "tool": "pioche",
+    "tier": 2
+  },
+  "minerai_cuivre": {
+    "name": "Minerai de cuivre",
+    "resource": true
+  },
+  "lingot_cuivre": {
+    "name": "Lingot de cuivre",
+    "resource": true
+  },
+  "fonderie": {
+    "name": "Fonderie",
+    "placeable": "fonderie"
+  },
+  "lance_cuivre": {
+    "name": "Lance de cuivre",
+    "family": "lance",
+    "tier": 2,
+    "weapon": {
+      "damage": 14,
+      "range": 34,
+      "arc": 30,
+      "cooldown": 0.6,
+      "knockback": 18
+    }
+  },
+  "epee_cuivre": {
+    "name": "Épée de cuivre",
+    "family": "epee",
+    "tier": 2,
+    "weapon": {
+      "damage": 13,
+      "range": 24,
+      "arc": 120,
+      "cooldown": 0.35,
+      "knockback": 12
+    }
+  },
+  "fleche_cuivre": {
+    "name": "Flèche de cuivre",
+    "ammo_of": "fleche",
+    "damage_bonus": 4
+  },
+  "minerai_fer": {
+    "name": "Minerai de fer",
+    "resource": true
   }
 }

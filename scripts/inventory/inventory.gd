@@ -51,5 +51,43 @@ func has_tool(tool: String) -> bool:
 	return false
 
 
+## Best tier of a tool kind carried (0 = none). Items without a tier count as tier 1.
+func tool_tier(tool: String) -> int:
+	var best := 0
+	for id in items:
+		var def: Dictionary = GameData.items().get(id, {})
+		if def.get("tool", "") == tool and count(id) > 0:
+			best = maxi(best, int(def.get("tier", 1)))
+	return best
+
+
+## Best item of a weapon family carried ("lance" -> lance_fer, lance_cuivre or lance), "" if none.
+func best_of_family(family: String) -> String:
+	var best := ""
+	var best_t := -1
+	for id in items:
+		if count(id) <= 0:
+			continue
+		var def: Dictionary = GameData.items().get(id, {})
+		if String(def.get("family", id)) == family and def.has("weapon"):
+			var t := int(def.get("tier", 1))
+			if t > best_t:
+				best = id
+				best_t = t
+	return best
+
+
+## Best ammunition of a kind carried ("fleche" -> fleche_cuivre before fleche), "" if none.
+func best_ammo(kind: String) -> String:
+	var best := ""
+	var best_b := -INF
+	for id in items:
+		var def: Dictionary = GameData.items().get(id, {})
+		if def.get("ammo_of", "") == kind and count(id) > 0 and float(def.get("damage_bonus", 0)) > best_b:
+			best = id
+			best_b = float(def.get("damage_bonus", 0))
+	return best
+
+
 func to_dict() -> Dictionary:
 	return items.duplicate()
