@@ -33,6 +33,7 @@ func _init() -> void:
 	_test_stamina()
 	_test_food()
 	_test_data_links()
+	_test_tiers()
 	print("\n%d checks, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -647,6 +648,25 @@ func _test_data_links() -> void:
 	for b in bad:
 		print("    ", b)
 	check(bad.is_empty(), "recipes, stations and placeables are consistent")
+
+
+## Each tier hits clearly harder than the one before (about +30 %), and the boss needs iron.
+func _test_tiers() -> void:
+	print("tiers")
+	var d := func(id): return float(GameData.weapon(id)["damage"])
+	check(d.call("lance_cuivre") >= d.call("lance") * 1.2 and d.call("lance_fer") >= d.call("lance_cuivre") * 1.2, "spears: stone < copper < iron")
+	check(d.call("epee_cuivre") > d.call("epee") and d.call("epee_fer") > d.call("epee_cuivre"), "swords: stone < copper < iron")
+	check(d.call("arc_composite") > d.call("arc"), "composite bow beats the plain bow")
+	var inv := Inventory.new()
+	inv.items = {"lance": 1, "lance_cuivre": 1, "lance_fer": 1}
+	check(inv.best_of_family("lance") == "lance_fer", "the best spear carried is picked")
+	inv.items = {"pioche_silex": 1}
+	check(inv.tool_tier("pioche") == 1 and int(GameData.resource_nodes()["filon_fer"]["tier"]) == 2, "a flint pickaxe cannot break iron")
+	var boss: SpeciesData = load("res://data/species/postosuchus.tres")
+	check(boss.max_health == 800.0, "boss at 800 HP solo")
+	check(GameData.recipe_station("module_labo") == "fonderie" and GameData.recipes()["module_labo"]["inputs"].has("lingot_fer"), "lab module made of iron at the foundry")
+	var armors := [Player.best_armor({"armure_cuir": 1, "armure_fer": 1}), Player.best_armor({"armure_cuir": 1})]
+	check(armors == ["armure_fer", "armure_cuir"], "the best armor carried is worn")
 
 
 func _test_map_bytes() -> void:

@@ -159,14 +159,13 @@
   },
   "module_labo": {
     "inputs": {
-      "pierre": 12,
+      "lingot_fer": 6,
       "charbon": 6,
-      "bois": 6,
-      "fibre": 4
+      "cuir": 4
     },
     "count": 1,
     "key": 18,
-    "station": "four"
+    "station": "fonderie"
   },
   "ancre_retour": {
     "inputs": {
@@ -328,5 +327,54 @@
     "count": 1,
     "key": 35,
     "station": "feu_camp"
+  },
+  "lingot_fer": {
+    "inputs": {
+      "minerai_fer": 2,
+      "charbon": 2
+    },
+    "count": 1,
+    "key": 36,
+    "station": "fonderie"
+  },
+  "lance_fer": {
+    "inputs": {
+      "bois": 2,
+      "lingot_fer": 3,
+      "cuir": 1
+    },
+    "count": 1,
+    "key": 37,
+    "station": "etabli"
+  },
+  "epee_fer": {
+    "inputs": {
+      "bois": 1,
+      "lingot_fer": 4,
+      "cuir": 1
+    },
+    "count": 1,
+    "key": 38,
+    "station": "etabli"
+  },
+  "arc_composite": {
+    "inputs": {
+      "bois": 2,
+      "os": 3,
+      "cuir": 2,
+      "lingot_fer": 1
+    },
+    "count": 1,
+    "key": 39,
+    "station": "etabli"
+  },
+  "armure_fer": {
+    "inputs": {
+      "lingot_fer": 6,
+      "cuir": 4
+    },
+    "count": 1,
+    "key": 40,
+    "station": "fonderie"
   }
 }
