@@ -17,10 +17,10 @@
 
 ## À faire
 
-- [ ] Sprite du joueur (aujourd'hui un rectangle de couleur).
-- [ ] Animations de marche et d'attaque façon Necesse pour le joueur et les espèces les plus vues.
-- [ ] Corriger les sprites qui reprennent les erreurs de l'atlas.
-- [ ] Image des pierres de passage.
+La liste des tâches vit dans les issues GitHub, pas ici. Une issue fermée = fait.
+
+- [Tâches de dev du chantier](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A08-graphismes-animations%22%20label%3Adev)
+- [Tout le chantier (dev, décisions, tests)](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A08-graphismes-animations%22)
 
 ## Questions de conception ouvertes
 

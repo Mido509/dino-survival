@@ -25,10 +25,10 @@
 
 ## À faire
 
-- [ ] Vérifier si les conifères au bout des ponts gênent le passage (cartes PNT2, PNT4) et les écarter si besoin.
-- [ ] Raccourcir la création d'un monde (environ 24 s aujourd'hui).
-- [ ] Vérifier le relief sous la bande de forêt du bord (faces de falaise visibles entre les arbres ?).
-- [ ] Repères visuels pour s'orienter sur une carte aussi grande (points de vue, lieux remarquables).
+La liste des tâches vit dans les issues GitHub, pas ici. Une issue fermée = fait.
+
+- [Tâches de dev du chantier](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A01-carte-monde%22%20label%3Adev)
+- [Tout le chantier (dev, décisions, tests)](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A01-carte-monde%22)
 
 ## Questions de conception ouvertes
 

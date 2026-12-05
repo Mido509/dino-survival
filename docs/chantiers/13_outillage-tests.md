@@ -18,9 +18,10 @@
 
 ## À faire
 
-- [ ] Rendre weapons_test fiable (échoue environ une fois sur six).
-- [ ] Cahier de test (Claude Doc) à aligner sur les issues ou à archiver.
-- [ ] Lancer les tests automatiquement à chaque envoi sur GitHub.
+La liste des tâches vit dans les issues GitHub, pas ici. Une issue fermée = fait.
+
+- [Tâches de dev du chantier](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A13-outillage-tests%22%20label%3Adev)
+- [Tout le chantier (dev, décisions, tests)](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A13-outillage-tests%22)
 
 ## Décisions
 
