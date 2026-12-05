@@ -664,6 +664,7 @@ func _test_tiers() -> void:
 	check(inv.tool_tier("pioche") == 1 and int(GameData.resource_nodes()["filon_fer"]["tier"]) == 2, "a flint pickaxe cannot break iron")
 	var boss: SpeciesData = load("res://data/species/postosuchus.tres")
 	check(boss.max_health == 800.0, "boss at 800 HP solo")
+	check(GameData.recipes()["poste_travail"]["inputs"].has("lingot_cuivre"), "work post belongs to tier 2: it needs copper")
 	check(GameData.recipe_station("module_labo") == "fonderie" and GameData.recipes()["module_labo"]["inputs"].has("lingot_fer"), "lab module made of iron at the foundry")
 	var armors := [Player.best_armor({"armure_cuir": 1, "armure_fer": 1}), Player.best_armor({"armure_cuir": 1})]
 	check(armors == ["armure_fer", "armure_cuir"], "the best armor carried is worn")
