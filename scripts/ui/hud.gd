@@ -128,7 +128,7 @@ func _ready() -> void:
 	add_child(hotbar)
 	var i := 1
 	for id in WEAPONS:
-		_slots[id] = _slot("%d" % i, GameData.item_name(StringName(id)))
+		_slots[id] = _slot(Controls.top_row_label(i), GameData.item_name(StringName(id)))
 		i += 1
 	var sep := Control.new()
 	sep.custom_minimum_size = Vector2(6, 0)

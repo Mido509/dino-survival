@@ -718,3 +718,17 @@ func _test_exploration() -> void:
 	Controls.rebind("ui_map", KEY_TAB)
 	check(Controls.key_name("ui_map") == "Tab", "the map key can be changed")
 	Controls.rebind("ui_map", KEY_M)
+	Controls.add_weapon_keys()
+	var key_ev := func(code: int, physical: bool) -> InputEventKey:
+		var e := InputEventKey.new()
+		if physical:
+			e.physical_keycode = code
+		else:
+			e.keycode = code
+		e.pressed = true
+		return e
+	check(InputMap.event_is_action(key_ev.call(KEY_AMPERSAND, false), "equip_1"), "AZERTY & picks weapon 1")
+	check(InputMap.event_is_action(key_ev.call(0xE9, false), "equip_2"), "AZERTY é picks weapon 2")
+	check(InputMap.event_is_action(key_ev.call(KEY_PARENLEFT, false), "equip_5"), "AZERTY ( picks weapon 5")
+	check(InputMap.event_is_action(key_ev.call(KEY_3, false), "equip_3"), "digit 3 picks weapon 3")
+	check(InputMap.event_is_action(key_ev.call(KEY_KP_4, true), "equip_4"), "keypad 4 picks weapon 4")

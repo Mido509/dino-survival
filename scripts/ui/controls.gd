@@ -5,6 +5,9 @@ extends RefCounted
 ## alternatives stay). Changed in game from the pause menu, "Touches".
 
 const FILE := "user://controls.cfg"
+## Top row of a French AZERTY keyboard, unshifted: & é " ' ( - è _ ç à (keys 1 to 0).
+const AZERTY_TOP := [KEY_AMPERSAND, 0xE9, KEY_QUOTEDBL, KEY_APOSTROPHE, KEY_PARENLEFT,
+	KEY_MINUS, 0xE8, KEY_UNDERSCORE, 0xE7, 0xE0]
 ## Actions shown in the key menu, with their French names.
 const NAMES := {
 	"ui_map": "Carte", "ui_codex": "Journal", "ui_craft": "Fabrication", "ui_inventory": "Inventaire",
@@ -67,3 +70,31 @@ static func _set_first_key(action: String, code: Key) -> void:
 	for e in rest:
 		if e != ev:
 			InputMap.action_add_event(action, e)
+
+
+## Character printed on the key at the "1".."0" position of the player's keyboard
+## (& é " ' ( on AZERTY, 1 2 3 4 5 on QWERTY). Falls back to the digit.
+static func top_row_label(n: int) -> String:
+	var phys: Key = (KEY_0 + n % 10) as Key
+	if DisplayServer.get_name() == "headless":
+		return str(n % 10)
+	var code := int(DisplayServer.keyboard_get_keycode_from_physical(phys))
+	if code > 32 and code < 0x250:
+		return String.chr(code)
+	return str(n % 10)
+
+
+## Weapon slots 1 to 5: besides the physical key, also the characters themselves
+## (digits, and & é " ' ( on AZERTY) and the keypad, whatever the layout or the OS.
+static func add_weapon_keys() -> void:
+	for k in range(1, 6):
+		var action := "equip_%d" % k
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		for c in [KEY_0 + k, AZERTY_TOP[k - 1]]:
+			var ev := InputEventKey.new()
+			ev.keycode = c
+			InputMap.action_add_event(action, ev)
+		var kp := InputEventKey.new()
+		kp.physical_keycode = (KEY_KP_0 + k) as Key
+		InputMap.action_add_event(action, kp)

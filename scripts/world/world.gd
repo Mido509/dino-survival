@@ -118,6 +118,7 @@ func _setup_input() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = k
 			InputMap.action_add_event(action, ev)
+	Controls.add_weapon_keys()
 	Controls.load_bindings()
 
 
