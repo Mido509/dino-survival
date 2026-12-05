@@ -64,8 +64,10 @@
       "name": "Infirmerie",
       "tier": 2,
       "item": "module_infirmerie",
-      "effect": {},
-      "text": "Alliés soignés plus vite (effet à venir)"
+      "effect": {
+        "ally_heal_factor": 2
+      },
+      "text": "Alliés soignés deux fois plus vite dans le champ"
     },
     "labo_avance": {
       "name": "Labo avancé",
