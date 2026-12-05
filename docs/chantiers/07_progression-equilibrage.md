@@ -17,9 +17,10 @@
 
 ## À faire
 
-- [ ] Écrire la boucle du Trias étape par étape (première heure, milieu, boss) avec une durée cible.
-- [ ] En déduire l'ordre des recettes, armes, modules, quêtes.
-- [ ] Équilibrer après les tests en jeu.
+La liste des tâches vit dans les issues GitHub, pas ici. Une issue fermée = fait.
+
+- [Tâches de dev du chantier](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A07-progression-equilibrage%22%20label%3Adev)
+- [Tout le chantier (dev, décisions, tests)](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A07-progression-equilibrage%22)
 
 ## Questions de conception ouvertes
 

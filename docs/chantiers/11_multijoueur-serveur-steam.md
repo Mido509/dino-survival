@@ -18,10 +18,10 @@
 
 ## À faire
 
-- [ ] Construire et lancer l'image Docker sur vubuntu (jamais essayé).
-- [ ] Authentification Steam (aujourd'hui n'importe qui peut se faire passer pour un autre joueur).
-- [ ] Préréglages d'export Windows et serveur Linux, page Steam, titre définitif.
-- [ ] Le client fige quelques secondes en recevant la carte : la garder en cache.
+La liste des tâches vit dans les issues GitHub, pas ici. Une issue fermée = fait.
+
+- [Tâches de dev du chantier](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A11-multijoueur-serveur-steam%22%20label%3Adev)
+- [Tout le chantier (dev, décisions, tests)](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A11-multijoueur-serveur-steam%22)
 
 ## Questions de conception ouvertes
 

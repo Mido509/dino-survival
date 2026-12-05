@@ -9,7 +9,7 @@ const STAMINA_MAX := 100.0
 const STAMINA_DRAIN := 20.0      # per second of sprint: 5 s from full
 const STAMINA_REGEN := 12.0      # per second, after a short pause
 const STAMINA_PAUSE := 1.0
-const STAMINA_RESTART := 30.0    # once empty, sprint comes back at this level
+const STAMINA_RESTART := STAMINA_MAX / 3.0   # once empty, sprint comes back at a third
 ## Riding a tamed big herbivore (role MONTURE).
 const MOUNT_SPEED := 150.0
 const MOUNT_RANGE := 30.0
@@ -68,6 +68,7 @@ func _ready() -> void:
 	health.name = "Health"
 	health.max_health = 100.0
 	add_child(health)
+	_last_hp = health.max_health   # else the first hit compares with 0 and never unseats
 	health.health_changed.connect(func(c, _m):
 		queue_redraw()
 		if c < _last_hp and _recall_t > 0.0 and multiplayer.is_server():
@@ -309,7 +310,7 @@ func _server_order() -> void:
 func _do_next_order() -> void:
 	ally_order = ((ally_order + 1) % 3) as Dino.Order
 	for d in get_tree().get_nodes_in_group("dinos"):
-		if (d as Dino).owner_peer == peer_id:
+		if (d as Dino).owner_peer == peer_id and (d as Dino).order != Dino.Order.WORK:   # workers stay at their post
 			(d as Dino).set_order(ally_order)
 	var names := ["suivre", "attaquer ma cible", "rester ici"]
 	get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "Ordre : " + names[ally_order])
@@ -643,7 +644,7 @@ func _do_capture() -> void:
 	var world := get_tree().get_first_node_in_group("world")
 	# best wild dino in range for which we carry the right brew
 	var best: Dino = null
-	var best_score := -1.0
+	var best_score := -INF   # a 0 % chance still counts, so "trop vigoureux" can be said
 	var missing_brew := ""
 	var wild_one: Dino = null
 	for d in get_tree().get_nodes_in_group("dinos"):

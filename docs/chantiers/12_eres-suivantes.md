@@ -15,8 +15,10 @@
 
 ## À faire
 
-- [ ] Atlas des espèces du Jurassique (fourni par Mido, comme pour le Trias ?).
-- [ ] Carte structurée, boss, évolution des Sauriens.
+La liste des tâches vit dans les issues GitHub, pas ici. Une issue fermée = fait.
+
+- [Tâches de dev du chantier](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A12-eres-suivantes%22%20label%3Adev)
+- [Tout le chantier (dev, décisions, tests)](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A12-eres-suivantes%22)
 
 ## Questions de conception ouvertes
 
