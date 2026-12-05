@@ -12,7 +12,10 @@ extends RefCounted
 const CELL := 32
 ## Bump when the generator changes what it produces: saved maps keep their old layout,
 ## the number only tells which generator made them.
-const VERSION := 2   # 2: impassable forest band along the land edges
+const VERSION := 3   # 2: impassable forest band along the land edges. 3: copper and iron veins
+## Ore veins (chantier 05): copper at the foot of cliffs, iron on the arid plateau, far from the ship.
+const COPPER_MIN_PX := 2500.0
+const IRON_MIN_PX := 7000.0
 ## Phase of the generation in progress, for the loading screen (written by the generating
 ## thread, read by the main thread).
 static var progress := ""
@@ -97,6 +100,7 @@ func _init(world_seed: int, p_size := Vector2i(9600, 7200), generate := true) ->
 	_connect_all()
 	progress = "Ressources"
 	_resources()
+	_ores(world_seed)
 
 
 ## Whole map as compressed bytes: saved with the world and sent to joining players,
@@ -153,6 +157,8 @@ static func from_bytes(data: PackedByteArray, world_seed: int) -> MapGen:
 	g.nodes.resize(pos.size())
 	for i in pos.size():
 		g.nodes[i] = {"kind": kinds[kind_of[i]], "pos": pos[i]}
+	if int(d.get("version", 1)) < 3:
+		g._ores(world_seed)   # older saved maps get their veins, appended: other uids do not move
 	return g
 
 
@@ -830,6 +836,48 @@ func _resources() -> void:
 				if rng.randf() < table[k]:
 					nodes.append({"kind": k, "pos": p})
 					break
+
+
+## Ore veins, from their own random stream so the other resources stay as they were.
+## Copper: lower side of a cliff, beyond COPPER_MIN_PX from the ship. Iron: arid plateau,
+## beyond IRON_MIN_PX. Each vein is 2 or 3 nodes. Appended after every other resource.
+func _ores(world_seed: int) -> void:
+	var orng := RandomNumberGenerator.new()
+	orng.seed = world_seed * 31 + 104729
+	var ship := world_of(ship_cell)
+	var copper: Array[Vector2i] = []
+	var iron: Array[Vector2i] = []
+	for y in range(EDGE_CELLS + 1, cells.y - EDGE_CELLS - 1):
+		for x in range(EDGE_CELLS + 1, cells.x - EDGE_CELLS - 1):
+			var c := Vector2i(x, y)
+			var i := idx(c)
+			if cliff[i] != 0 or river[i] != 0 or path[i] == 1 or village[i] == 1 or (not edge.is_empty() and edge[i] == 1):
+				continue
+			var d := world_of(c).distance_to(ship)
+			if d > COPPER_MIN_PX:
+				for n in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var cc: Vector2i = c + n
+					if inside(cc) and cliff[idx(cc)] == 1 and level[idx(cc)] > level[i]:
+						copper.append(c)
+						break
+			if d > IRON_MIN_PX and biome[i] == ARID and level[i] == 2 and dense[i] == 0 and not _near_cliff(c, 2):
+				iron.append(c)
+	_place_veins(orng, copper, "filon_cuivre", int(16 * _area_k), 6)
+	_place_veins(orng, iron, "filon_fer", int(10 * _area_k), 10)
+
+
+func _place_veins(orng: RandomNumberGenerator, cand: Array[Vector2i], kind: String, count: int, spacing: int) -> void:
+	var chosen: Array[Vector2i] = []
+	var tries := 0
+	while chosen.size() < count and not cand.is_empty() and tries < count * 40:
+		tries += 1
+		var c: Vector2i = cand[orng.randi_range(0, cand.size() - 1)]
+		if chosen.any(func(o): return absi(o.x - c.x) < spacing and absi(o.y - c.y) < spacing):
+			continue
+		chosen.append(c)
+		var centre := world_of(c)
+		for k in orng.randi_range(2, 3):
+			nodes.append({"kind": kind, "pos": centre + Vector2(orng.randf_range(-12, 12), orng.randf_range(-10, 10))})
 
 
 func _near_path(c: Vector2i) -> bool:

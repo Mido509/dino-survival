@@ -62,10 +62,19 @@ func radius() -> float:
 	return float(def["radius"])
 
 
-## Host only. Returns [item_id, amount] given to the harvester (amount 0 = nothing yet).
+## Tool needed to break this node ("" = none): ore veins need a pickaxe of a given tier.
+func required_tool() -> String:
+	return String(def.get("requires", ""))
+
+
+## Host only. Returns [item_id, amount] given to the harvester (amount 0 = nothing yet),
+## plus a message when the right tool is missing.
 func harvest(inv: Inventory) -> Array:
 	if depleted:
 		return ["", 0]
+	var req := required_tool()
+	if req != "" and inv.tool_tier(req) < int(def.get("tier", 1)):
+		return ["", 0, "Il faut une pioche plus solide" if inv.tool_tier(req) > 0 else "Il faut une pioche"]
 	var power := 1
 	var tool: String = def.get("tool", "")
 	if tool != "" and inv.has_tool(tool):
@@ -147,6 +156,13 @@ func _draw() -> void:
 		"rocher":
 			draw_circle(off, r, col)
 			draw_circle(Vector2(-2, -2) + off, r * 0.4, col.lightened(0.2))
+		"filon_cuivre", "filon_fer":
+			# grey boulder with veins of ore
+			draw_circle(off, r, Color(0.45, 0.43, 0.42))
+			draw_circle(Vector2(-2, -2) + off, r * 0.4, Color(0.55, 0.53, 0.52))
+			for v in [Vector2(-2, 1), Vector2(2, -1), Vector2(1, 3), Vector2(-3, -3)]:
+				draw_circle(v + off, 1.2, col)
+			draw_circle(off, r, Color.BLACK, false, 1.0)
 		_:
 			draw_circle(off, r, col)
 			draw_circle(off, r, Color.BLACK, false, 1.0)

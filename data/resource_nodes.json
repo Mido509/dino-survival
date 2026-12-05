@@ -73,5 +73,33 @@
       0.55
     ],
     "radius": 4
+  },
+  "filon_cuivre": {
+    "item": "minerai_cuivre",
+    "hits": 6,
+    "yield": 2,
+    "requires": "pioche",
+    "tier": 1,
+    "respawn": 300,
+    "color": [
+      0.78,
+      0.45,
+      0.25
+    ],
+    "radius": 6
+  },
+  "filon_fer": {
+    "item": "minerai_fer",
+    "hits": 8,
+    "yield": 2,
+    "requires": "pioche",
+    "tier": 2,
+    "respawn": 420,
+    "color": [
+      0.62,
+      0.3,
+      0.25
+    ],
+    "radius": 6
   }
 }

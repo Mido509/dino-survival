@@ -439,6 +439,9 @@ func is_down() -> bool:
 func _do_attack() -> void:
 	if _attack_cd > 0.0 or is_down():
 		return
+	var upgrade := inventory.best_of_family(GameData.family(equipped))
+	if upgrade != "":
+		equipped = upgrade   # a better weapon of the same family was crafted: use it
 	var w := GameData.weapon(equipped)
 	if w.is_empty():
 		equipped = "poing"
@@ -465,15 +468,17 @@ func _do_attack() -> void:
 
 
 func _shoot(w: Dictionary) -> void:
-	var ammo: String = w.get("ammo", "")
-	if ammo != "" and not inventory.remove(ammo):
-		get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "Plus de " + GameData.item_name(StringName(ammo)) + "s")
+	var kind: String = w.get("ammo", "")
+	var ammo := inventory.best_ammo(kind) if kind != "" else ""
+	if kind != "" and (ammo == "" or not inventory.remove(ammo)):
+		get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "Plus de " + GameData.item_name(StringName(kind)) + "s")
 		return
+	var bonus := float(GameData.items().get(ammo, {}).get("damage_bonus", 0))
 	_push_inventory()
 	_shot_counter += 1
 	var world := get_tree().get_first_node_in_group("world")
 	world.projectile_spawner.spawn(["A%d_%d" % [peer_id, _shot_counter], global_position + facing * 6.0, facing,
-		float(w["projectile_speed"]), float(w["range"]), float(w["damage"]), peer_id])
+		float(w["projectile_speed"]), float(w["range"]), float(w["damage"]) + bonus, peer_id])
 
 
 func request_use() -> void:
@@ -681,7 +686,11 @@ func _server_equip(id: String) -> void:
 		_do_equip(id)
 
 
+## id: an item, or a weapon family (hotbar keys 1 to 5): the best one carried of that family.
 func _do_equip(id: String) -> void:
+	var best := inventory.best_of_family(id)
+	if best != "":
+		id = best
 	if id == "poing" or (GameData.is_weapon(id) and inventory.count(id) > 0):
 		equipped = id
 
@@ -701,10 +710,12 @@ func _server_next_weapon() -> void:
 
 func _do_next_weapon() -> void:
 	var owned: Array[String] = ["poing"]
-	for id in ["gourdin", "lance", "epee", "arc"]:
-		if inventory.count(id) > 0:
-			owned.append(id)
-	equipped = owned[(owned.find(equipped) + 1) % owned.size()]
+	for fam in ["gourdin", "lance", "epee", "arc"]:
+		var best := inventory.best_of_family(fam)
+		if best != "":
+			owned.append(best)
+	var cur := owned.find(inventory.best_of_family(GameData.family(equipped)))
+	equipped = owned[(maxi(cur, 0) + 1) % owned.size()] if cur >= 0 or equipped == "poing" else owned[0]
 	get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "En main : " + GameData.item_name(StringName(equipped)))
 
 
@@ -722,6 +733,8 @@ func _harvest_in_front() -> void:
 			best_d = d
 	if best:
 		var res := best.harvest(inventory)
+		if res.size() > 2:
+			get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, res[2])
 		if res[1] > 0:
 			give(res[0], res[1])
 			get_tree().get_first_node_in_group("world").codex_harvested(best.kind)

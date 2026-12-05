@@ -249,12 +249,19 @@ func refresh(me: Player, world: Node) -> void:
 	# hotbar
 	var inv: Dictionary = me.inv_view
 	for id in WEAPONS:
-		var owned: bool = id == "poing" or int(inv.get(id, 0)) > 0
+		# a slot is a weapon family: it shows the best one carried (copper lance before stone lance)
+		var best := _best_of_family(inv, id)
+		var owned: bool = id == "poing" or best != ""
 		var slot: PanelContainer = _slots[id]
 		slot.modulate = Color(1, 1, 1, 1.0 if owned else 0.3)
-		_set_slot_selected(slot, me.equipped == id)
+		_set_slot_selected(slot, GameData.family(me.equipped) == id)
+		(slot.get_meta("name") as Label).text = GameData.item_name(StringName(best if best != "" else id)).replace(" en silex", "")
 		var count: Label = slot.get_meta("count")
-		count.text = "%d fl." % int(inv.get("fleche", 0)) if id == "arc" and owned else ""
+		var arrows := 0
+		for a in inv:
+			if GameData.items().get(a, {}).get("ammo_of", "") == "fleche":
+				arrows += int(inv[a])
+		count.text = "%d fl." % arrows if id == "arc" and owned else ""
 	for id in BREWS:
 		var slot: PanelContainer = _slots[id]
 		var n := int(inv.get(id, 0))
@@ -879,8 +886,15 @@ func _slot(key: String, name: String) -> PanelContainer:
 	n.custom_minimum_size = Vector2(48, 0)
 	v.add_child(n)
 	p.set_meta("count", count)
+	p.set_meta("name", n)
 	hotbar.add_child(p)
 	return p
+
+
+static func _best_of_family(inv: Dictionary, family: String) -> String:
+	var i := Inventory.new()
+	i.items = inv
+	return i.best_of_family(family)
 
 
 func _set_slot_selected(slot: PanelContainer, selected: bool) -> void:

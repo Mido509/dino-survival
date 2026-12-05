@@ -51,6 +51,11 @@ static func weapon(id: String) -> Dictionary:
 	return items().get(id, {}).get("weapon", {})
 
 
+## Weapon family of an item (lance_cuivre -> lance); the item itself when it has none.
+static func family(id: String) -> String:
+	return String(items().get(id, {}).get("family", id))
+
+
 static func is_weapon(id: String) -> bool:
 	return not weapon(id).is_empty()
 
