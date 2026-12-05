@@ -21,9 +21,10 @@
 
 ## À faire
 
-- [ ] Concevoir les modules du vaisseau (seul le module de labo existe).
-- [ ] Revoir l'économie de l'énergie pour la grande carte.
-- [ ] Vraie image pour les pierres de passage (dessinées par le code).
+La liste des tâches vit dans les issues GitHub, pas ici. Une issue fermée = fait.
+
+- [Tâches de dev du chantier](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A06-vaisseau-base%22%20label%3Adev)
+- [Tout le chantier (dev, décisions, tests)](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A06-vaisseau-base%22)
 
 ## Questions de conception ouvertes
 

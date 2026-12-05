@@ -22,10 +22,10 @@
 
 ## À faire
 
-- [ ] Régler les stats après les tests en jeu (EQU, FAU).
-- [ ] Petits mammaliaformes (9 px) difficiles à voir : contour, taille minimale ou indicateur.
-- [ ] Un carnivore qu'on vient d'apprivoiser reste longtemps sans combattre (seuil de repli à 25 % des PV) : le soigner à l'apprivoisement ?
-- [ ] Comportements de groupe : troupeaux, meutes.
+La liste des tâches vit dans les issues GitHub, pas ici. Une issue fermée = fait.
+
+- [Tâches de dev du chantier](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A02-faune-ia%22%20label%3Adev)
+- [Tout le chantier (dev, décisions, tests)](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A02-faune-ia%22)
 
 ## Questions de conception ouvertes
 

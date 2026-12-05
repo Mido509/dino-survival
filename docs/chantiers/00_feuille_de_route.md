@@ -38,12 +38,20 @@ Les chantiers 01 (carte) et 02 (faune) ont été très avancés le 3 et le 4 dé
 - **Début de conversation** : lire la fiche, proposer la prochaine tâche.
 - **Fin de conversation** : mettre à jour la fiche (Fait, À faire, Décisions), l'état des lieux si besoin, et la passation.
 - **Décisions** : chaque choix validé par Mido est noté dans la section Décisions de la fiche, avec sa date.
-- **Tâches** : une issue GitHub par tâche, labels `dev` et `chantier:NN-nom`, dans le tableau « Développement ». Les tests restent dans le tableau « Tests manuels », avec le label du chantier en plus.
+- **Tâches** : une issue GitHub par tâche, et nulle part ailleurs. Les fiches gardent le périmètre, les questions et les décisions. Une issue fermée = fait.
+- **Suivi** (mis en place le 2026-12-05) :
+  - Jalons : J1 Trias jouable, J2 Trias présentable, J3 Prêt pour Steam, J4 Jurassique. Chaque issue est dans un jalon.
+  - Labels de rôle : `dev` (codable sans Mido), `décision` (attend un choix de Mido), `test:auto` (Codex en headless), `test:humain` (Mido), `bloqué` (attend une autre issue).
+  - Priorité : `P1` (dans les 2 semaines), `P2` (ensuite), sans label = plus tard.
+  - Test OK : on ferme la carte. Codex ferme lui-même les cartes `test:auto` qu'il valide, avec un commentaire. Test KO : commentaire et issue `dev` liée, la carte reste ouverte jusqu'au correctif.
+  - Fin de conversation de chantier : fermer les issues faites, créer celles qui naissent des décisions.
 - **Tests** : chaque fonction livrée donne des cartes de test en jeu (label `test`).
 - **ChatGPT** (connecteur claude.ai) : sert à challenger une décision de conception, relire un plan, ou vérifier un raisonnement. Son avis est un second regard, pas une décision : il est présenté à Mido avec les points d'accord et de désaccord.
 
 ## Liens
 
+- Jalons (avancement) : https://github.com/Mido509/dino-survival/milestones
+- Ce qui attend Mido : https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22d%C3%A9cision%22
 - Code : https://github.com/Mido509/dino-survival
 - Tableau des tests : https://github.com/users/Mido509/projects/1/views/2
 - Tableau du développement : https://github.com/users/Mido509/projects/3 (« Développement - Dino Survival » : toute issue avec le label `dev` y entre seule, en « Todo » ; #179 à #218 au départ)

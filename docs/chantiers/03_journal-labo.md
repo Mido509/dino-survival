@@ -18,8 +18,10 @@
 
 ## À faire
 
-- [ ] Les échantillons des 44 espèces ajoutées avec l'atlas n'ont pas de nom dans data/items.json : ils s'affichent avec leur identifiant brut (« echantillon_proterosuchus »). Leur donner un nom.
-- [ ] Décider ce que rapporte un journal complet (récompenses, déblocages).
+La liste des tâches vit dans les issues GitHub, pas ici. Une issue fermée = fait.
+
+- [Tâches de dev du chantier](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A03-journal-labo%22%20label%3Adev)
+- [Tout le chantier (dev, décisions, tests)](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A03-journal-labo%22)
 
 ## Questions de conception ouvertes
 
