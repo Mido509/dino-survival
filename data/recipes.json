@@ -150,7 +150,7 @@
   "poste_travail": {
     "inputs": {
       "bois": 6,
-      "pierre": 3,
+      "lingot_cuivre": 2,
       "fibre": 2
     },
     "count": 1,
