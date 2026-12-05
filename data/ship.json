@@ -40,5 +40,59 @@
   "waystone_seconds": 3,
   "build_radius": 600,
   "_doc_modes": "Champ : actif si un joueur est dans la zone de construction, veille (niveau 1 au plus) si seuls des dinos travaillent à un poste de la zone, repos (aucune consommation, aucune protection) sinon.",
-  "spawn_clear_radius": 160
+  "spawn_clear_radius": 160,
+  "modules": {
+    "reservoir": {
+      "name": "Réservoir",
+      "tier": 2,
+      "item": "module_reservoir",
+      "effect": {
+        "max_energy": 250
+      },
+      "text": "Énergie max 250"
+    },
+    "generateur_1": {
+      "name": "Générateur 1",
+      "tier": 2,
+      "item": "module_generateur",
+      "effect": {
+        "energy_per_minute": 1
+      },
+      "text": "+1 d'énergie par minute, même sans personne"
+    },
+    "infirmerie": {
+      "name": "Infirmerie",
+      "tier": 2,
+      "item": "module_infirmerie",
+      "effect": {},
+      "text": "Alliés soignés plus vite (effet à venir)"
+    },
+    "labo_avance": {
+      "name": "Labo avancé",
+      "tier": 3,
+      "item": "module_labo",
+      "effect": {
+        "lab_level": 2
+      },
+      "text": "Analyse des échantillons de boss"
+    },
+    "generateur_2": {
+      "name": "Générateur 2",
+      "tier": 3,
+      "item": "module_generateur_2",
+      "requires": "generateur_1",
+      "effect": {
+        "energy_per_minute": 2
+      },
+      "text": "+2 d'énergie par minute au total"
+    },
+    "champ_etendu": {
+      "name": "Champ étendu",
+      "tier": 3,
+      "item": "module_champ",
+      "requires": "reservoir",
+      "effect": {},
+      "text": "Niveau 4 du champ (600 px)"
+    }
+  }
 }
