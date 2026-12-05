@@ -11,7 +11,8 @@
       0.2
     ],
     "range": 40,
-    "item": "etabli"
+    "item": "etabli",
+    "zoned": true
   },
   "alchimie": {
     "name": "Table d'alchimie",
@@ -25,7 +26,8 @@
       0.45
     ],
     "range": 40,
-    "item": "table_alchimie"
+    "item": "table_alchimie",
+    "zoned": true
   },
   "four": {
     "name": "Four à charbon",
@@ -39,7 +41,8 @@
       0.4
     ],
     "range": 40,
-    "item": "four"
+    "item": "four",
+    "zoned": true
   },
   "palissade": {
     "name": "Palissade",
@@ -83,6 +86,7 @@
       0.3
     ],
     "range": 40,
-    "work": true
+    "work": true,
+    "zoned": true
   }
 }

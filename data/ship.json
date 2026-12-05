@@ -32,5 +32,6 @@
   "recall_seconds": 20,
   "recall_item": "ancre_retour",
   "waystone_cost": 4,
-  "waystone_seconds": 3
+  "waystone_seconds": 3,
+  "build_radius": 600
 }

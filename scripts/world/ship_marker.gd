@@ -3,9 +3,15 @@ extends Node2D
 ## Placeholder drawing of the crashed ship and its force field (radius follows the field).
 
 var radius := 70.0
+## Build zone: drawn only while the local player carries a station to place.
+var build_radius := 600.0
+var show_build := false
 
 
 func _draw() -> void:
+	if show_build and build_radius > 0.0:
+		draw_circle(Vector2.ZERO, build_radius, Color(1.0, 0.9, 0.5, 0.05))
+		draw_arc(Vector2.ZERO, build_radius, 0, TAU, 128, Color(1.0, 0.9, 0.5, 0.5), 1.5)
 	if radius > 0.0:
 		draw_circle(Vector2.ZERO, radius, Color(0.5, 0.8, 1.0, 0.07))
 		draw_arc(Vector2.ZERO, radius, 0, TAU, 64, Color(0.6, 0.85, 1.0, 0.45), 1.0)
