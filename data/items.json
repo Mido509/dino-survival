@@ -255,5 +255,44 @@
   "minerai_fer": {
     "name": "Minerai de fer",
     "resource": true
+  },
+  "os": {
+    "name": "Os",
+    "resource": true
+  },
+  "cuir": {
+    "name": "Cuir",
+    "resource": true
+  },
+  "sechoir": {
+    "name": "Séchoir à peaux",
+    "placeable": "sechoir"
+  },
+  "armure_cuir": {
+    "name": "Armure de cuir",
+    "armor": 0.15
+  },
+  "armure_cuir_cloute": {
+    "name": "Armure de cuir clouté",
+    "armor": 0.25
+  },
+  "selle": {
+    "name": "Selle"
+  },
+  "ragout": {
+    "name": "Ragoût",
+    "food": {
+      "hunger": 60,
+      "hp": 15,
+      "sated_s": 300
+    }
+  },
+  "rations": {
+    "name": "Rations d'expédition",
+    "food": {
+      "hunger": 100,
+      "hp": 20,
+      "sated_s": 900
+    }
   }
 }

@@ -29,7 +29,14 @@ func is_down() -> bool:
 	return current_health <= 0.0
 
 
-func apply_damage(amount: float, source_id: int = 0) -> float:
+## Share of the damage taken (armor): 1 = full damage, 0.75 = a quarter is stopped.
+var damage_factor := 1.0
+
+
+## pierce: ignores the armor (hunger, raw food).
+func apply_damage(amount: float, source_id: int = 0, pierce := false) -> float:
+	if not pierce:
+		amount *= damage_factor
 	if amount <= 0.0 or is_down():
 		return 0.0
 	var before := current_health

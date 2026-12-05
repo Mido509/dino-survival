@@ -8,5 +8,10 @@
   "_doc_starving": "À 0, la vie baisse de 0,25 par seconde (400 s de 100 à 0). À terre : retour au vaisseau, faim remise à respawn_hunger.",
   "respawn_hunger": 30,
   "low_hunger": 25,
-  "_doc_low": "Sous ce seuil, l'endurance revient deux fois moins vite."
+  "_doc_low": "Sous ce seuil, l'endurance revient deux fois moins vite.",
+  "hide_min_health": 80,
+  "_doc_hide": "Os et cuir : seulement les dinos de 80 PV et plus (Coelophysis et au-dessus). Cuir 1 + PV/60, os 1 + PV/120.",
+  "leather_per_health": 60,
+  "bone_per_health": 120,
+  "mount_item": "selle"
 }

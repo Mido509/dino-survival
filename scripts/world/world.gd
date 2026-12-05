@@ -757,7 +757,7 @@ func _handle_cmdline() -> void:
 			_start_dedicated()
 		elif a.begins_with("--join="):
 			var addr := a.get_slice("=", 1)   # IP or IP:PORT
-			Net.join(addr.get_slice(":", 0), int(addr.get_slice(":", 1)) if addr.contains(":") else Net.DEFAULT_PORT)
+			Net.join(addr.get_slice(":", 0), int(addr.get_slice(":", 1)) if addr.contains(":") else 0)
 		elif a.begins_with("--join-password="):
 			Net.join_password = a.get_slice("=", 1)
 		elif a == "--bot":
@@ -859,6 +859,8 @@ func _handle_cmdline() -> void:
 			add_child(preload("res://scripts/world/test_bot_survival.gd").new())
 		elif a == "--bot=copper":
 			add_child(preload("res://scripts/world/test_bot_copper.gd").new())
+		elif a == "--bot=hide":
+			add_child(preload("res://scripts/world/test_bot_hide.gd").new())
 		elif a == "--bot=weapons":
 			add_child(preload("res://scripts/world/test_bot_weapons.gd").new())
 		elif a.begins_with("--give=") and OS.is_debug_build():
@@ -1387,6 +1389,12 @@ func _spawn_wildlife() -> void:
 
 
 ## True if pos is within range of a station of this kind ("" = by hand, always true).
+## A recipe with "unlock" is only known once that foe is beaten (e.g. the Coelophysis queen).
+func recipe_unlocked(recipe_id: String) -> bool:
+	var need := String(GameData.recipes().get(recipe_id, {}).get("unlock", ""))
+	return need == "" or bosses_defeated.has(need)
+
+
 func near_station(pos: Vector2, station: String) -> bool:
 	if station == "":
 		return true
