@@ -220,9 +220,12 @@ func _physics_process(delta: float) -> void:
 			speed *= float(Clock.data()["night"]["speed_mult"])
 		if species.aggressive and _target == null:
 			_target = _nearest_player(aggro)
-		# aggressive wild dinos stay out of the ship's safe zone
-		if species.aggressive and world and _target and world.in_safe_zone(_target.global_position):
-			_target = null
+			# never picks a prey already inside the ship's safe zone
+			if world and _target and world.in_safe_zone(_target.global_position):
+				_target = null
+		# a prey that fled into the safe zone: the chase goes on up to the edge, where the field pushes back
+		var prey_safe: bool = species.aggressive and world != null and _target != null \
+			and is_instance_valid(_target) and world.in_safe_zone(_target.global_position)
 		if _target is Player and (_target as Player).is_down():
 			_target = null
 		if _target and is_instance_valid(_target):
@@ -230,8 +233,8 @@ func _physics_process(delta: float) -> void:
 			if to.length() > aggro * 1.6:
 				_target = null
 			elif species.aggressive or species.retaliates:
-				dir = to.normalized() if to.length() > HIT_RANGE * 0.7 else Vector2.ZERO
-				if to.length() <= HIT_RANGE and _attack_cd <= 0.0:
+				dir = to.normalized() if to.length() > HIT_RANGE * 0.7 or prey_safe else Vector2.ZERO
+				if to.length() <= _reach(_target) and _attack_cd <= 0.0 and not prey_safe:
 					_attack_cd = ATTACK_COOLDOWN
 					var h: HealthComponent = _target.get("health")
 					if h:
@@ -262,6 +265,7 @@ func _physics_process(delta: float) -> void:
 		var w := get_tree().get_first_node_in_group("world")
 		if w and w.in_safe_zone(global_position + dir * 8.0):
 			dir = (global_position - w.ship_position()).normalized()   # turn back at the edge
+			_target = null   # gives up the chase
 			if _repel_cd <= 0.0:
 				_repel_cd = 1.0
 				w.field_repelled(species.attack_damage)   # resistance: pushing back costs energy
@@ -319,6 +323,15 @@ func _process(delta: float) -> void:
 	_gfx.modulate = Color(3, 3, 3) if _hurt_flash > 0.0 else Color.WHITE
 
 
+## Bite range to a target: HIT_RANGE, or a bit more than the contact distance of two big bodies
+## (their collision boxes keep their centres apart, so a fixed range could never be reached).
+func _reach(target: Node2D) -> float:
+	if not target is Dino:
+		return HIT_RANGE
+	var contact := 0.4 * (species.placeholder_size.x + (target as Dino).species.placeholder_size.x)
+	return maxf(HIT_RANGE, contact + 4.0)
+
+
 func _tamed_behaviour() -> Vector2:
 	if order == Order.WORK:
 		return _work_behaviour()
@@ -331,13 +344,14 @@ func _tamed_behaviour() -> Vector2:
 	var enemy: Dino = null if health.ratio() < ALLY_RETREAT else _pick_enemy(owner_node)
 	if enemy:
 		var to := enemy.global_position - global_position
-		if to.length() <= HIT_RANGE:
+		if to.length() <= _reach(enemy):
 			if _attack_cd <= 0.0:
 				_attack_cd = ATTACK_COOLDOWN
 				enemy.take_hit(species.attack_damage, self)
 				ally_hits += 1
 			return Vector2.ZERO
-		return to.normalized()
+		if order != Order.STAY:   # "rester ici": hits what comes close, never leaves its spot
+			return to.normalized()
 	var anchor := _stay_pos if order == Order.STAY else owner_node.global_position
 	if world and world.biomes and world.biomes.gen:
 		var wp: Vector2 = world.biomes.gen.bridge_waypoint(global_position, anchor)
