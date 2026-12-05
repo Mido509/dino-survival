@@ -24,7 +24,7 @@ Le jeu est découpé en 13 chantiers. **Une conversation par chantier**, dans le
 
 1. **Valider l'existant** (Mido, en jeu) : les 178 cartes de test. Les KO deviennent des tâches dans le chantier concerné.
 2. **07 Progression et équilibrage** : écrire la boucle du Trias. Elle décide de l'ordre des chantiers 05, 06, 03 et 04.
-3. **06 Vaisseau et base** (modules), puis **05 Survie, artisanat, combat**, **03 Journal et labo**, **04 Peuples, quêtes et histoire**.
+3. **05 Survie, artisanat, combat** (tiers bois, pierre, cuivre, fer ; faim), puis **06 Vaisseau et base** (modules), **04 Peuples, quêtes et histoire**, **03 Journal et labo**, **02 Faune et IA** (élites, mini-boss, boss de faction). Ordre décidé le 2026-12-05 à partir de la boucle du chantier 07.
 4. **08 Graphismes et animations**, **09 Son et musique**, **10 Interface**.
 5. **11 Multijoueur, serveur et Steam**, puis **12 Ères suivantes**.
 6. **13 Outillage et tests** : au fil de l'eau.
