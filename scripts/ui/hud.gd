@@ -989,7 +989,7 @@ func _fauna_entry(sid: String, lv: int, world: Node) -> Label:
 		habitat.append("dans les airs")
 	var where := ", ".join(habitat) if not habitat.is_empty() else ("arène du gardien" if boss else "lieu secret")
 	if lv == Codex.OBSERVED:
-		l.text = "  %s%s : observé. %s, Trias %s. Vu : %s. (Apprivoiser ou analyser un échantillon pour compléter)" % [
+		l.text = "  %s%s : observé. %s, Trias %s. Environnement : %s. (Apprivoiser ou analyser un échantillon pour compléter)" % [
 			num, sp.display_name, sp.size_text, sp.period.to_lower(), where]
 		l.modulate = Color(0.85, 0.85, 0.85)
 		return l
@@ -997,7 +997,7 @@ func _fauna_entry(sid: String, lv: int, world: Node) -> Label:
 	for r in sp.roles:
 		roles.append(ROLES[r])
 	var tame := ("apprivoisable (%s)" % GameData.item_name(sp.brew_id())) if sp.tameable else "ne s'apprivoise pas"
-	l.text = "  %s%s : COMPLET. %s Taille %s. Régime : %s. Fossiles : %s. Trias %s.%s En jeu : %d PV, attaque %d, %s, %s%s. Vu : %s." % [
+	l.text = "  %s%s : COMPLET. %s Taille %s. Régime : %s. Fossiles : %s. Trias %s.%s En jeu : %d PV, attaque %d, %s, %s%s. Environnement : %s." % [
 		num, sp.display_name, sp.description, sp.size_text, sp.diet_text.to_lower(), sp.fossils, sp.period.to_lower(),
 		" (Connu par des fragments : apparence supposée.)" if sp.fragmentary else "",
 		int(sp.max_health), int(sp.attack_damage), tame, "rôles : " + ", ".join(roles) if not roles.is_empty() else "aucun rôle",
