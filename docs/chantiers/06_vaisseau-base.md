@@ -21,6 +21,11 @@
 
 ## À faire
 
+La liste des tâches vit dans les issues GitHub, pas ici. Une issue fermée = fait.
+
+- [Tâches de dev du chantier](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A06-vaisseau-base%22%20label%3Adev)
+- [Tout le chantier (dev, décisions, tests)](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A06-vaisseau-base%22)
+
 Les tâches sont des issues GitHub : #238 zone de construction, #196 champ de force revu, #239 système de modules, #240 modules du palier 2, #241 modules du palier 3, #226 labo avancé, #242 avant-postes, #197 image des pierres de passage.
 
 ## Questions de conception ouvertes

@@ -232,8 +232,8 @@ func _build_scene() -> void:
 			me.request_vote(yes))
 	hud.resume_requested.connect(func(): hud.close_panels())
 	hud.save_requested.connect(func():
-		save_world()
-		_log("Partie sauvegardée"))
+		if save_world():
+			_log("Partie sauvegardée"))
 	hud.quit_requested.connect(func():
 		if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 			save_world()
@@ -823,7 +823,8 @@ func _handle_cmdline() -> void:
 		elif a.begins_with("--clock=") and OS.is_debug_build():
 			# debug: --clock=DAY,FRACTION (fraction of the day, 0 = sunrise, 0.7 = nightfall)
 			var parts := a.get_slice("=", 1).split(",")
-			_debug_clock = (float(parts[0]) - 1.0 + float(parts[1])) * float(Clock.data()["day_seconds"])
+			var frac := float(parts[1]) if parts.size() > 1 else 0.0   # "--clock=3" = sunrise of day 3
+			_debug_clock = (float(parts[0]) - 1.0 + frac) * float(Clock.data()["day_seconds"])
 		elif a == "--zoo" and OS.is_debug_build():
 			_debug_zoo = true
 		elif a == "--rain" and OS.is_debug_build():
@@ -1104,14 +1105,16 @@ func _spawn_tamed(rec: DinoRecord, pos: Vector2, order: int, hp: float, peer_id:
 	return d
 
 
-func save_world() -> void:
+## Host only. True when the file was written (the caller then says "Partie sauvegardée").
+func save_world() -> bool:
 	if not multiplayer.is_server():
-		return
+		return false
 	var err := SaveGame.write(world_name, SaveGame.capture(self))
 	if err == OK:
 		print("[hôte] sauvegarde « %s »" % world_name)
 	else:
 		_log("Échec de la sauvegarde (%s)" % error_string(err))
+	return err == OK
 
 
 ## Host only. Rebuilds the world from the save file. Players are restored when they register.
@@ -1302,8 +1305,11 @@ func jump_to(target: String) -> void:
 	# 4. load the target era
 	var state: Dictionary = era_states.get(target, {})
 	era_states.erase(target)
+	_away_report.clear()   # a brand-new era has no report: do not repeat the one of the era we left
 	await _load_era(target, state)
 	_receive_map.rpc(era_id, world_seed, BiomeMap.force_classic, BiomeMap.size_override, _map_bytes)
+	if hud:
+		hud.show_loading("")   # the host's own loading screen (clients close theirs in _receive_map)
 	_sync_explored.rpc(exploration.explored)
 	if res_field:
 		for p in players_root.get_children():
@@ -1528,7 +1534,7 @@ func _respawn_wildlife() -> void:
 func summon_boss(sid: StringName, pos: Vector2) -> void:
 	_dino_counter += 1
 	var b: Dino = dino_spawner.spawn(["B%d" % _dino_counter, String(sid), pos.clamp(Vector2(30, 30), world_size - Vector2(30, 30)), "boss"])
-	notify.rpc("%s surgit !" % b.species.display_name)
+	notify.rpc("%s géant surgit !" % b.species.display_name)   # the boss is the giant form of the species
 
 
 ## Host only. Rewards every connected player and records the victory.
@@ -2096,8 +2102,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var me := local_player()
 	if event.is_action_pressed("save") and multiplayer.has_multiplayer_peer() and multiplayer.is_server():
-		save_world()
-		_log("Partie sauvegardée")
+		if save_world():
+			_log("Partie sauvegardée")
 	elif event.is_action_pressed("ui_craft") and me:
 		hud.toggle_craft(me.inv_view)
 	elif event.is_action_pressed("ui_inventory") and me:

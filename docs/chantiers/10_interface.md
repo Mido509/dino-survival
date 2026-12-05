@@ -17,9 +17,10 @@
 
 ## À faire
 
-- [ ] Menu d'options (volume, plein écran, langue).
-- [ ] Manette (Steam Deck).
-- [ ] Habillage graphique des panneaux (aujourd'hui fonctionnels mais bruts).
+La liste des tâches vit dans les issues GitHub, pas ici. Une issue fermée = fait.
+
+- [Tâches de dev du chantier](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A10-interface%22%20label%3Adev)
+- [Tout le chantier (dev, décisions, tests)](https://github.com/Mido509/dino-survival/issues?q=is%3Aopen%20label%3A%22chantier%3A10-interface%22)
 
 ## Questions de conception ouvertes
 
