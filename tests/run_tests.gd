@@ -250,11 +250,29 @@ func _test_force_field() -> void:
 	check(r3 > f.radius(), "higher level, bigger radius")
 	var e := f.energy
 	f.tick(60.0)
-	check(is_equal_approx(f.energy, e - 3.0), "level 1 drains 3 energy per minute")
+	check(is_equal_approx(f.energy, e - 1.0), "level 1 drains 1 energy per minute")
 	f.set_level(3)
 	e = f.energy
 	f.tick(60.0)
-	check(is_equal_approx(f.energy, e - 12.0), "level 3 drains 12 energy per minute")
+	check(is_equal_approx(f.energy, e - 4.0), "level 3 drains 4 energy per minute")
+	check(f.max_level() == 3, "level 4 locked without the extended-field module")
+	f.set_level(4)
+	check(f.level == 3, "cannot choose a locked level")
+	f.installed["champ_etendu"] = true
+	f.set_level(4)
+	check(f.level == 4 and f.radius() == 600.0, "extended-field module opens level 4 (600 px)")
+	f.mode = ForceField.STANDBY
+	e = f.energy
+	f.tick(60.0)
+	check(f.effective_level() == 1 and is_equal_approx(f.energy, e - 1.0) and f.radius() == 150.0, "standby: level 1 only")
+	f.mode = ForceField.REST
+	e = f.energy
+	f.tick(600.0)
+	check(is_equal_approx(f.energy, e) and f.radius() == 0.0 and not f.is_up(), "rest: no drain, no field")
+	f.mode = ForceField.ACTIVE
+	check(f.level == 4 and f.radius() == 600.0, "back to the chosen level when someone returns")
+	f.installed.clear()
+	f.set_level(3)
 	f.set_level(0)
 	e = f.energy
 	f.tick(600.0)

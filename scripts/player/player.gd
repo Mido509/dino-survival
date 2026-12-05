@@ -543,7 +543,7 @@ func _do_ship_level(level: int) -> void:
 	if not world.near_ship(global_position):
 		return
 	world.field.set_level(level)
-	world._sync_field.rpc(world.field.level, world.field.energy)
+	world.push_field()
 	world.notify.rpc("J%d règle le champ de force au niveau %d" % [peer_id, world.field.level])
 
 
@@ -897,7 +897,7 @@ func _tick_recall(delta: float) -> void:
 	if _recall_item != "":
 		_push_inventory()
 	world.field.energy -= _recall_cost
-	world._sync_field.rpc(world.field.level, world.field.energy)
+	world.push_field()
 	var mount := _mount()
 	# allies that follow come along (the mount too)
 	for d in world.dinos_root.get_children():

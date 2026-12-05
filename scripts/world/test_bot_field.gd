@@ -51,7 +51,24 @@ func _physics_process(delta: float) -> void:
 		3:
 			if _cool <= 0.0:
 				_mark("niveau3_10s", world)
+				me.position = world.ship_position() + Vector2(world.build_radius() + 200.0, 0)
 				phase = 4
+				_cool = 2.0
+		4:   # nobody at the ship: the field rests
+			if _cool <= 0.0:
+				_mark("repos_a", world)
+				phase = 5
+				_cool = 4.0
+		5:
+			if _cool <= 0.0:
+				_mark("repos_b", world)
+				me.position = world.ship_position() + Vector2(0, 30)
+				phase = 6
+				_cool = 2.0
+		6:
+			if _cool <= 0.0:
+				_mark("retour", world)
+				phase = 7
 
 
 func _mark(tag: String, world: Node) -> void:
