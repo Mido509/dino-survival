@@ -31,8 +31,13 @@ func _physics_process(delta: float) -> void:
 		else:
 			_run2(world)
 	elif _step == 1 and _t > 4.0:
-		_step = -1
+		_step = 2
 		_run1_end(world, me)
+		me.position = world.ship_position() + Vector2(world.build_radius() + 200.0, 0)
+		_t = 0.0
+	elif _step == 2 and _t > 1.5:
+		_step = -1
+		_log("field_mode", world.field.mode_name())   # workers at the post, nobody at the ship
 
 
 func _run1_start(world: Node, me: Player) -> void:

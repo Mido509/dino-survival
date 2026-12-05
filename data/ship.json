@@ -11,16 +11,21 @@
       "per_minute": 0
     },
     {
-      "radius": 70,
-      "per_minute": 3
+      "radius": 150,
+      "per_minute": 1
     },
     {
-      "radius": 110,
-      "per_minute": 6
+      "radius": 250,
+      "per_minute": 2
     },
     {
-      "radius": 160,
-      "per_minute": 12
+      "radius": 400,
+      "per_minute": 4
+    },
+    {
+      "radius": 600,
+      "per_minute": 6,
+      "module": "champ_etendu"
     }
   ],
   "repel_cost_per_damage": 0.2,
@@ -33,5 +38,7 @@
   "recall_item": "ancre_retour",
   "waystone_cost": 4,
   "waystone_seconds": 3,
-  "build_radius": 600
+  "build_radius": 600,
+  "_doc_modes": "Champ : actif si un joueur est dans la zone de construction, veille (niveau 1 au plus) si seuls des dinos travaillent à un poste de la zone, repos (aucune consommation, aucune protection) sinon.",
+  "spawn_clear_radius": 160
 }

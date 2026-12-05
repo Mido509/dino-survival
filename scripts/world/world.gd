@@ -1323,7 +1323,7 @@ func jump_to(target: String) -> void:
 	for rec in ship_storage:
 		if rec.stasis == "jump":
 			rec.stasis = "owner_away"
-	_sync_field.rpc(field.level, field.energy)
+	push_field()
 	_jumping = false
 	notify.rpc("Arrivée au %s" % biomes.era["name"])
 	for line in _away_report:
@@ -1353,9 +1353,9 @@ func _spawn_wildlife() -> void:
 	while placed < int(biomes.era["wild_count"]) and tries < 5000:
 		tries += 1
 		var pos := Vector2(rng.randf_range(40, world_size.x - 40), rng.randf_range(40, world_size.y - 40))
-		if pos.distance_to(ship_position()) < field.max_radius() + 40:
+		if pos.distance_to(ship_position()) < spawn_clear_radius() + 40:
 			continue
-		var weights: Dictionary = biomes.biome(biomes.biome_at(pos)).get("species", {})
+		var weights := spawn_weights(biomes.biome(biomes.biome_at(pos)).get("species", {}), pos)
 		if weights.is_empty():
 			continue
 		_dino_counter += 1
@@ -1372,6 +1372,12 @@ func near_station(pos: Vector2, station: String) -> bool:
 		if st.kind == station and st.position.distance_to(pos) <= st.station_range():
 			return true
 	return false
+
+
+## Around the ship, no resource or wild dino is spawned within this radius (+40 px).
+## Fixed, so a bigger force field does not empty the surroundings of the ship.
+func spawn_clear_radius() -> float:
+	return float(field.data.get("spawn_clear_radius", 160))
 
 
 ## Radius of the ship's build zone (crafting stations and work posts only go there).
@@ -1473,7 +1479,7 @@ func _wildlife_bubble() -> void:
 			var pos := p.position + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(450, 900)
 			if pos.x < 40 or pos.y < 40 or pos.x > world_size.x - 40 or pos.y > world_size.y - 40:
 				continue
-			if not biomes.walkable_at(pos) or pos.distance_to(ship_position()) < field.max_radius() + 40 \
+			if not biomes.walkable_at(pos) or pos.distance_to(ship_position()) < spawn_clear_radius() + 40 \
 					or not biomes.gen.settlement_at(pos, 9.0 * MapGen.CELL).is_empty():
 				continue
 			if players.any(func(o): return o.position.distance_to(pos) < 400.0):
@@ -1505,7 +1511,7 @@ func _respawn_wildlife() -> void:
 	while missing > 0 and tries < 300:
 		tries += 1
 		var pos := Vector2(rng.randf_range(40, world_size.x - 40), rng.randf_range(40, world_size.y - 40))
-		if pos.distance_to(ship_position()) < field.max_radius() + 40:
+		if pos.distance_to(ship_position()) < spawn_clear_radius() + 40:
 			continue
 		var near_player := false
 		for p in players_root.get_children():
@@ -1743,6 +1749,8 @@ func spawn_weights(base: Dictionary, pos := Vector2.INF) -> Dictionary:
 			w *= float(nd["carnivore_weight_mult"]) if sp.aggressive else float(nd["herbivore_weight_mult"])
 		if sp.is_apex():
 			w *= apex_k
+		if sp.aggressive and pos != Vector2.INF and pos.distance_to(ship_position()) < field.max_radius() + 40:
+			w = 0.0   # no carnivore born inside the force field's widest reach
 		if w > 0.0:
 			out[sid] = w
 	return out
@@ -1951,7 +1959,7 @@ func lab_request(pl: Player, action: String, item_id: String) -> void:
 	pl.inventory.remove(item_id)
 	pl._push_inventory()
 	field.energy = maxf(0.0, field.energy - codex.start(item_id, boss))
-	_sync_field.rpc(field.level, field.energy)
+	push_field()
 	notify.rpc("Labo : analyse lancée (%s)" % GameData.item_name(StringName(item_id)))
 	_push_codex()
 
@@ -1987,7 +1995,7 @@ func field_repelled(attack_damage: float) -> void:
 
 func _field_down() -> void:
 	notify.rpc("Le champ de force s'est éteint : plus d'énergie !")
-	_sync_field.rpc(field.level, field.energy)
+	push_field()
 
 
 func push_hold() -> void:
@@ -2000,10 +2008,16 @@ func _sync_hold(d: Dictionary) -> void:
 		ship_hold.items = d.duplicate()
 
 
+## Host only. Sends the field state to every peer.
+func push_field() -> void:
+	_sync_field.rpc(field.level, field.energy, field.mode)
+
+
 @rpc("authority", "call_local", "unreliable")
-func _sync_field(level: int, energy: float) -> void:
+func _sync_field(level: int, energy: float, mode: int = ForceField.ACTIVE) -> void:
 	field.level = level
 	field.energy = energy
+	field.mode = mode
 	if ship_marker:
 		ship_marker.radius = field.radius()
 		ship_marker.queue_redraw()
@@ -2027,7 +2041,27 @@ func _physics_process(delta: float) -> void:
 	_field_sync_t -= delta
 	if _field_sync_t <= 0.0:
 		_field_sync_t = 0.5
-		_sync_field.rpc(field.level, field.energy)
+		_update_field_mode()
+		push_field()
+
+
+## Host only. Active while a player is in the ship's build zone, standby while only working
+## dinos are there, rest otherwise (no drain, no protection).
+func _update_field_mode() -> void:
+	var m := ForceField.REST
+	for p in players_root.get_children():
+		if (p as Node2D).position.distance_to(ship_position()) <= build_radius():
+			m = ForceField.ACTIVE
+			break
+	if m == ForceField.REST:
+		for s in structures_root.get_children():
+			var st := s as Structure
+			if st.is_post() and st.workers > 0 and st.position.distance_to(ship_position()) <= build_radius():
+				m = ForceField.STANDBY
+				break
+	if m != field.mode:
+		field.mode = m
+		_log("Champ de force : %s" % field.mode_name())
 
 
 func store_in_ship(rec: DinoRecord) -> void:
