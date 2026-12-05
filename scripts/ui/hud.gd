@@ -872,7 +872,7 @@ func _refresh_codex(me: Player, world: Node) -> void:
 	var near: bool = world.near_ship(me.position)
 	var fauna: Array[String] = world.era_species()
 	var flora: Array[String] = world.era_flora()
-	var h := [codex.to_dict(), near, me.inv_view, world.field.energy >= codex.cost_of(false), snappedf(codex.progress(), 0.02), world.quests.to_dict()].hash()
+	var h := [codex.to_dict(), near, me.inv_view, world.field.energy >= codex.cost_of(false), world.field.energy >= codex.cost_of(true), snappedf(codex.progress(), 0.02), world.quests.to_dict()].hash()
 	if h == _codex_hash:
 		return
 	_codex_hash = h
