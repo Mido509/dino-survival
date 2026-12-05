@@ -1,0 +1,12 @@
+{
+  "_doc": "Faim (chantier 05, #193). Valeurs de départ, à régler après les tests en jeu.",
+  "hunger_max": 100,
+  "hunger_start": 100,
+  "hunger_per_minute": 2.5,
+  "_doc_hunger": "2,5 par minute : un plein tient 40 min, soit 2 journées de jeu.",
+  "starving_hp_per_second": 0.25,
+  "_doc_starving": "À 0, la vie baisse de 0,25 par seconde (400 s de 100 à 0). À terre : retour au vaisseau, faim remise à respawn_hunger.",
+  "respawn_hunger": 30,
+  "low_hunger": 25,
+  "_doc_low": "Sous ce seuil, l'endurance revient deux fois moins vite."
+}

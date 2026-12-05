@@ -34,6 +34,10 @@ func _ready() -> void:
 	add_child(cs)
 	if is_wall():
 		add_to_group("walls")
+	if def.has("light") and DisplayServer.get_name() != "headless":
+		var l := Ambience.make_light(Color(1.0, 0.65, 0.35), float(def["light"]), 0.9, true)
+		l.position = Vector2(0, -4)
+		add_child(l)
 
 
 func is_wall() -> bool:
@@ -103,5 +107,11 @@ func _draw() -> void:
 		draw_line(Vector2(-sz.x / 2 + 2, -sz.y / 2 - 4), Vector2(sz.x / 2 - 2, -sz.y / 2 - 4), Color(0.7, 0.6, 0.3), 1.0)
 		if WorkRules.stock_total(stock) > 0:
 			draw_circle(Vector2(0, -sz.y / 2 - 8), 2.0, Color(1.0, 0.85, 0.3))
+	elif kind == "feu_camp":
+		for i in 5:   # ring of stones around the embers
+			var a := TAU * i / 5.0
+			draw_circle(Vector2(cos(a) * 4.5, sin(a) * 3.5), 1.4, Color(0.55, 0.55, 0.55))
+		draw_circle(Vector2(0, -1), 2.5, Color(1.0, 0.45, 0.1))
+		draw_circle(Vector2(0, -2), 1.2, Color(1.0, 0.85, 0.3))
 	elif kind == "four":
 		draw_circle(Vector2(0, 1), 3.0, Color(1.0, 0.5, 0.15))

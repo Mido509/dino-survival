@@ -9,7 +9,7 @@ const FILE := "user://controls.cfg"
 const NAMES := {
 	"ui_map": "Carte", "ui_codex": "Journal", "ui_craft": "Fabrication", "ui_inventory": "Inventaire",
 	"use_item": "Utiliser / monter", "attack": "Attaquer", "capture": "Apprivoiser", "order": "Ordre aux dinos",
-	"sprint": "Courir", "recall": "Ancre de retour", "send_home": "Envoyer au vaisseau",
+	"sprint": "Courir", "eat": "Manger", "recall": "Ancre de retour", "send_home": "Envoyer au vaisseau",
 	"build_wall": "Palissade", "build_gate": "Portail", "dismantle": "Démonter", "weapon_next": "Arme suivante",
 	"save": "Sauvegarder",
 	"move_up": "Haut", "move_down": "Bas", "move_left": "Gauche", "move_right": "Droite",

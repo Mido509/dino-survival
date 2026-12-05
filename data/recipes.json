@@ -177,5 +177,30 @@
     "count": 1,
     "key": 19,
     "station": "etabli"
+  },
+  "feu_camp": {
+    "inputs": {
+      "bois": 4,
+      "pierre": 3
+    },
+    "count": 1,
+    "key": 20
+  },
+  "viande_grillee": {
+    "inputs": {
+      "viande": 1
+    },
+    "count": 1,
+    "key": 21,
+    "station": "feu_camp"
+  },
+  "brochette_prele": {
+    "inputs": {
+      "viande": 1,
+      "prele": 2
+    },
+    "count": 1,
+    "key": 22,
+    "station": "feu_camp"
   }
 }

@@ -7,6 +7,7 @@ extends CanvasLayer
 
 signal craft_requested(recipe_key: int)
 signal place_requested(item_id: String)
+signal eat_requested(item_id: String)
 signal ship_deposit_requested
 signal ship_level_requested(level: int)
 signal hold_requested(action: String, item_id: String)
@@ -31,6 +32,7 @@ const MISSING := Color(1.0, 0.45, 0.4)
 var health_bar: ProgressBar
 var health_text: Label
 var stamina_bar: ProgressBar
+var hunger_bar: ProgressBar
 var biome_label: Label
 var boss_box: VBoxContainer
 var boss_name: Label
@@ -97,6 +99,9 @@ func _ready() -> void:
 	stamina_bar = _bar(Vector2(80, 3), Color(0.95, 0.8, 0.3))
 	stamina_bar.max_value = Player.STAMINA_MAX
 	top_left.add_child(stamina_bar)
+	hunger_bar = _bar(Vector2(80, 3), Color(0.9, 0.55, 0.2))
+	hunger_bar.tooltip_text = "Faim"
+	top_left.add_child(hunger_bar)
 	biome_label = _label("")
 	biome_label.modulate = Color(1, 1, 0.8)
 	top_left.add_child(biome_label)
@@ -147,7 +152,7 @@ func _ready() -> void:
 	field_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(field_label)
 
-	var hints := _label("[C] fabriquer [I] inventaire [J] journal [B]/[G] palissade/portail [X] démonter [V] envoyer [T] ancre [Maj] courir [R] ordre [F] utiliser [Échap] menu")
+	var hints := _label("[C] fabriquer [I] inventaire [J] journal [B]/[G] palissade/portail [X] démonter [V] envoyer [T] ancre [Maj] courir [H] manger [R] ordre [F] utiliser [Échap] menu")
 	hints.modulate = Color(1, 1, 1, 0.6)
 	hints.position = Vector2(6, 348)
 	add_child(hints)
@@ -178,6 +183,9 @@ func refresh(me: Player, world: Node) -> void:
 	health_text.text = " %d/%d" % [me.health.current_health, me.health.max_health]
 	stamina_bar.value = me.stamina
 	stamina_bar.visible = me.stamina < Player.STAMINA_MAX - 0.5
+	hunger_bar.max_value = me.hunger_max()
+	hunger_bar.value = me.hunger
+	hunger_bar.modulate = Color(1, 0.35, 0.3) if me.hunger <= 0.0 else (Color(1, 0.75, 0.5) if me.is_hungry() else Color.WHITE)
 	if world.biomes:
 		biome_label.text = world.biomes.biome(world.biomes.biome_at(me.position))["name"]
 	if codex_panel and codex_panel.visible:
@@ -709,7 +717,15 @@ func _fill_inventory(inv: Dictionary) -> void:
 	var ids := inv.keys()
 	ids.sort()
 	for id in ids:
-		if GameData.items().get(id, {}).has("placeable"):
+		if not GameData.food(String(id)).is_empty():
+			var fb := Button.new()
+			fb.text = "Manger : %s x%d" % [GameData.item_name(StringName(id)), int(inv[id])]
+			fb.add_theme_font_size_override("font_size", FONT)
+			fb.focus_mode = Control.FOCUS_NONE
+			var food_id: String = id
+			fb.pressed.connect(func(): eat_requested.emit(food_id))
+			inv_grid.add_child(fb)
+		elif GameData.items().get(id, {}).has("placeable"):
 			var b := Button.new()
 			b.text = "Poser : %s x%d" % [GameData.item_name(StringName(id)), int(inv[id])]
 			b.add_theme_font_size_override("font_size", FONT)

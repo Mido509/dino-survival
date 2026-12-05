@@ -25,7 +25,11 @@
   },
   "viande": {
     "name": "Viande",
-    "resource": true
+    "resource": true,
+    "food": {
+      "hunger": 12,
+      "hp": -4
+    }
   },
   "hache": {
     "name": "Hache en silex",
@@ -177,5 +181,23 @@
   },
   "ancre_retour": {
     "name": "Ancre de retour"
+  },
+  "feu_camp": {
+    "name": "Feu de camp",
+    "placeable": "feu_camp"
+  },
+  "viande_grillee": {
+    "name": "Viande grillée",
+    "food": {
+      "hunger": 30,
+      "hp": 5
+    }
+  },
+  "brochette_prele": {
+    "name": "Brochette de prêle",
+    "food": {
+      "hunger": 45,
+      "hp": 10
+    }
   }
 }

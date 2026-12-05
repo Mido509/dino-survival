@@ -51,6 +51,10 @@ var _exhausted := false
 ## Name of the dino this player rides ("" = on foot). Synced: every peer draws the rider on top.
 var mount_name := ""
 var _last_hp := 0.0
+## Hunger (host-side, synced for the HUD): drains over time, food fills it. At 0 health drains.
+var hunger := 100.0
+## Seconds left of a long meal: no hunger drain meanwhile.
+var sated_t := 0.0
 
 
 func setup(pid: int, sid: String) -> Player:
@@ -85,7 +89,8 @@ func _ready() -> void:
 	var sync := MultiplayerSynchronizer.new()
 	sync.name = "Sync"
 	var cfg := SceneReplicationConfig.new()
-	for p in [".:position", ".:facing", "Health:current_health", ".:equipped", ".:stamina", ".:mount_name"]:
+	hunger = float(GameData.survival().get("hunger_start", 100))
+	for p in [".:position", ".:facing", "Health:current_health", ".:equipped", ".:stamina", ".:mount_name", ".:hunger"]:
 		cfg.add_property(NodePath(p))
 		cfg.property_set_replication_mode(NodePath(p), SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
 	sync.replication_config = cfg
@@ -161,6 +166,8 @@ func _physics_process(delta: float) -> void:
 			request_capture()
 		if Input.is_action_just_pressed("order"):
 			request_next_order()
+		if Input.is_action_just_pressed("eat"):
+			request_eat("")
 		for k in range(1, 6):
 			if Input.is_action_just_pressed("equip_%d" % k):
 				request_equip(Hud.WEAPONS[k - 1])
@@ -170,7 +177,9 @@ func _physics_process(delta: float) -> void:
 			if _down_t <= 0.0:
 				position = get_tree().get_first_node_in_group("world").ship_position()
 				health.current_health = health.max_health
+				hunger = maxf(hunger, float(GameData.survival().get("respawn_hunger", 30)))
 			return
+		_tick_hunger(delta)
 		_attack_cd = maxf(0.0, _attack_cd - delta)
 		_tick_recall(delta)
 		velocity = input_dir * _tick_speed(delta)
@@ -207,10 +216,90 @@ func _tick_speed(delta: float) -> float:
 		return SPRINT_SPEED
 	_stamina_pause -= delta
 	if _stamina_pause <= 0.0:
-		stamina = minf(STAMINA_MAX, stamina + STAMINA_REGEN * delta)
+		var regen := STAMINA_REGEN * (0.5 if is_hungry() else 1.0)
+		stamina = minf(STAMINA_MAX, stamina + regen * delta)
 	if _exhausted and stamina >= STAMINA_RESTART:
 		_exhausted = false
 	return SPEED
+
+
+# --- Hunger ------------------------------------------------------------------------------
+
+func hunger_max() -> float:
+	return float(GameData.survival().get("hunger_max", 100))
+
+
+## Below the low threshold: stamina comes back at half speed.
+func is_hungry() -> bool:
+	return hunger < float(GameData.survival().get("low_hunger", 25))
+
+
+## Host. Hunger drains (unless a long meal still holds); empty, health drains.
+func _tick_hunger(delta: float) -> void:
+	var s := GameData.survival()
+	if sated_t > 0.0:
+		sated_t = maxf(0.0, sated_t - delta)
+	else:
+		hunger = maxf(0.0, hunger - float(s.get("hunger_per_minute", 2.5)) / 60.0 * delta)
+	if hunger <= 0.0 and not is_down():
+		health.apply_damage(float(s.get("starving_hp_per_second", 0.25)) * delta, 0)
+
+
+## Food to eat when none is named: the best cooked food carried, raw meat last.
+static func best_food(inv: Dictionary) -> String:
+	var best := ""
+	var best_v := -INF
+	for id in inv:
+		var f := GameData.food(String(id))
+		if f.is_empty() or int(inv[id]) <= 0:
+			continue
+		var v := float(f.get("hunger", 0)) + float(f.get("hp", 0)) * 2.0
+		if v > best_v:
+			best = String(id)
+			best_v = v
+	return best
+
+
+## H, or "Manger" in the inventory: eats one food item ("" = the best one carried).
+func request_eat(item_id: String) -> void:
+	if multiplayer.is_server():
+		_do_eat(item_id)
+	else:
+		_server_eat.rpc_id(1, item_id)
+
+
+@rpc("any_peer", "reliable")
+func _server_eat(item_id: String) -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id:
+		_do_eat(item_id)
+
+
+func _do_eat(item_id: String) -> void:
+	var world := get_tree().get_first_node_in_group("world")
+	if is_down():
+		return
+	if item_id == "":
+		item_id = best_food(inventory.items)
+	var f := GameData.food(item_id)
+	if item_id == "" or f.is_empty() or inventory.count(item_id) <= 0:
+		world.notify.rpc_id(peer_id, "Rien à manger")
+		return
+	if hunger >= hunger_max() - 1.0 and float(f.get("hp", 0)) <= 0.0:
+		world.notify.rpc_id(peer_id, "Tu n'as pas faim")
+		return
+	inventory.remove(item_id)
+	_push_inventory()
+	hunger = minf(hunger_max(), hunger + float(f.get("hunger", 0)))
+	sated_t = maxf(sated_t, float(f.get("sated_s", 0)))
+	var hp := float(f.get("hp", 0))
+	if hp > 0.0:
+		health.heal(hp)
+	elif hp < 0.0:
+		health.apply_damage(minf(-hp, health.current_health - 1.0), 0)   # raw meat hurts, never kills
+	var msg := "Mangé : %s" % GameData.item_name(StringName(item_id))
+	if hp < 0.0:
+		msg += " (cru : -%d PV)" % int(-hp)
+	world.notify.rpc_id(peer_id, msg)
 
 
 # --- Riding ------------------------------------------------------------------------------
