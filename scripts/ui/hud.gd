@@ -209,9 +209,12 @@ func refresh(me: Player, world: Node) -> void:
 	clock_label.modulate = Color(0.75, 0.8, 1.0) if ck.is_night() else Color(1, 0.95, 0.8)
 	# force field
 	var f: ForceField = world.field
-	if f.is_up():
+	if f.mode == ForceField.REST and f.energy > 0.0:
+		field_label.text = "Champ au repos (personne au vaisseau)   énergie %d/%d" % [f.energy, f.max_energy()]
+		field_label.modulate = Color(0.7, 0.8, 0.9)
+	elif f.is_up():
 		var mins := f.minutes_left()
-		field_label.text = "Champ niv. %d   énergie %d/%d   (%s)" % [f.level, f.energy, f.max_energy(), "%d min" % mins if mins < 999 else "stable"]
+		field_label.text = ("Champ niv. %d" if f.mode == ForceField.ACTIVE else "Champ en veille, niv. %d") % f.effective_level() + "   énergie %d/%d   (%s)" % [f.energy, f.max_energy(), "%d min" % mins if mins < 999 else "stable"]
 		field_label.modulate = Color(0.7, 0.9, 1.0) if f.energy > 15 else Color(1, 0.6, 0.4)
 	else:
 		field_label.text = "Champ de force ÉTEINT   énergie %d/%d" % [f.energy, f.max_energy()]
@@ -233,7 +236,7 @@ func refresh(me: Player, world: Node) -> void:
 			_refresh_hold(world)
 			_refresh_travel_row(ship_travel_row, world, "vaisseau")
 			ship_info.text = "Niveau %d / %d   rayon %d px   %s\nCharbon porté : %d" % [f.level, f.max_level(), f.radius(),
-				"consommation %d/min" % int(f.data["levels"][f.level]["per_minute"]) if f.level > 0 else "éteint", int(me.inv_view.get("charbon", 0))]
+				"consommation %d/min" % int(f.per_minute()) if f.level > 0 else "éteint", int(me.inv_view.get("charbon", 0))]
 	# hotbar
 	var inv: Dictionary = me.inv_view
 	for id in WEAPONS:

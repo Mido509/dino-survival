@@ -4,10 +4,18 @@ extends RefCounted
 ## Energy comes from fuel (charcoal) deposited at the ship. Higher levels drain faster.
 ## Resistance: each carnivore pushed back costs energy (more for stronger creatures).
 ## At 0 energy the field is down: no safe zone. Tuning lives in data/ship.json.
+## Mode (set by the host): ACTIVE = a player is in the build zone, the chosen level runs;
+## STANDBY = only working dinos, the field drops to level 1 at most; REST = nobody, no drain, no field.
+## A level whose entry names a "module" needs that ship module installed.
+
+enum { ACTIVE, STANDBY, REST }
 
 var data := {}
 var level := 1
 var energy := 30.0
+var mode := ACTIVE
+## Ship modules installed (id -> true). Filled by the module system.
+var installed := {}
 
 
 func _init() -> void:
@@ -17,8 +25,28 @@ func _init() -> void:
 	energy = float(data["start_energy"])
 
 
+## Highest level the players can choose (levels behind a missing module are locked).
 func max_level() -> int:
-	return data["levels"].size() - 1
+	var best := 0
+	for i in data["levels"].size():
+		var m := String(data["levels"][i].get("module", ""))
+		if m == "" or installed.has(m):
+			best = i
+	return best
+
+
+## Level actually running, given the mode.
+func effective_level() -> int:
+	match mode:
+		STANDBY:
+			return mini(level, 1)
+		REST:
+			return 0
+	return level
+
+
+func mode_name() -> String:
+	return ["actif", "veille", "repos"][mode]
 
 
 func max_energy() -> float:
@@ -26,12 +54,12 @@ func max_energy() -> float:
 
 
 func is_up() -> bool:
-	return level > 0 and energy > 0.0
+	return effective_level() > 0 and energy > 0.0
 
 
 ## Current protected radius (0 when off or out of energy).
 func radius() -> float:
-	return float(data["levels"][level]["radius"]) if is_up() else 0.0
+	return float(data["levels"][effective_level()]["radius"]) if is_up() else 0.0
 
 
 func max_radius() -> float:
@@ -39,7 +67,12 @@ func max_radius() -> float:
 
 
 func drain_per_second() -> float:
-	return float(data["levels"][level]["per_minute"]) / 60.0
+	return per_minute() / 60.0
+
+
+## Energy used per minute at the running level.
+func per_minute() -> float:
+	return float(data["levels"][effective_level()]["per_minute"])
 
 
 func set_level(l: int) -> void:
@@ -74,5 +107,5 @@ func repel(attack_damage: float) -> bool:
 
 
 func minutes_left() -> float:
-	var per_min := float(data["levels"][level]["per_minute"])
+	var per_min := per_minute()
 	return INF if per_min <= 0.0 else energy / per_min

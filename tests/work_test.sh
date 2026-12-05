@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.."
 a=$(grep "^WORK" /tmp/work1.log); b=$(grep "^WORK" /tmp/work2.log)
 echo "partie 1 : $a"; echo "partie 2 : $b"
 ok=1
-for want in workers=3 stock_live=true collected=true stock_after_take=0 workers_after_release=0 workers_again=3; do
+for want in workers=3 stock_live=true collected=true stock_after_take=0 workers_after_release=0 workers_again=3 field_mode=veille; do
   echo "$a" | grep -q "\b$want\b" || { echo "partie 1, attendu : $want"; ok=0; }
 done
 for want in workers_back=3 report=guarded; do
