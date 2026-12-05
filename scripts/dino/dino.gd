@@ -344,7 +344,7 @@ func _tamed_behaviour() -> Vector2:
 		return Vector2.ZERO
 	var world := get_tree().get_first_node_in_group("world")
 	if world and world.in_safe_zone(global_position):
-		health.heal(SAFE_REGEN * get_physics_process_delta_time())
+		health.heal(SAFE_REGEN * world.ally_heal_factor() * get_physics_process_delta_time())
 	var enemy: Dino = null if health.ratio() < ALLY_RETREAT else _pick_enemy(owner_node)
 	if enemy:
 		var to := enemy.global_position - global_position

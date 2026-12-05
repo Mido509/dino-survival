@@ -376,5 +376,53 @@
     "count": 1,
     "key": 40,
     "station": "fonderie"
+  },
+  "module_reservoir": {
+    "inputs": {
+      "lingot_cuivre": 4,
+      "pierre": 8,
+      "cuir": 2
+    },
+    "count": 1,
+    "key": 41,
+    "station": "fonderie"
+  },
+  "module_generateur": {
+    "inputs": {
+      "lingot_cuivre": 6,
+      "charbon": 4,
+      "bois": 4
+    },
+    "count": 1,
+    "key": 42,
+    "station": "fonderie"
+  },
+  "module_infirmerie": {
+    "inputs": {
+      "lingot_cuivre": 4,
+      "cuir": 4,
+      "os": 2
+    },
+    "count": 1,
+    "key": 43,
+    "station": "fonderie"
+  },
+  "module_generateur_2": {
+    "inputs": {
+      "lingot_fer": 4,
+      "lingot_cuivre": 2
+    },
+    "count": 1,
+    "key": 44,
+    "station": "fonderie"
+  },
+  "module_champ": {
+    "inputs": {
+      "lingot_fer": 4,
+      "piece_epave": 1
+    },
+    "count": 1,
+    "key": 45,
+    "station": "fonderie"
   }
 }

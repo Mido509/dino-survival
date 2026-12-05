@@ -863,6 +863,8 @@ func _handle_cmdline() -> void:
 			add_child(preload("res://scripts/world/test_bot_hide.gd").new())
 		elif a == "--bot=iron":
 			add_child(preload("res://scripts/world/test_bot_iron.gd").new())
+		elif a == "--bot=modules":
+			add_child(preload("res://scripts/world/test_bot_modules.gd").new())
 		elif a == "--bot=weapons":
 			add_child(preload("res://scripts/world/test_bot_weapons.gd").new())
 		elif a.begins_with("--give=") and OS.is_debug_build():
@@ -2047,6 +2049,14 @@ var ship_marker: ShipMarker
 
 
 ## Inside the active force field? (false when the field is down)
+## Healing speed of allies in the field: doubled by the infirmary module.
+func ally_heal_factor() -> float:
+	var best := 1.0
+	for m in field.installed:
+		best = maxf(best, float(field.module_def(m).get("effect", {}).get("ally_heal_factor", 1)))
+	return best
+
+
 func in_safe_zone(pos: Vector2) -> bool:
 	return pos.distance_to(ship_position()) < field.radius()
 

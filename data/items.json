@@ -338,5 +338,23 @@
   "armure_fer": {
     "name": "Armure de fer",
     "armor": 0.4
+  },
+  "module_reservoir": {
+    "name": "Module Réservoir"
+  },
+  "module_generateur": {
+    "name": "Module Générateur 1"
+  },
+  "module_infirmerie": {
+    "name": "Module Infirmerie"
+  },
+  "module_generateur_2": {
+    "name": "Module Générateur 2"
+  },
+  "module_champ": {
+    "name": "Module Champ étendu"
+  },
+  "piece_epave": {
+    "name": "Pièce d'épave"
   }
 }
