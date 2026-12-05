@@ -21,14 +21,13 @@
 
 ## À faire
 
-- [ ] Concevoir les modules du vaisseau (seul le module de labo existe).
-- [ ] Revoir l'économie de l'énergie pour la grande carte.
-- [ ] Vraie image pour les pierres de passage (dessinées par le code).
+Les tâches sont des issues GitHub : #238 zone de construction, #196 champ de force revu, #239 système de modules, #240 modules du palier 2, #241 modules du palier 3, #226 labo avancé, #242 avant-postes, #197 image des pierres de passage.
 
 ## Questions de conception ouvertes
 
-- Quels modules, à quel prix, que débloquent-ils ?
-- Bases secondaires loin du vaisseau ?
+- Soute : reste-t-elle illimitée ? Le code ne montre pas de limite, à confirmer en jeu.
+- Effet chiffré de l'infirmerie : dépend du temps de retour d'un allié K.O. (chantier 02).
+- Rayons, coûts et recettes : valeurs de départ à régler après les tests en jeu.
 
 ## Tests en jeu liés
 
@@ -36,7 +35,13 @@ Kanban « Tests manuels », labels : `test:soute`, `test:palissades`, `test:post
 
 ## Décisions
 
-_Aucune décision enregistrée dans ce chantier pour l'instant. Noter ici chaque choix validé par Mido, avec sa date._
+Document de conception validé : https://claude.ai/artifact/9Kf15bfDLHCcDUo22xnmTF
+
+- 2026-12-05 : les postes d'artisanat et le poste de travail se posent seulement dans une zone de construction : 600 px autour du vaisseau, 300 px autour d'un avant-poste. Palissades, portails et feu de camp se posent partout.
+- 2026-12-05 : la zone de construction est séparée du champ de force, plus petit, qui protège et coûte de l'énergie.
+- 2026-12-05 : champ revu : rayons 150, 250, 400 px, coût 1, 2, 4 par minute, niveau 4 à 600 px avec un module. Il ne consomme que si un joueur est là (actif) ou si un dino travaille (veille, niveau 1). Sinon il est au repos.
+- 2026-12-05 : 6 modules en liste fixe, fabriqués à la fonderie, installés une fois, qui voyagent avec le vaisseau. Palier 2 : Réservoir, Générateur 1, Infirmerie. Palier 3 : Labo avancé, Générateur 2, Champ étendu (pièce d'épave des Égarés).
+- 2026-12-05 : avant-postes : balise à la fonderie, 2 au plus par ère, zone de 300 px, petit champ avec sa propre réserve au charbon, coffre, pierre de passage intégrée.
 
 ## Démarrer une conversation sur ce chantier
 
