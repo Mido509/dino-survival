@@ -102,12 +102,14 @@ func _ready() -> void:
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
 	multiplayer.connection_failed.connect(func(): session_failed.emit("connexion impossible"))
-	multiplayer.server_disconnected.connect(func(): session_failed.emit("hôte déconnecté"))
+	# After a refusal the host drops us: keep its reason on screen, not "hôte déconnecté".
+	multiplayer.server_disconnected.connect(func(): session_failed.emit(_refusal if _refusal != "" else "hôte déconnecté"))
 
 
 func host(port: int = DEFAULT_PORT) -> Error:
 	var peer := ENetMultiplayerPeer.new()
-	var err := peer.create_server(port, max_players - 1)
+	# One spare ENet slot: a player over the limit must connect to hear "serveur plein".
+	var err := peer.create_server(port, max_players)
 	if err != OK:
 		session_failed.emit("impossible d'ouvrir le port %d" % port)
 		return err
@@ -126,7 +128,7 @@ var dedicated := false
 func host_dedicated(port: int) -> Error:
 	dedicated = true
 	var peer := ENetMultiplayerPeer.new()
-	var err := peer.create_server(port, max_players)
+	var err := peer.create_server(port, max_players + 1)   # spare slot for the "serveur plein" refusal
 	if err != OK:
 		session_failed.emit("impossible d'ouvrir le port %d" % port)
 		return err
