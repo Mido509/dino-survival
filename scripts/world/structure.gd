@@ -14,6 +14,37 @@ var def := {}
 var stock := {}
 var progress := {}
 var workers := 0
+## Outpost: own small force field. Energy reserve (charcoal) and mode (ForceField.ACTIVE / STANDBY / REST),
+## simulated by the host and sent to every peer. Its chest uses `stock`.
+var energy := 0.0
+var field_mode := 2
+
+
+func is_outpost() -> bool:
+	return bool(def.get("outpost", false))
+
+
+static func outpost_cfg() -> Dictionary:
+	var f := FileAccess.open("res://data/ship.json", FileAccess.READ)
+	return JSON.parse_string(f.get_as_text()).get("outpost", {}) if f else {}
+
+
+static var _ocfg := {}
+
+
+static func ocfg() -> Dictionary:
+	if _ocfg.is_empty():
+		_ocfg = outpost_cfg()
+	return _ocfg
+
+
+## Outpost field: on while it has energy and someone (player or working dino) is around.
+func field_up() -> bool:
+	return is_outpost() and energy > 0.0 and field_mode != 2
+
+
+func field_radius() -> float:
+	return float(ocfg().get("field_radius", 150)) if field_up() else 0.0
 
 
 func setup(node_name: String, k: String, r: int = 0) -> Structure:
@@ -107,6 +138,19 @@ func _draw() -> void:
 		draw_line(Vector2(-sz.x / 2 + 2, -sz.y / 2 - 4), Vector2(sz.x / 2 - 2, -sz.y / 2 - 4), Color(0.7, 0.6, 0.3), 1.0)
 		if WorkRules.stock_total(stock) > 0:
 			draw_circle(Vector2(0, -sz.y / 2 - 8), 2.0, Color(1.0, 0.85, 0.3))
+	elif is_outpost():
+		var br := float(def.get("build_radius", 0))
+		if br > 0.0:
+			draw_arc(Vector2.ZERO, br, 0, TAU, 96, Color(1.0, 0.9, 0.5, 0.18), 1.0)
+		if field_up():
+			draw_circle(Vector2.ZERO, field_radius(), Color(0.5, 0.8, 1.0, 0.07))
+			draw_arc(Vector2.ZERO, field_radius(), 0, TAU, 64, Color(0.6, 0.85, 1.0, 0.45), 1.0)
+		# beacon mast with a light, and the passage rune on its base
+		draw_rect(Rect2(-1.5, -sz.y / 2 - 10, 3, 10), Color(0.4, 0.42, 0.45))
+		draw_circle(Vector2(0, -sz.y / 2 - 11), 2.5, Color(0.45, 0.9, 1.0) if energy > 0.0 else Color(0.35, 0.35, 0.4))
+		draw_line(Vector2(0, -4), Vector2(0, 4), Color(0.45, 0.9, 1.0, 0.8), 1.0)
+		draw_line(Vector2(-3, -2), Vector2(3, 2), Color(0.45, 0.9, 1.0, 0.8), 1.0)
+		draw_line(Vector2(3, -2), Vector2(-3, 2), Color(0.45, 0.9, 1.0, 0.8), 1.0)
 	elif kind == "feu_camp":
 		for i in 5:   # ring of stones around the embers
 			var a := TAU * i / 5.0

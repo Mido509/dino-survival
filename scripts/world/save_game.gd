@@ -78,6 +78,9 @@ static func capture_era(world: Node) -> Dictionary:
 			if (st as Structure).is_post():
 				entry["stock"] = (st as Structure).stock.duplicate()
 				entry["progress"] = (st as Structure).progress.duplicate()
+			if (st as Structure).is_outpost():
+				entry["stock"] = (st as Structure).stock.duplicate()
+				entry["energy"] = (st as Structure).energy
 			e["structures"].append(entry)
 	e["workers"] = []
 	for d in world.dinos_root.get_children():
