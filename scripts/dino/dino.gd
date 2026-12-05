@@ -129,6 +129,7 @@ func is_boss() -> bool:
 var _knock := Vector2.ZERO
 var _repel_cd := 0.0
 var _at_field := false   # chasing a prey that stands just inside the safe zone, and touching it
+var _at_field_pos := Vector2.ZERO
 
 
 func take_hit(amount: float, from: Node2D, knockback: Vector2 = Vector2.ZERO) -> void:
@@ -237,6 +238,8 @@ func _physics_process(delta: float) -> void:
 			elif species.aggressive or species.retaliates:
 				dir = to.normalized() if to.length() > HIT_RANGE * 0.7 or prey_safe else Vector2.ZERO
 				_at_field = prey_safe and to.length() <= _reach(_target) + 6.0   # stuck against a prey standing just inside
+				if _at_field:
+					_at_field_pos = _target.global_position   # inside the zone: tells which field (ship or outpost) pushes back
 				if to.length() <= _reach(_target) and _attack_cd <= 0.0 and not prey_safe:
 					_attack_cd = ATTACK_COOLDOWN
 					var h: HealthComponent = _target.get("health")
@@ -267,12 +270,13 @@ func _physics_process(delta: float) -> void:
 	if not is_tamed() and species.aggressive:
 		var w := get_tree().get_first_node_in_group("world")
 		if w and (_at_field or w.in_safe_zone(global_position + dir * 8.0)):
+			var inside := _at_field_pos if _at_field else global_position + dir * 8.0
 			_at_field = false
-			dir = (global_position - w.safe_centre(global_position + dir * 8.0)).normalized()   # turn back at the edge
+			dir = (global_position - w.safe_centre(inside)).normalized()   # turn back at the edge
 			_target = null   # gives up the chase
 			if _repel_cd <= 0.0:
 				_repel_cd = 1.0
-				w.field_repelled(species.attack_damage, global_position)   # resistance: pushing back costs energy
+				w.field_repelled(species.attack_damage, inside)   # resistance: pushing back costs energy
 	if not is_tamed():
 		dir = _habitat_steer(dir)
 	velocity = dir * speed + _knock
