@@ -358,6 +358,7 @@ func build_map(p_era: String, p_seed: int, prepared: BiomeMap = null) -> void:
 	ship_marker.position = ship_position()
 	ship_marker.z_index = -1
 	ship_marker.radius = field.radius()
+	ship_marker.build_radius = build_radius()
 	add_child(ship_marker)
 	move_child(ship_marker, 1)
 	if DisplayServer.get_name() != "headless":
@@ -844,6 +845,8 @@ func _handle_cmdline() -> void:
 			add_child(preload("res://scripts/world/test_bot_home.gd").new())
 		elif a == "--bot=struct":
 			add_child(preload("res://scripts/world/test_bot_struct.gd").new())
+		elif a == "--bot=zone":
+			add_child(preload("res://scripts/world/test_bot_zone.gd").new())
 		elif a == "--bot=wall":
 			add_child(preload("res://scripts/world/test_bot_wall.gd").new())
 		elif a == "--bot=field":
@@ -1373,6 +1376,24 @@ func near_station(pos: Vector2, station: String) -> bool:
 	for s in structures_root.get_children():
 		var st := s as Structure
 		if st.kind == station and st.position.distance_to(pos) <= st.station_range():
+			return true
+	return false
+
+
+## Radius of the ship's build zone (crafting stations and work posts only go there).
+func build_radius() -> float:
+	return float(field.data.get("build_radius", 600))
+
+
+## True if pos is in a build zone: near the ship, or near a structure that opens one
+## (outposts, whose def carries "build_radius").
+func in_build_zone(pos: Vector2) -> bool:
+	if pos.distance_to(ship_position()) <= build_radius():
+		return true
+	for s in structures_root.get_children():
+		var st := s as Structure
+		var r := float(st.def.get("build_radius", 0))
+		if r > 0.0 and st.position.distance_to(pos) <= r:
 			return true
 	return false
 
@@ -2079,6 +2100,20 @@ func _process(delta: float) -> void:
 	if me:
 		camera.position = me.position
 		hud.refresh(me, self)
+		if ship_marker:
+			var show_zone := _carries_zoned(me)
+			if show_zone != ship_marker.show_build:
+				ship_marker.show_build = show_zone
+				ship_marker.queue_redraw()
+
+
+## True if the player carries a station that only goes in a build zone (the zone is then drawn).
+func _carries_zoned(me: Player) -> bool:
+	for id in me.inv_view:
+		var kind: String = GameData.items().get(id, {}).get("placeable", "")
+		if kind != "" and int(me.inv_view[id]) > 0 and bool(GameData.structures().get(kind, {}).get("zoned", false)):
+			return true
+	return false
 
 
 func _quit_with_report() -> void:
@@ -2098,7 +2133,7 @@ func _quit_with_report() -> void:
 			items += int(me.inv_view[id])
 	var fb := get_tree().get_first_node_in_group("bot")
 	if fb and "log_lines" in fb:
-		var tag := "TRAVEL " if "_travel_run" in fb else "FAUNA " if "_fauna" in fb else "CLOCK " if "_clock_run" in fb else "QUEST " if "_quest_run" in fb else "CODEX " if "_codex_run" in fb else "BRIDGE " if "_bridge" in fb else "WORK " if "_post" in fb else "HOME " if "_e0" in fb else "STRUCT " if "_uid" in fb else ("WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP "))
+		var tag := "ZONE " if "_zone_run" in fb else "TRAVEL " if "_travel_run" in fb else "FAUNA " if "_fauna" in fb else "CLOCK " if "_clock_run" in fb else "QUEST " if "_quest_run" in fb else "CODEX " if "_codex_run" in fb else "BRIDGE " if "_bridge" in fb else "WORK " if "_post" in fb else "HOME " if "_e0" in fb else "STRUCT " if "_uid" in fb else ("WALL " if fb.has_method("_log") else ("FIELD " if fb.has_method("_mark") else "JUMP "))
 		print(tag, " ".join(fb.log_lines))
 	var wb := get_tree().get_first_node_in_group("bot")
 	if wb and "arrows_fired" in wb:

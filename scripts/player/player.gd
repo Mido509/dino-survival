@@ -449,6 +449,9 @@ func _do_place(item_id: String) -> void:
 		var slot := Structure.wall_slot(global_position, facing)
 		pos = slot[0]
 		rot = slot[1]
+	if bool(GameData.structures()[kind].get("zoned", false)) and not world.in_build_zone(pos):
+		world.notify.rpc_id(peer_id, "Hors de la zone de construction : pose-le près du vaisseau ou d'un avant-poste")
+		return
 	if not world.can_place_at(pos, is_wall):
 		world.notify.rpc_id(peer_id, "Impossible de poser ici")
 		return
