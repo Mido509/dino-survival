@@ -96,6 +96,7 @@ def main():
     a = ap.parse_args()
 
     items, recipes, surv, nodes = load("items.json"), load("recipes.json"), load("survival.json"), load("resource_nodes.json")
+    boss_tiers = {int(k): float(v) for k, v in load("boss.json").get("postosuchus", {}).get("health_by_tier", {}).items()}
     sp = species()
     W = weapons(items)
     L, warn = [], []
@@ -177,11 +178,15 @@ def main():
         p("")
         armors = [("aucune", 0.0)] + sorted(((d["name"], float(d["armor"])) for d in items.values() if "armor" in d), key=lambda x: x[1])
         melee = [w for w in lethal if not w["projectile"]]
+        if boss_tiers:
+            p("PV du boss selon la meilleure arme du groupe : " + ", ".join("%s %g" % (TIER_NAME.get(k, k), v) for k, v in sorted(boss_tiers.items())) + ".")
+            p("")
         p("| Arme | Contact nécessaire (s) | " + " | ".join("Armure : %s" % n for n, _ in armors) + " |")
         p("|---|---|" + "---|" * len(armors))
         verdict = {}
         for w in melee:
-            need = boss["hp"] / (w["dmg"] / w["cd"])
+            hp_t = boss_tiers.get(w["tier"], boss["hp"])   # PV du boss face à cette arme (data/boss.json)
+            need = hp_t / (w["dmg"] / w["cd"])
             cells = []
             for name, red in armors:
                 if w["rng"] > BOSS_BITE_RANGE:
@@ -194,11 +199,12 @@ def main():
                 cells.append("%s (tient %.0f s)" % (v, hold))
             p("| %s | %.0f | %s |" % (w["name"], need, " | ".join(cells)))
         p("")
-        p("Cible du doc : une arme de pierre ne doit plus suffire, le fer doit suffire.")
+        p("Cible (décision du 2026-12-06) : les PV suivent la meilleure arme du groupe, donc le combat est à peu près aussi dur à chaque tier.")
         p("")
-        stone_wins = [w["name"] for w in melee if w["tier"] == 1 and verdict[(w["id"], "aucune")] == "gagne"]
-        if stone_wins:
-            warn.append("Boss : sans armure, %s gagne déjà (calcul, esquive %d %%)." % (", ".join(stone_wins), a.dodge * 100))
+        for fam in sorted({w["family"] for w in melee}):
+            needs = [boss_tiers.get(w["tier"], boss["hp"]) / (w["dmg"] / w["cd"]) for w in melee if w["family"] == fam]
+            if len(needs) > 1 and max(needs) > min(needs) * 1.25:
+                warn.append("Boss : avec la famille %s, le temps de contact varie de %.0f à %.0f s selon le tier (cible : à peu près égal)." % (fam, min(needs), max(needs)))
         top = armors[-1][0]
         iron_lose = [w["name"] for w in melee if w["tier"] == 3 and verdict[(w["id"], top)] == "perd"]
         if iron_lose:

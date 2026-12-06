@@ -61,6 +61,18 @@ func tool_tier(tool: String) -> int:
 	return best
 
 
+## Tier of the best lethal weapon carried (1 stone, 2 copper, 3 iron); fists count as 1.
+func best_weapon_tier() -> int:
+	var best := 1
+	for id in items:
+		if count(id) <= 0:
+			continue
+		var def: Dictionary = GameData.items().get(id, {})
+		if def.has("weapon") and not bool(def["weapon"].get("nonlethal", false)):
+			best = maxi(best, int(def.get("tier", 1)))
+	return best
+
+
 ## Best item of a weapon family carried ("lance" -> lance_fer, lance_cuivre or lance), "" if none.
 func best_of_family(family: String) -> String:
 	var best := ""
