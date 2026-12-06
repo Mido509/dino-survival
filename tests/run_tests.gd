@@ -669,11 +669,11 @@ func _test_tiers() -> void:
 	check(inv.tool_tier("pioche") == 1 and int(GameData.resource_nodes()["filon_fer"]["tier"]) == 2, "a flint pickaxe cannot break iron")
 	var boss: SpeciesData = load("res://data/species/postosuchus.tres")
 	check(boss.max_health == 800.0, "boss at 800 HP solo")
-	# 2026-12-06: the boss health follows the group's best weapon (600 / 800 / 1000 solo).
+	# 2026-12-06: the boss health follows the group's best weapon (600 / 700 / 800 solo: a better weapon still shortens the fight).
 	check(Boss.health_for_tier("postosuchus", 1, 800.0) == 600.0, "boss: 600 HP against stone weapons")
-	check(Boss.health_for_tier("postosuchus", 2, 800.0) == 800.0, "boss: 800 HP against copper weapons")
-	check(Boss.health_for_tier("postosuchus", 3, 800.0) == 1000.0, "boss: 1000 HP against iron weapons")
-	check(Boss.health_for_tier("postosuchus", 5, 800.0) == 1000.0, "boss: a tier past the table uses its top value")
+	check(Boss.health_for_tier("postosuchus", 2, 800.0) == 700.0, "boss: 700 HP against copper weapons")
+	check(Boss.health_for_tier("postosuchus", 3, 800.0) == 800.0, "boss: 800 HP against iron weapons")
+	check(Boss.health_for_tier("postosuchus", 5, 800.0) == 800.0, "boss: a tier past the table uses its top value")
 	check(Boss.health_for_tier("inconnu", 3, 800.0) == 800.0, "boss without a table keeps its species health")
 	var winv := Inventory.new()
 	winv.items = {"gourdin": 1}
