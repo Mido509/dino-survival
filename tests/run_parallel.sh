@@ -21,7 +21,7 @@ lane 24701 unit net_test rejoin_test jump_test boss_test field_test travel_test 
 a=$!
 lane 24702 save_test wall_test weapons_test struct_test home_test work_test copper_test modules_test minibosses_test > /tmp/lane_b.out 2>&1 &
 b=$!
-lane 24703 bridge_test outpost_test codex_test quest_test clock_test fauna_test zone_test hide_test iron_test elites_test groups_test > /tmp/lane_c.out 2>&1 &
+lane 24703 bridge_test outpost_test codex_test quest_test clock_test fauna_test zone_test hide_test iron_test elites_test groups_test i18n_test > /tmp/lane_c.out 2>&1 &
 c=$!
 fail=0
 wait $a || fail=1

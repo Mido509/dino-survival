@@ -36,6 +36,7 @@ func _init() -> void:
 	_test_tiers()
 	_test_fauna()
 	_test_settings()
+	_test_lang()
 	print("\n%d checks, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -804,3 +805,15 @@ func _test_settings() -> void:
 	check(Settings.get_value("volume_musique") == 50 and Settings.get_value("aide_touches") == false and Settings.get_value("volume_general") == 100, "options kept in the file")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.file))
 	Settings.file = Settings.FILE
+
+
+func _test_lang() -> void:
+	print("languages")
+	Lang.set_code("en")
+	check(Lang.t("Fabrication") == "Crafting", "English: a plain text")
+	check(Lang.t("Inconnu") == "Unknown" and Lang.t("pas une clé") == "pas une clé", "unknown text unchanged")
+	check(Lang.fmt("Posé : %s", ["Palissade"]) == "Placed: Palisade", "host message: format and argument translated")
+	check(Lang.t("forêt de fougères") == "fern forest", "lower-case name from a sentence")
+	check(GameData.item_name(&"bois") == "Wood", "item names translated")
+	Lang.set_code("fr")
+	check(Lang.t("Fabrication") == "Fabrication" and GameData.item_name(&"bois") == "Bois", "French: source text")

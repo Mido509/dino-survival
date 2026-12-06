@@ -36,7 +36,7 @@ func _ready() -> void:
 
 
 func shown_name() -> String:
-	return String(def.get("name", species.display_name))
+	return Lang.t(String(def.get("name", species.display_name)))
 
 
 func is_mini() -> bool:

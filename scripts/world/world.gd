@@ -580,7 +580,7 @@ func travel_destinations() -> Array:
 	var i := 0
 	for o in outposts():
 		i += 1
-		out.append([String(o.name), "Avant-poste %d" % i])
+		out.append([String(o.name), Lang.t("Avant-poste %d") % i])
 	if _waystones:
 		for w in _waystones.get_children():
 			if (w as Waystone).active:
@@ -631,7 +631,7 @@ func _tick_waystones(delta: float) -> void:
 			if (p as Node2D).position.distance_to(ws.position) < Waystone.ACTIVATE_RANGE:
 				waystones_on.append(ws.id)
 				_sync_waystones.rpc(waystones_on)
-				notify.rpc("Pierre de passage activée : %s" % ws.label)
+				notify.rpc("Pierre de passage activée : %s", [ws.label])
 				break
 
 
@@ -653,7 +653,7 @@ func travel_request(p: Player, dest_id: String) -> void:
 	var here := waystone_near(p.position)
 	var at_ship := near_ship(p.position) or outpost_near(p.position, 60.0) != null
 	if not at_ship and (here == null or not here.active):
-		notify.rpc_id(p.peer_id, "Il faut être au vaisseau ou près d'une pierre de passage active")
+		notify.rpc_id(p.peer_id, "Il faut être au vaisseau ou près d'une pierre de passage active", [])
 		return
 	var dest := Vector2.INF
 	var label := ""
@@ -670,10 +670,10 @@ func travel_request(p: Player, dest_id: String) -> void:
 			dest = ws.position + Vector2(0, 16)
 			label = ws.label
 	if dest == Vector2.INF:
-		notify.rpc_id(p.peer_id, "Destination inconnue")
+		notify.rpc_id(p.peer_id, "Destination inconnue", [])
 		return
 	if dest.distance_to(p.position) < 80.0:
-		notify.rpc_id(p.peer_id, "Tu y es déjà")
+		notify.rpc_id(p.peer_id, "Tu y es déjà", [])
 		return
 	p.start_travel(dest, label, float(field.data["waystone_seconds"]), float(field.data["waystone_cost"]), "")
 
@@ -1114,7 +1114,7 @@ func _on_player_registered(peer_id: int, sid: String) -> void:
 		for post in posts():
 			_sync_post.rpc_id(peer_id, post.name, post.stock, workers_of(post).size())
 	_send_away_report(peer_id)
-	_log("Joueur %d arrivé%s" % [peer_id, " (%d dinos sortis du vaisseau)" % back if back else ""])
+	_log("Joueur %d arrivé%s" % [peer_id, Lang.t(" (%d dinos sortis du vaisseau)") % back if back else ""])
 
 
 func _on_player_left(peer_id: int) -> void:
@@ -1281,20 +1281,20 @@ func available_eras() -> Array[String]:
 func request_jump(target: String, from_peer: int) -> void:
 	var cost := float(field.data["jump_cost"])
 	if _jumping or not _vote.is_empty():
-		notify.rpc_id(from_peer, "Un saut est déjà en préparation")
+		notify.rpc_id(from_peer, "Un saut est déjà en préparation", [])
 		return
 	if target == era_id or not available_eras().has(target):
-		notify.rpc_id(from_peer, "Destination indisponible")
+		notify.rpc_id(from_peer, "Destination indisponible", [])
 		return
 	if field.energy < cost:
-		notify.rpc_id(from_peer, "Énergie insuffisante pour le saut (%d requis)" % cost)
+		notify.rpc_id(from_peer, "Énergie insuffisante pour le saut (%d requis)", [cost])
 		return
 	_vote = {"target": target, "votes": {from_peer: true}, "t_left": float(field.data["vote_seconds"])}
 	var name := GameData.era_name(target)
 	if players_root.get_child_count() <= 1:
 		_resolve_vote()
 		return
-	notify.rpc("J%d propose de sauter vers le %s : votez !" % [from_peer, name])
+	notify.rpc("J%d propose de sauter vers le %s : votez !", [from_peer, name])
 	_vote_open.rpc(target, name, from_peer, _vote["t_left"])
 
 
@@ -1321,11 +1321,11 @@ func _resolve_vote() -> void:
 	_vote = {}
 	_vote_closed.rpc()
 	if not passed:
-		notify.rpc("Saut refusé (%d pour, %d contre)" % [yes, no])
+		notify.rpc("Saut refusé (%d pour, %d contre)", [yes, no])
 		return
 	_jumping = true
 	var secs := float(field.data["jump_countdown"])
-	notify.rpc("Saut vers le %s dans %d secondes : tout le monde à bord !" % [GameData.era_name(target), secs])
+	notify.rpc("Saut vers le %s dans %d secondes : tout le monde à bord !", [GameData.era_name(target), secs])
 	get_tree().create_timer(secs).timeout.connect(func(): jump_to(target))
 
 
@@ -1391,9 +1391,9 @@ func jump_to(target: String) -> void:
 			rec.stasis = "owner_away"
 	push_field()
 	_jumping = false
-	notify.rpc("Arrivée au %s" % biomes.era["name"])
+	notify.rpc("Arrivée au %s", [biomes.era["name"]])
 	for line in _away_report:
-		notify.rpc(line)
+		notify.rpc(line, [])
 	save_world()
 
 
@@ -1635,7 +1635,7 @@ func _respawn_wildlife() -> void:
 func summon_boss(sid: StringName, pos: Vector2) -> void:
 	_dino_counter += 1
 	var b: Dino = dino_spawner.spawn(["B%d" % _dino_counter, String(sid), pos.clamp(Vector2(30, 30), world_size - Vector2(30, 30)), "boss"])
-	notify.rpc("%s géant surgit !" % b.species.display_name)   # the boss is the giant form of the species
+	notify.rpc("%s géant surgit !", [b.species.display_name])   # the boss is the giant form of the species
 
 
 ## Host only. Rewards every connected player and records the victory.
@@ -1651,7 +1651,7 @@ func on_boss_defeated(sid: String) -> void:
 	var reward := "coeur_" + sid
 	for p in players_root.get_children():
 		(p as Player).give(reward, 1)
-	notify.rpc("Boss vaincu ! Le vaisseau capte une énergie nouvelle : une nouvelle ère est accessible depuis la console.")
+	notify.rpc("Boss vaincu ! Le vaisseau capte une énergie nouvelle : une nouvelle ère est accessible depuis la console.", [])
 	save_world()
 
 
@@ -1692,9 +1692,9 @@ func _tick_clock(delta: float) -> void:
 		_weather_t = randf_range(float(span[0]), float(span[1]))
 		clock.raining = randf() < chance
 	if clock.season_index() != season_before:
-		notify.rpc("Le temps tourne : %s" % clock.season()["name"].to_lower())
+		notify.rpc("Le temps tourne : %s", [clock.season()["name"].to_lower()])
 	if clock.is_night() != was_night:
-		notify.rpc("La nuit tombe : les prédateurs sortent" if clock.is_night() else "Le jour se lève")
+		notify.rpc("La nuit tombe : les prédateurs sortent" if clock.is_night() else "Le jour se lève", [])
 	_clock_sync_t -= delta
 	if _clock_sync_t <= 0.0:
 		_clock_sync_t = 2.0
@@ -1889,15 +1889,15 @@ func quest_request(pl: Player, action: String, qid: String) -> void:
 		return
 	var home := villager_home(q["people"], q["giver"])
 	if home == Vector2.INF or pl.position.distance_to(home) > 80.0:
-		notify.rpc_id(pl.peer_id, "Il faut être auprès de %s" % q["giver"])
+		notify.rpc_id(pl.peer_id, "Il faut être auprès de %s", [q["giver"]])
 		return
 	if action == "accept":
 		if quests.accept(qid):
-			notify.rpc("Quête acceptée : %s" % q["title"])
+			notify.rpc("Quête acceptée : %s", [q["title"]])
 			_push_quests()
 	elif action == "turn_in":
 		if not quests.met(qid, pl.inventory.to_dict(), codex):
-			notify.rpc_id(pl.peer_id, "L'objectif n'est pas encore atteint")
+			notify.rpc_id(pl.peer_id, "L'objectif n'est pas encore atteint", [])
 			return
 		var had_hints := quests.hints.size()
 		var r := quests.turn_in(qid)
@@ -1906,9 +1906,9 @@ func quest_request(pl: Player, action: String, qid: String) -> void:
 		for id in r["give"]:
 			pl.inventory.add(id, int(r["give"][id]))
 		pl._push_inventory()
-		notify.rpc("Quête terminée : %s (réputation %s : %d)" % [q["title"], peoples()[q["people"]]["name"], quests.rep(q["people"])])
+		notify.rpc("Quête terminée : %s (réputation %s : %d)", [q["title"], peoples()[q["people"]]["name"], quests.rep(q["people"])])
 		if quests.hints.size() > had_hints:
-			notify.rpc("Journal : nouvel indice sur une espèce cachée")
+			notify.rpc("Journal : nouvel indice sur une espèce cachée", [])
 		_push_quests()
 
 
@@ -2007,7 +2007,7 @@ func _tick_observation(delta: float) -> void:
 			seen[key] = true
 			_watch[key] = float(_watch.get(key, 0.0)) + step
 			if _watch[key] >= need and codex.observe(sid):
-				notify.rpc("Journal : %s observé" % dino.species.display_name)
+				notify.rpc("Journal : %s observé", [dino.species.display_name])
 				_push_codex()
 	for k in _watch.keys():
 		if not seen.has(k):
@@ -2018,14 +2018,14 @@ func _tick_observation(delta: float) -> void:
 func codex_tamed(sid: String) -> void:
 	codex.observe(sid)
 	if codex.complete(sid):
-		notify.rpc("Journal : fiche complète (apprivoisement)")
+		notify.rpc("Journal : fiche complète (apprivoisement)", [])
 		_push_codex()
 
 
 ## Host. A plant harvested for the first time is documented.
 func codex_harvested(kind: String) -> void:
 	if Codex.is_flora(kind) and codex.complete(Codex.flora_id(kind)):
-		notify.rpc("Journal : %s documenté" % Codex.data()["flora"][kind])
+		notify.rpc("Journal : %s documenté", [Codex.data()["flora"][kind]])
 		_push_codex()
 
 
@@ -2041,7 +2041,7 @@ func codex_sample_drop(sid: String, killer: Player) -> void:
 ## Host. Lab request from a player at the ship: "analyse" a sample, or "install" the lab module.
 func lab_request(pl: Player, action: String, item_id: String) -> void:
 	if not near_ship(pl.position):
-		notify.rpc_id(pl.peer_id, "Le labo est dans le vaisseau")
+		notify.rpc_id(pl.peer_id, "Le labo est dans le vaisseau", [])
 		return
 	if action == "install":
 		install_module(pl, "labo_avance")
@@ -2054,13 +2054,13 @@ func lab_request(pl: Player, action: String, item_id: String) -> void:
 	var boss := is_boss_species(Codex.species_of_sample(item_id))
 	var why := codex.refusal(item_id, boss, field.energy)
 	if why != "":
-		notify.rpc_id(pl.peer_id, why)
+		notify.rpc_id(pl.peer_id, why, [])
 		return
 	pl.inventory.remove(item_id)
 	pl._push_inventory()
 	field.energy = maxf(0.0, field.energy - codex.start(item_id, boss))
 	push_field()
-	notify.rpc("Labo : analyse lancée (%s)" % GameData.item_name(StringName(item_id)))
+	notify.rpc("Labo : analyse lancée (%s)", [GameData.item_name(StringName(item_id))])
 	_push_codex()
 
 
@@ -2068,27 +2068,27 @@ func _tick_lab(delta: float) -> void:
 	var done := codex.tick(delta)
 	if done != "":
 		var sp: SpeciesData = load("res://data/species/%s.tres" % done)
-		notify.rpc("Labo : analyse terminée, fiche complète (%s)" % (sp.display_name if sp else done))
+		notify.rpc("Labo : analyse terminée, fiche complète (%s)", [sp.display_name if sp else done])
 		_push_codex()
 
 
 ## Host. Installs a ship module from the player's inventory (once; it travels with the ship).
 func install_module(pl: Player, id: String) -> void:
 	if not near_ship(pl.position):
-		notify.rpc_id(pl.peer_id, "Les modules s'installent à la console du vaisseau")
+		notify.rpc_id(pl.peer_id, "Les modules s'installent à la console du vaisseau", [])
 		return
 	var why := field.module_refusal(id)
 	var item := String(field.module_def(id).get("item", ""))
 	if why == "" and pl.inventory.count(item) <= 0:
-		why = "Il te faut : " + GameData.item_name(StringName(item))
+		why = Lang.t("Il te faut : ") + GameData.item_name(StringName(item))
 	if why != "":
-		notify.rpc_id(pl.peer_id, why)
+		notify.rpc_id(pl.peer_id, why, [])
 		return
 	pl.inventory.remove(item)
 	pl._push_inventory()
 	field.installed[id] = true
 	_apply_modules()
-	notify.rpc("Module installé : %s" % field.module_def(id)["name"])
+	notify.rpc("Module installé : %s", [field.module_def(id)["name"]])
 	push_modules()
 	push_field()
 
@@ -2146,9 +2146,9 @@ func outpost_refusal(pos: Vector2) -> String:
 	var cfg := Structure.ocfg()
 	var min_d := float(cfg.get("min_distance", 2500))
 	if outposts().size() >= int(cfg.get("max_per_era", 2)):
-		return "Déjà %d avant-postes sur cette carte : démonte-en un d'abord" % int(cfg.get("max_per_era", 2))
+		return Lang.t("Déjà %d avant-postes sur cette carte : démonte-en un d'abord") % int(cfg.get("max_per_era", 2))
 	if pos.distance_to(ship_position()) < min_d:
-		return "Trop près du vaisseau : un avant-poste se pose à plus de %d px" % int(min_d)
+		return Lang.t("Trop près du vaisseau : un avant-poste se pose à plus de %d px") % int(min_d)
 	for o in outposts():
 		if (o as Structure).position.distance_to(pos) < min_d:
 			return "Trop près d'un autre avant-poste"
@@ -2176,7 +2176,7 @@ func _tick_outposts(delta: float) -> void:
 		if m != ForceField.REST and st.energy > 0.0:
 			st.energy = maxf(0.0, st.energy - drain * delta)
 			if st.energy <= 0.0:
-				notify.rpc("Le champ de l'avant-poste s'est éteint : plus de charbon")
+				notify.rpc("Le champ de l'avant-poste s'est éteint : plus de charbon", [])
 
 
 ## Host only. Energy and mode of every outpost, to every peer.
@@ -2204,7 +2204,7 @@ func _sync_outposts(list: Array) -> void:
 func outpost_request(pl: Player, action: String, item_id: String) -> void:
 	var st := outpost_near(pl.position, 60.0)
 	if st == null:
-		notify.rpc_id(pl.peer_id, "Il faut être près d'un avant-poste")
+		notify.rpc_id(pl.peer_id, "Il faut être près d'un avant-poste", [])
 		return
 	match action:
 		"fuel":
@@ -2213,16 +2213,16 @@ func outpost_request(pl: Player, action: String, item_id: String) -> void:
 			var room := int(floor((float(cfg.get("max_energy", 50)) - st.energy) / per))
 			var used := mini(pl.inventory.count("charbon"), room)
 			if used <= 0:
-				notify.rpc_id(pl.peer_id, "Réserve pleine" if room <= 0 else "Pas de charbon sur toi")
+				notify.rpc_id(pl.peer_id, "Réserve pleine" if room <= 0 else "Pas de charbon sur toi", [])
 				return
 			pl.inventory.remove("charbon", used)
 			st.energy += used * per
-			notify.rpc_id(pl.peer_id, "Avant-poste : +%d d'énergie (%d charbon)" % [int(used * per), used])
+			notify.rpc_id(pl.peer_id, "Avant-poste : +%d d'énergie (%d charbon)", [int(used * per), used])
 		"store":
 			var chest := Inventory.new()
 			chest.items = st.stock
 			if pl.move_resources_to(chest) == 0:
-				notify.rpc_id(pl.peer_id, "Aucune ressource à déposer")
+				notify.rpc_id(pl.peer_id, "Aucune ressource à déposer", [])
 			st.stock = chest.items
 		"take":
 			var n := int(st.stock.get(item_id, 0))
@@ -2276,7 +2276,7 @@ func field_repelled(attack_damage: float, at := Vector2.INF) -> void:
 
 
 func _field_down() -> void:
-	notify.rpc("Le champ de force s'est éteint : plus d'énergie !")
+	notify.rpc("Le champ de force s'est éteint : plus d'énergie !", [])
 	push_field()
 
 
@@ -2370,7 +2370,7 @@ func knocked_out_ally(d: Dino) -> void:
 	rec.health = -1.0
 	rec.ko_left = ko_recovery_time()
 	store_in_ship(rec)
-	notify.rpc("%s est K.O. : retour au vaisseau, sur pied dans %d min %02d s" % [d.species.display_name, int(rec.ko_left) / 60, int(rec.ko_left) % 60])
+	notify.rpc("%s est K.O. : retour au vaisseau, sur pied dans %d min %02d s", [d.species.display_name, int(rec.ko_left) / 60, int(rec.ko_left) % 60])
 
 
 ## Mini-boss lairs (#223): kind -> world position, found once per map from the seed (no save needed).
@@ -2459,7 +2459,7 @@ func _tick_lairs(delta: float) -> void:
 		spawn_miniboss(kind)
 		for p in near:
 			if not _lairs_announced.has(kind):
-				notify.rpc_id((p as Player).peer_id, "Un repaire : %s rôde ici" % def["name"])
+				notify.rpc_id((p as Player).peer_id, "Un repaire : %s rôde ici", [def["name"]])
 		_lairs_announced[kind] = true
 
 
@@ -2493,10 +2493,10 @@ func on_miniboss_done(kind: String, killed: bool) -> void:
 		for item in rewards:
 			(p as Player).give(item, int(rewards[item]))
 	var what := "vaincu" if killed else "apprivoisé"
-	var text := "%s %s ! Chacun reçoit : %s" % [def.get("name", kind), what, ", ".join(got)]
+	var text := Lang.t("%s %s ! Chacun reçoit : %s") % [def.get("name", kind), what, ", ".join(got)]
 	if def.has("unlock_text"):
-		text += ". Nouvelle %s" % def["unlock_text"]
-	notify.rpc(text)
+		text += Lang.t(". Nouvelle %s") % def["unlock_text"]
+	notify.rpc(text, [])
 	save_world()
 
 
@@ -2519,12 +2519,12 @@ func _tick_ko(delta: float) -> void:
 		var pos := ship_position() + Vector2(randf_range(-30, 30), randf_range(30, 50))
 		_spawn_tamed(rec, pos, Dino.Order.STAY, -1.0, peer)
 		var sp: SpeciesData = load("res://data/species/%s.tres" % rec.species_id)
-		notify.rpc_id(peer, "%s est remis sur pied : il t'attend au vaisseau" % sp.display_name)
+		notify.rpc_id(peer, "%s est remis sur pied : il t'attend au vaisseau", [sp.display_name])
 
 
 @rpc("authority", "call_local", "reliable")
-func notify(text: String) -> void:
-	_log(text)
+func notify(text: String, args: Array = []) -> void:
+	_log(Lang.fmt(text, args))   # translated here, in this player's language
 
 
 func _online() -> bool:
@@ -2717,7 +2717,10 @@ func assign_workers(p: Player, post: Structure) -> void:
 		dino.work_post = post
 		room -= 1
 		n += 1
-	notify.rpc_id(p.peer_id, "%d dino(s) au travail" % n if n > 0 else "Aucun allié qui te suit à proximité (ou poste plein : %d max)" % int(WorkRules.data()["workers_per_post"]))
+	if n > 0:
+		notify.rpc_id(p.peer_id, "%d dino(s) au travail", [n])
+	else:
+		notify.rpc_id(p.peer_id, "Aucun allié qui te suit à proximité (ou poste plein : %d max)", [int(WorkRules.data()["workers_per_post"])])
 	_sync_post.rpc(post.name, post.stock, workers_of(post).size())
 
 
@@ -2731,7 +2734,7 @@ func release_workers(p: Player, post: Structure) -> void:
 			dino.set_order(Dino.Order.FOLLOW)
 			dino.work_post = null
 			n += 1
-	notify.rpc_id(p.peer_id, "%d dino(s) te suivent" % n if n > 0 else "Aucun de tes dinos ne travaille ici")
+	notify.rpc_id(p.peer_id, "%d dino(s) te suivent" if n > 0 else "Aucun de tes dinos ne travaille ici", [n] if n > 0 else [])
 	_sync_post.rpc(post.name, post.stock, workers_of(post).size())
 
 
@@ -2744,7 +2747,7 @@ func take_post_stock(p: Player, post: Structure) -> void:
 	post.stock.clear()
 	p._push_inventory()
 	_sync_post.rpc(post.name, post.stock, workers_of(post).size())
-	notify.rpc_id(p.peer_id, "Récolté au poste : %d objets" % total if total > 0 else "Le poste est vide")
+	notify.rpc_id(p.peer_id, "Récolté au poste : %d objets" if total > 0 else "Le poste est vide", [total] if total > 0 else [])
 
 
 func _is_enclosed_post(post: Structure) -> bool:
@@ -2770,10 +2773,10 @@ func _apply_absence(seconds: float) -> void:
 		var parts: Array[String] = []
 		for k in added:
 			parts.append("%d %s" % [added[k], GameData.item_name(StringName(k)).to_lower()])
-		var why := "protégé par l'enclos" if enclosed else ("gardé, %d %% perdu" % int(round((1.0 - share) * 100)) if guarded else "%d %% perdu, faute de protection" % int(round((1.0 - share) * 100)))
+		var why := "protégé par l'enclos" if enclosed else ("gardé, %d %% perdu" % int(round((1.0 - share) * 100)) if guarded else Lang.t("%d %% perdu, faute de protection") % int(round((1.0 - share) * 100)))
 		_away_report.append("Poste de travail : %s pendant ton absence (%s)" % [", ".join(parts) if not parts.is_empty() else "rien", why])
 
 
 func _send_away_report(peer: int) -> void:
 	for line in _away_report:
-		notify.rpc_id(peer, line)
+		notify.rpc_id(peer, line, [])

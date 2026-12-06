@@ -199,7 +199,7 @@ func refresh(me: Player, world: Node) -> void:
 	hunger_bar.value = me.hunger
 	hunger_bar.modulate = Color(1, 0.35, 0.3) if me.hunger <= 0.0 else (Color(1, 0.75, 0.5) if me.is_hungry() else Color.WHITE)
 	if world.biomes:
-		biome_label.text = world.biomes.biome(world.biomes.biome_at(me.position))["name"]
+		biome_label.text = Lang.t(world.biomes.biome(world.biomes.biome_at(me.position))["name"])
 	if codex_panel and codex_panel.visible:
 		_refresh_codex(me, world)
 	if talk_panel and talk_panel.visible and is_instance_valid(_talk_v):
@@ -224,23 +224,23 @@ func refresh(me: Player, world: Node) -> void:
 		if (d as Dino).owner_peer == me.peer_id:
 			tamed += 1
 	var orders := ["suivre", "attaquer", "rester"]
-	allies_label.text = "Dinos : %d   Ordre : %s" % [tamed, orders[me.ally_order]] if tamed else "Aucun dino apprivoisé"
+	allies_label.text = Lang.t("Dinos : %d   Ordre : %s") % [tamed, Lang.t(orders[me.ally_order])] if tamed else Lang.t("Aucun dino apprivoisé")
 	if me.mount_name != "":
 		allies_label.text += "   (à dos de dino)"
 	var ck: Clock = world.clock
-	clock_label.text = "Jour %d, %s, %s %s%s" % [ck.day_index(), ck.season()["name"].to_lower(), ck.phase_name(), ck.hour_text(), ", pluie" if ck.raining else ""]
+	clock_label.text = Lang.t("Jour %d, %s, %s %s%s") % [ck.day_index(), Lang.t(ck.season()["name"]).to_lower(), ck.phase_name(), ck.hour_text(), Lang.t(", pluie") if ck.raining else ""]
 	clock_label.modulate = Color(0.75, 0.8, 1.0) if ck.is_night() else Color(1, 0.95, 0.8)
 	# force field
 	var f: ForceField = world.field
 	if f.mode == ForceField.REST and f.energy > 0.0:
-		field_label.text = "Champ au repos (personne au vaisseau)   énergie %d/%d" % [f.energy, f.max_energy()]
+		field_label.text = Lang.t("Champ au repos (personne au vaisseau)   énergie %d/%d") % [f.energy, f.max_energy()]
 		field_label.modulate = Color(0.7, 0.8, 0.9)
 	elif f.is_up():
 		var mins := f.minutes_left()
-		field_label.text = ("Champ niv. %d" if f.mode == ForceField.ACTIVE else "Champ en veille, niv. %d") % f.effective_level() + "   énergie %d/%d   (%s)" % [f.energy, f.max_energy(), "%d min" % mins if mins < 999 else "stable"]
+		field_label.text = Lang.t("Champ niv. %d" if f.mode == ForceField.ACTIVE else "Champ en veille, niv. %d") % f.effective_level() + Lang.t("   énergie %d/%d   (%s)") % [f.energy, f.max_energy(), Lang.t("%d min") % mins if mins < 999 else Lang.t("stable")]
 		field_label.modulate = Color(0.7, 0.9, 1.0) if f.energy > 15 else Color(1, 0.6, 0.4)
 	else:
-		field_label.text = "Champ de force ÉTEINT   énergie %d/%d" % [f.energy, f.max_energy()]
+		field_label.text = Lang.t("Champ de force ÉTEINT   énergie %d/%d") % [f.energy, f.max_energy()]
 		field_label.modulate = Color(1, 0.45, 0.4)
 	if post_panel.visible:
 		_refresh_post(world, me)
@@ -261,8 +261,8 @@ func refresh(me: Player, world: Node) -> void:
 			_refresh_hold(world)
 			_refresh_modules(world, me)
 			_refresh_travel_row(ship_travel_row, world, "vaisseau")
-			ship_info.text = "Niveau %d / %d   rayon %d px   %s\nCharbon porté : %d" % [f.level, f.max_level(), f.radius(),
-				"consommation %d/min" % int(f.per_minute()) if f.level > 0 else "éteint", int(me.inv_view.get("charbon", 0))]
+			ship_info.text = Lang.t("Niveau %d / %d   rayon %d px   %s\nCharbon porté : %d") % [f.level, f.max_level(), f.radius(),
+				Lang.t("consommation %d/min") % int(f.per_minute()) if f.level > 0 else Lang.t("éteint"), int(me.inv_view.get("charbon", 0))]
 	# hotbar
 	var inv: Dictionary = me.inv_view
 	for id in WEAPONS:
@@ -278,7 +278,7 @@ func refresh(me: Player, world: Node) -> void:
 		for a in inv:
 			if GameData.items().get(a, {}).get("ammo_of", "") == "fleche":
 				arrows += int(inv[a])
-		count.text = "%d fl." % arrows if id == "arc" and owned else ""
+		count.text = Lang.t("%d fl.") % arrows if id == "arc" and owned else ""
 	for id in BREWS:
 		var slot: PanelContainer = _slots[id]
 		var n := int(inv.get(id, 0))
@@ -306,7 +306,7 @@ func _process(delta: float) -> void:
 	_pad_focus()
 	if vote_panel and vote_panel.visible:
 		_vote_t -= delta
-		(vote_panel.get_meta("body") as VBoxContainer).get_child(0).text = "Vote de saut vers le %s  (%d s)" % [_vote_name, maxf(0.0, _vote_t)]
+		(vote_panel.get_meta("body") as VBoxContainer).get_child(0).text = Lang.t("Vote de saut vers le %s  (%d s)") % [_vote_name, maxf(0.0, _vote_t)]
 	for m in _msgs.duplicate():
 		m[1] -= delta
 		var lbl: Label = m[0]
@@ -404,8 +404,8 @@ func _refresh_post(world: Node, me: Node2D) -> void:
 	var parts: Array[String] = []
 	for k in post.stock:
 		parts.append("%s x%d" % [GameData.item_name(StringName(k)), int(post.stock[k])])
-	post_info.text = "Ouvriers : %d / %d\nProduction : %s  (max %d)" % [post.workers, int(WorkRules.data()["workers_per_post"]),
-		", ".join(parts) if not parts.is_empty() else "rien pour l'instant", int(WorkRules.data()["stock_cap"])]
+	post_info.text = Lang.t("Ouvriers : %d / %d\nProduction : %s  (max %d)") % [post.workers, int(WorkRules.data()["workers_per_post"]),
+		", ".join(parts) if not parts.is_empty() else Lang.t("rien pour l'instant"), int(WorkRules.data()["stock_cap"])]
 
 
 func toggle_ship() -> void:
@@ -459,13 +459,13 @@ func _build_ship_panel() -> void:
 	modules_box = VBoxContainer.new()
 	modules_box.visible = false   # folded: the ship panel is already tall
 	body.add_child(modules_box)
-	var t := _label("Voyager (saut : %d énergie, vote du groupe)" % 20)
+	var t := _label(Lang.t("Voyager (saut : %d énergie, vote du groupe)") % 20)
 	t.modulate = Color(1, 0.85, 0.4)
 	body.add_child(t)
 	ship_panel.set_meta("jump_title", t)
 	era_row = HBoxContainer.new()
 	body.add_child(era_row)
-	var tt := _label("Pierres de passage (%d énergie)" % 4)
+	var tt := _label(Lang.t("Pierres de passage (%d énergie)") % 4)
 	tt.modulate = Color(1, 0.85, 0.4)
 	body.add_child(tt)
 	ship_panel.set_meta("travel_title", tt)
@@ -494,7 +494,7 @@ func _build_travel_panel() -> void:
 func open_travel(ws: Waystone) -> void:
 	close_panels()
 	_travel_from = ws
-	(travel_panel.get_meta("body") as VBoxContainer).get_child(0).text = "Pierre de passage : " + ws.label
+	(travel_panel.get_meta("body") as VBoxContainer).get_child(0).text = Lang.t("Pierre de passage : ") + Lang.t(ws.label)
 	travel_panel.show()
 
 
@@ -510,10 +510,10 @@ func _refresh_travel_row(row: Container, world: Node, here: String) -> void:
 	if row == outpost_travel_row:
 		pass
 	elif row == _travel_list:
-		(travel_panel.get_meta("info") as Label).text = ("Voyager vers (%d énergie du vaisseau, 3 s sans bouger) :" % cost) if active \
+		(travel_panel.get_meta("info") as Label).text = (Lang.t("Voyager vers (%d énergie du vaisseau, 3 s sans bouger) :") % cost) if active \
 			else "Cette pierre dort encore."
 	else:
-		(ship_panel.get_meta("travel_title") as Label).text = "Pierres de passage (%d énergie)" % cost
+		(ship_panel.get_meta("travel_title") as Label).text = Lang.t("Pierres de passage (%d énergie)") % cost
 	for c in row.get_children():
 		c.queue_free()
 	if not active:
@@ -524,7 +524,7 @@ func _refresh_travel_row(row: Container, world: Node, here: String) -> void:
 			continue
 		any = true
 		var b := Button.new()
-		b.text = d[1]
+		b.text = Lang.t(d[1]) if d[1] is String else d[1]
 		b.add_theme_font_size_override("font_size", FONT)
 		b.focus_mode = Control.FOCUS_NONE
 		b.disabled = world.field.energy < cost
@@ -589,9 +589,9 @@ func _refresh_outpost(world: Node, me: Player) -> void:
 		outpost_panel.hide()
 		return
 	var cfg := Structure.ocfg()
-	var state := "repos (personne autour)" if _outpost.field_mode == ForceField.REST else ("actif" if _outpost.field_mode == ForceField.ACTIVE else "veille")
-	outpost_info.text = "Champ %d px : %s%s\nÉnergie %d / %d (1 charbon = %d)   Charbon porté : %d" % [int(cfg.get("field_radius", 150)), state,
-		"" if _outpost.energy > 0.0 else ", ÉTEINT", _outpost.energy, int(cfg.get("max_energy", 50)),
+	var state := Lang.t("repos (personne autour)") if _outpost.field_mode == ForceField.REST else Lang.t("actif" if _outpost.field_mode == ForceField.ACTIVE else "veille")
+	outpost_info.text = Lang.t("Champ %d px : %s%s\nÉnergie %d / %d (1 charbon = %d)   Charbon porté : %d") % [int(cfg.get("field_radius", 150)), state,
+		"" if _outpost.energy > 0.0 else Lang.t(", ÉTEINT"), _outpost.energy, int(cfg.get("max_energy", 50)),
 		int(world.field.data["energy_per_fuel"].get("charbon", 10)), int(me.inv_view.get("charbon", 0))]
 	_refresh_travel_row(outpost_travel_row, world, String(_outpost.name))
 	var h := _outpost.stock.hash()
@@ -627,7 +627,7 @@ func _refresh_modules(world: Node, me: Player) -> void:
 	_modules_hash = h
 	var n_ready := mods.keys().filter(func(m): return not f.installed.has(m) and f.module_refusal(m) == "" \
 		and int(me.inv_view.get(String(mods[m].get("item", "")), 0)) > 0).size()
-	modules_button.text = "Modules (%d / %d installés)%s" % [f.installed.size(), mods.size(), ", %d à installer" % n_ready if n_ready > 0 else ""]
+	modules_button.text = Lang.t("Modules (%d / %d installés)%s") % [f.installed.size(), mods.size(), Lang.t(", %d à installer") % n_ready if n_ready > 0 else ""]
 	for c in modules_box.get_children():
 		c.queue_free()
 	for id in mods:
@@ -646,10 +646,10 @@ func _refresh_modules(world: Node, me: Player) -> void:
 			elif int(me.inv_view.get(item, 0)) > 0:
 				can = true
 			elif GameData.items().has(item):
-				status = "il faut : " + GameData.item_name(StringName(item))
+				status = Lang.t("il faut : ") + GameData.item_name(StringName(item))
 			else:
 				status = "recette à venir"
-		var l := _label("%s (palier %d) : %s%s" % [def["name"], int(def.get("tier", 0)), def.get("text", ""), "" if status == "" else "   [%s]" % status])
+		var l := _label(Lang.t("%s (palier %d) : %s%s") % [Lang.t(def["name"]), int(def.get("tier", 0)), Lang.t(def.get("text", "")), "" if status == "" else "   [%s]" % Lang.t(status)])
 		l.modulate = Color(0.6, 1.0, 0.6) if f.installed.has(id) else Color.WHITE
 		row.add_child(l)
 		if can:
@@ -693,7 +693,7 @@ func _refresh_hold(world: Node) -> void:
 
 func _refresh_eras(world: Node) -> void:
 	var cost := int(world.field.data["jump_cost"])
-	(ship_panel.get_meta("jump_title") as Label).text = "Voyager (saut : %d énergie, vote du groupe)" % cost
+	(ship_panel.get_meta("jump_title") as Label).text = Lang.t("Voyager (saut : %d énergie, vote du groupe)") % cost
 	var avail: Array = world.available_eras()
 	var h := [avail, world.era_id, world.field.energy >= cost].hash()
 	if h == _era_hash:
@@ -704,7 +704,7 @@ func _refresh_eras(world: Node) -> void:
 	for e in GameData.eras_index()["order"]:
 		var b := Button.new()
 		var locked: bool = not avail.has(e)
-		b.text = GameData.era_name(e) + (" (ici)" if e == world.era_id else (" (verrouillé)" if locked else ""))
+		b.text = GameData.era_name(e) + (Lang.t(" (ici)") if e == world.era_id else (Lang.t(" (verrouillé)") if locked else ""))
 		b.add_theme_font_size_override("font_size", FONT)
 		b.focus_mode = Control.FOCUS_NONE
 		b.disabled = locked or e == world.era_id or world.field.energy < cost
@@ -729,14 +729,14 @@ func _build_vote_panel() -> void:
 		var yes: bool = spec[1]
 		b.pressed.connect(func():
 			vote_cast.emit(yes)
-			vote_label.text = "Vote envoyé, en attente des autres...")
+			vote_label.text = Lang.t("Vote envoyé, en attente des autres..."))
 		row.add_child(b)
 
 
 func open_vote(_target: String, name: String, initiator: int, seconds: float) -> void:
 	_vote_name = name
 	_vote_t = seconds
-	vote_label.text = "J%d propose de partir vers le %s." % [initiator, name]
+	vote_label.text = Lang.t("J%d propose de partir vers le %s.") % [initiator, name]
 	vote_panel.show()
 
 
@@ -766,7 +766,7 @@ func _fill_craft_list(inv: Dictionary) -> void:
 	stations.append_array(GameData.structures().keys())
 	for station in stations:
 		var near: bool = _near.get(station, false)
-		var header := _label(GameData.station_name(station) + ("" if near else "  (à proximité seulement)"))
+		var header := _label(GameData.station_name(station) + ("" if near else Lang.t("  (à proximité seulement)")))
 		header.modulate = Color(1, 0.85, 0.4) if near else Color(0.7, 0.7, 0.7)
 		craft_list.add_child(header)
 		for id in ids:
@@ -775,7 +775,7 @@ func _fill_craft_list(inv: Dictionary) -> void:
 			var row := _recipe_row(id, recipes[id], inv, near)
 			if _world and not _world.recipe_unlocked(id):
 				(row.get_child(0) as Button).disabled = true
-				(row.get_child(1) as RichTextLabel).text = "recette à découvrir"
+				(row.get_child(1) as RichTextLabel).text = Lang.t("recette à découvrir")
 			craft_list.add_child(row)
 
 
@@ -831,7 +831,7 @@ func _fill_inventory(inv: Dictionary) -> void:
 	for id in ids:
 		if not GameData.food(String(id)).is_empty():
 			var fb := Button.new()
-			fb.text = "Manger : %s x%d" % [GameData.item_name(StringName(id)), int(inv[id])]
+			fb.text = Lang.t("Manger : %s x%d") % [GameData.item_name(StringName(id)), int(inv[id])]
 			fb.add_theme_font_size_override("font_size", FONT)
 			fb.focus_mode = Control.FOCUS_NONE
 			var food_id: String = id
@@ -839,7 +839,7 @@ func _fill_inventory(inv: Dictionary) -> void:
 			inv_grid.add_child(fb)
 		elif GameData.items().get(id, {}).has("placeable"):
 			var b := Button.new()
-			b.text = "Poser : %s x%d" % [GameData.item_name(StringName(id)), int(inv[id])]
+			b.text = Lang.t("Poser : %s x%d") % [GameData.item_name(StringName(id)), int(inv[id])]
 			b.add_theme_font_size_override("font_size", FONT)
 			b.focus_mode = Control.FOCUS_NONE
 			var item_id: String = id
@@ -919,7 +919,7 @@ func _input(event: InputEvent) -> void:
 		var other := Controls.used_by(code, _rebinding)
 		Controls.rebind(_rebinding, code)
 		if other != "":
-			message("Attention : %s est aussi la touche de « %s »" % [OS.get_keycode_string(code), Controls.NAMES[other]])
+			message(Lang.t("Attention : %s est aussi la touche de « %s »") % [OS.get_keycode_string(code), Lang.t(Controls.NAMES[other])])
 	_rebinding = ""
 	_refresh_keys()
 
@@ -1196,17 +1196,17 @@ func _refresh_codex(me: Player, world: Node) -> void:
 	if h == _codex_hash:
 		return
 	_codex_hash = h
-	_codex_title.text = "%s : faune %d/%d complète, flore %d/%d" % [GameData.era_name(world.era_id),
+	_codex_title.text = Lang.t("%s : faune %d/%d complète, flore %d/%d") % [GameData.era_name(world.era_id),
 		codex.count(fauna, Codex.COMPLETE), fauna.size(), codex.count(flora.map(func(k): return Codex.flora_id(k)), Codex.COMPLETE), flora.size()]
 	# lab
 	for c in _codex_lab.get_children():
 		c.queue_free()
-	var status := "libre"
+	var status := Lang.t("libre")
 	if codex.busy():
 		var left := int(ceil(float(codex.lab["left"])))
-		status = "analyse de %s, %d %% (reste %d:%02d)" % [GameData.item_name(StringName(codex.lab["sample"])).replace("Échantillon : ", ""),
+		status = Lang.t("analyse de %s, %d %% (reste %d:%02d)") % [GameData.item_name(StringName(codex.lab["sample"])).replace(Lang.t("Échantillon : "), ""),
 			int(codex.progress() * 100.0), left / 60, left % 60]
-	var lab_l := _label("Labo (niveau %d) : %s" % [codex.lab_level, status])
+	var lab_l := _label(Lang.t("Labo (niveau %d) : %s") % [codex.lab_level, Lang.t(status)])
 	lab_l.modulate = Color(0.6, 0.85, 1.0)
 	_codex_lab.add_child(lab_l)
 	if not near:
@@ -1220,7 +1220,7 @@ func _refresh_codex(me: Player, world: Node) -> void:
 				continue
 			var boss: bool = world.is_boss_species(sid)
 			var b := Button.new()
-			b.text = "Analyser %s (%d én.)" % [GameData.item_name(StringName(id)).replace("Échantillon : ", ""), int(codex.cost_of(boss))]
+			b.text = Lang.t("Analyser %s (%d én.)") % [GameData.item_name(StringName(id)).replace(Lang.t("Échantillon : "), ""), int(codex.cost_of(boss))]
 			b.add_theme_font_size_override("font_size", FONT)
 			b.focus_mode = Control.FOCUS_NONE
 			var why := codex.refusal(id, boss, world.field.energy)
@@ -1232,7 +1232,7 @@ func _refresh_codex(me: Player, world: Node) -> void:
 		var module: String = Codex.data()["lab"]["module"]
 		if codex.lab_level < int(Codex.data()["lab"]["boss_level"]) and int(me.inv_view.get(module, 0)) > 0:
 			var up := Button.new()
-			up.text = "Installer : " + GameData.item_name(StringName(module))
+			up.text = Lang.t("Installer : ") + GameData.item_name(StringName(module))
 			up.add_theme_font_size_override("font_size", FONT)
 			up.focus_mode = Control.FOCUS_NONE
 			up.pressed.connect(func(): lab_requested.emit("install", module))
@@ -1245,17 +1245,17 @@ func _refresh_codex(me: Player, world: Node) -> void:
 	var qs: Quests = world.quests
 	var reps: Array[String] = []
 	for pid in world.peoples():
-		reps.append("%s %d (%s)" % [world.peoples()[pid]["name"], qs.rep(pid), Quests.rep_label(qs.rep(pid))])
-	var rl := _label("Réputation : " + ", ".join(reps))
+		reps.append("%s %d (%s)" % [Lang.t(world.peoples()[pid]["name"]), qs.rep(pid), Quests.rep_label(qs.rep(pid))])
+	var rl := _label(Lang.t("Réputation : ") + ", ".join(reps))
 	rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rl.custom_minimum_size = Vector2(310, 0)
 	_codex_list.add_child(rl)
 	var active: Array[String] = []
 	for qid in qs.state:
 		if qs.status(qid) == "active":
-			active.append("%s (%s)" % [Quests.def(qid)["title"], qs.progress_text(qid, me.inv_view, codex)])
+			active.append("%s (%s)" % [Lang.t(Quests.def(qid)["title"]), qs.progress_text(qid, me.inv_view, codex)])
 	if not active.is_empty():
-		var al := _label("Quêtes en cours : " + " ; ".join(active))
+		var al := _label(Lang.t("Quêtes en cours : ") + " ; ".join(active))
 		al.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		al.custom_minimum_size = Vector2(310, 0)
 		al.modulate = Color(1, 0.85, 0.4)
@@ -1265,7 +1265,7 @@ func _refresh_codex(me: Player, world: Node) -> void:
 		hh.modulate = Color(0.8, 0.6, 1.0)
 		_codex_list.add_child(hh)
 		for hid in qs.hints:
-			var hl := _label("  " + Quests.data()["hints"][hid]["text"])
+			var hl := _label("  " + Lang.t(Quests.data()["hints"][hid]["text"]))
 			hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			hl.custom_minimum_size = Vector2(310, 0)
 			_codex_list.add_child(hl)
@@ -1279,7 +1279,7 @@ func _refresh_codex(me: Player, world: Node) -> void:
 	_codex_list.add_child(head2)
 	for kind in flora:
 		var lv := codex.level(Codex.flora_id(kind))
-		var l := _label(("  %s : documentée" % Codex.data()["flora"][kind]) if lv >= Codex.COMPLETE else "  ??? (à récolter)")
+		var l := _label((Lang.t("  %s : documentée") % Lang.t(Codex.data()["flora"][kind])) if lv >= Codex.COMPLETE else Lang.t("  ??? (à récolter)"))
 		l.modulate = Color(1, 1, 1, 1.0 if lv >= Codex.COMPLETE else 0.5)
 		_codex_list.add_child(l)
 
@@ -1294,34 +1294,34 @@ func _fauna_entry(sid: String, lv: int, world: Node) -> Label:
 	var boss: bool = world.is_boss_species(sid)
 	var num := ("%02d. " % sp.atlas_no) if sp.atlas_no > 0 else ""
 	if lv == 0:
-		l.text = "  %s???%s" % [num, "  (gardien de l'ère)" if boss else ("  (espèce cachée)" if sp.hidden != "" else "")]
+		l.text = "  %s???%s" % [num, Lang.t("  (gardien de l'ère)") if boss else (Lang.t("  (espèce cachée)") if sp.hidden != "" else "")]
 		l.modulate = Color(1, 1, 1, 0.45)
 		return l
 	var habitat: Array[String] = []
 	for b in world.biomes.era["biomes"].values():
 		if b.get("species", {}).has(sid):
-			habitat.append(b["name"])
+			habitat.append(Lang.t(b["name"]))
 	if world.biomes.era.get("water_species", {}).has(sid) or sp.habitat == SpeciesData.Habitat.WATER:
-		habitat.append("rivières et étangs")
+		habitat.append(Lang.t("rivières et étangs"))
 	if sp.habitat == SpeciesData.Habitat.OCEAN:
-		habitat.append("océan")
+		habitat.append(Lang.t("océan"))
 	if sp.habitat == SpeciesData.Habitat.AIR:
-		habitat.append("dans les airs")
-	var where := ", ".join(habitat) if not habitat.is_empty() else ("arène du gardien" if boss else "lieu secret")
+		habitat.append(Lang.t("dans les airs"))
+	var where := ", ".join(habitat) if not habitat.is_empty() else Lang.t("arène du gardien" if boss else "lieu secret")
 	if lv == Codex.OBSERVED:
-		l.text = "  %s%s : observé. %s, Trias %s. Environnement : %s. (Apprivoiser ou analyser un échantillon pour compléter)" % [
-			num, sp.display_name, sp.size_text, sp.period.to_lower(), where]
+		l.text = Lang.t("  %s%s : observé. %s, Trias %s. Environnement : %s. (Apprivoiser ou analyser un échantillon pour compléter)") % [
+			num, sp.display_name, Lang.t(sp.size_text), Lang.t(sp.period).to_lower(), where]
 		l.modulate = Color(0.85, 0.85, 0.85)
 		return l
 	var roles: Array[String] = []
 	for r in sp.roles:
-		roles.append(ROLES[r])
-	var tame := ("apprivoisable (%s)" % GameData.item_name(sp.brew_id())) if sp.tameable else "ne s'apprivoise pas"
-	l.text = "  %s%s : COMPLET. %s Taille %s. Régime : %s. Fossiles : %s. Trias %s.%s En jeu : %d PV, attaque %d, %s, %s%s. Environnement : %s." % [
-		num, sp.display_name, sp.description, sp.size_text, sp.diet_text.to_lower(), sp.fossils, sp.period.to_lower(),
-		" (Connu par des fragments : apparence supposée.)" if sp.fragmentary else "",
-		int(sp.max_health), int(sp.attack_damage), tame, "rôles : " + ", ".join(roles) if not roles.is_empty() else "aucun rôle",
-		{0: "", 1: ", actif le jour", 2: ", nocturne"}[sp.activity], where]
+		roles.append(Lang.t(ROLES[r]))
+	var tame := (Lang.t("apprivoisable (%s)") % GameData.item_name(sp.brew_id())) if sp.tameable else Lang.t("ne s'apprivoise pas")
+	l.text = Lang.t("  %s%s : COMPLET. %s Taille %s. Régime : %s. Fossiles : %s. Trias %s.%s En jeu : %d PV, attaque %d, %s, %s%s. Environnement : %s.") % [
+		num, sp.display_name, Lang.t(sp.description), Lang.t(sp.size_text), Lang.t(sp.diet_text).to_lower(), Lang.t(sp.fossils), Lang.t(sp.period).to_lower(),
+		Lang.t(" (Connu par des fragments : apparence supposée.)") if sp.fragmentary else "",
+		int(sp.max_health), int(sp.attack_damage), tame, Lang.t("rôles : ") + ", ".join(roles) if not roles.is_empty() else Lang.t("aucun rôle"),
+		Lang.t({0: "", 1: ", actif le jour", 2: ", nocturne"}[sp.activity]), where]
 	l.modulate = Color(0.75, 1.0, 0.7)
 	return l
 
@@ -1378,7 +1378,7 @@ func open_dialogue(v: Villager) -> void:
 	codex_panel.hide()
 	var pdata: Dictionary = v.get_tree().get_first_node_in_group("world").peoples()[v.people]
 	var role := String(v.info.get("role", ""))
-	_talk_who.text = "%s%s, %s" % [v.info["name"], "" if role == "" else " (%s)" % role, pdata["name"]]
+	_talk_who.text = "%s%s, %s" % [v.info["name"], "" if role == "" else " (%s)" % Lang.t(role), Lang.t(pdata["name"])]
 	_talk_lines = v.info["lines"]
 	_talk_i = 0
 	_talk_v = v
@@ -1391,7 +1391,7 @@ func _show_line() -> void:
 	if _talk_i >= _talk_lines.size():
 		_talk_i = _talk_lines.size() - 1
 		return
-	_talk_text.text = _talk_lines[_talk_i]
+	_talk_text.text = Lang.t(_talk_lines[_talk_i])
 	_talk_next.visible = _talk_i < _talk_lines.size() - 1
 
 
@@ -1409,11 +1409,11 @@ func _refresh_talk_quests(me: Player, world: Node) -> void:
 		var q := Quests.def(qid)
 		var st := qs.status(qid)
 		if st == "done":
-			var l := _label("Quête terminée : %s" % q["title"])
+			var l := _label(Lang.t("Quête terminée : %s") % Lang.t(q["title"]))
 			l.modulate = Color(0.6, 0.6, 0.6)
 			_talk_quests.add_child(l)
 		elif st == "active":
-			var l := _label("%s : %s" % [q["title"], qs.progress_text(qid, me.inv_view, world.codex)])
+			var l := _label("%s : %s" % [Lang.t(q["title"]), qs.progress_text(qid, me.inv_view, world.codex)])
 			l.modulate = Color(1, 0.85, 0.4)
 			_talk_quests.add_child(l)
 			if qs.met(qid, me.inv_view, world.codex):
@@ -1422,7 +1422,7 @@ func _refresh_talk_quests(me: Player, world: Node) -> void:
 			var b := _quest_button("Quête : " + q["title"], "", qid, q["intro"])
 			_talk_quests.add_child(b)
 		else:
-			var l := _label("(%s : il faut être %s avec %s)" % [q["title"], _rep_needed(int(q.get("requires", 0))), world.peoples()[q["people"]]["name"]])
+			var l := _label(Lang.t("(%s : il faut être %s avec %s)") % [Lang.t(q["title"]), _rep_needed(int(q.get("requires", 0))), Lang.t(world.peoples()[q["people"]]["name"])])
 			l.modulate = Color(1, 1, 1, 0.5)
 			_talk_quests.add_child(l)
 	talk_panel.reset_size()
@@ -1439,10 +1439,10 @@ func _quest_button(text: String, action: String, qid: String, say: String) -> Bu
 	b.add_theme_font_size_override("font_size", FONT)
 	b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(func():
-		_talk_text.text = say
+		_talk_text.text = Lang.t(say)
 		_talk_next.visible = false
 		if action == "":
-			b.text = "Accepter : " + Quests.def(qid)["title"]
+			b.text = Lang.t("Accepter : ") + Lang.t(Quests.def(qid)["title"])
 			for c in b.pressed.get_connections():
 				b.pressed.disconnect(c["callable"])
 			b.pressed.connect(func(): quest_requested.emit("accept", qid))

@@ -74,7 +74,7 @@ func _on_auth(id: int, data: PackedByteArray) -> void:
 	if multiplayer.is_server():
 		var why := ""
 		if String(d.get("version", "")) != game_version():
-			why = "version différente (serveur %s, toi %s)" % [game_version(), d.get("version", "?")]
+			why = Lang.t("version différente (serveur %s, toi %s)") % [game_version(), d.get("version", "?")]
 		elif server_password != "" and String(d.get("password", "")) != server_password:
 			why = "mot de passe incorrect"
 		elif players.size() + _pending_sid.size() >= max_players:   # the listen host counts as a player
@@ -95,7 +95,7 @@ func _on_auth(id: int, data: PackedByteArray) -> void:
 		return
 	# client: the host's answer
 	if d.has("refused"):
-		_refusal = "refusé par l'hôte : " + String(d["refused"])
+		_refusal = Lang.t("refusé par l'hôte : ") + Lang.t(String(d["refused"]))
 		return
 	if welcome_handler.is_valid():
 		welcome_handler.call(d)

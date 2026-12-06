@@ -79,7 +79,7 @@ func refusal(item_id: String, is_boss: bool, energy: float) -> String:
 	if is_boss and lab_level < int(data()["lab"]["boss_level"]):
 		return "Il faut améliorer le labo pour analyser un spécimen de boss"
 	if energy < cost_of(is_boss):
-		return "Pas assez d'énergie (%d nécessaires)" % int(cost_of(is_boss))
+		return Lang.t("Pas assez d'énergie (%d nécessaires)") % int(cost_of(is_boss))
 	return ""
 
 

@@ -92,7 +92,7 @@ func _elite_mult(key: String) -> float:
 
 ## Name shown to the players: "Coelophysis enragé" for an elite.
 func shown_name() -> String:
-	return species.display_name + (" " + String(_elite_def.get("name", elite)) if elite != "" else "")
+	return species.display_name + (" " + Lang.t(String(_elite_def.get("name", elite))) if elite != "" else "")
 
 
 ## Herbivores flee when hit, unless armoured (retaliates) or enraged.
@@ -331,7 +331,7 @@ func _call_pack(attacker: Node2D) -> void:
 	for i in n:
 		var d: Dino = world.spawn_wild(species_id, global_position + Vector2.from_angle(randf() * TAU) * randf_range(60, 110))
 		d._target = attacker
-	world.notify.rpc("%s appelle les siens !" % shown_name())
+	world.notify.rpc("%s appelle les siens !", [shown_name()])
 
 
 func become_tamed(peer: int, rec: DinoRecord) -> void:
@@ -390,7 +390,7 @@ func _give_elite_loot(killer: Player) -> void:
 			killer.give(id, int(bag[id]))
 			got.append("%d %s" % [int(bag[id]), GameData.item_name(StringName(id))])
 	if world:
-		world.notify.rpc("%s abattu : %s" % [shown_name(), ", ".join(got)])
+		world.notify.rpc("%s abattu : %s", [shown_name(), ", ".join(got)])
 
 
 func _physics_process(delta: float) -> void:
@@ -682,9 +682,9 @@ func _draw() -> void:
 		if is_tamed():
 			draw_circle(Vector2(0, top - 3), 2.0, Color(0.3, 1, 0.3))
 		if shown_name() != species.display_name and not is_tamed():
-			var font := ThemeDB.fallback_font
+			var font := ThemeDB.get_default_theme().default_font   # the game's pixel font (UiTheme)
 			var label := shown_name()
-			var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
+			var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 			draw_string(font, Vector2(-tw / 2.0, top - 2), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, _base_tint.lerp(Color.WHITE, 0.3))
 		if health and health.ratio() < 1.0:
 			var bw := minf(w, 30.0)

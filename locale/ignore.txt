@@ -1,0 +1,58 @@
+# Textes trouvés par tools/i18n.py qui ne se traduisent pas (noms de nœuds, types, identifiants,
+# noms propres identiques en anglais). Un par ligne.
+DinoSpawner
+NodeSpawner
+PlayerSpawner
+ProjectileSpawner
+StructureSpawner
+ResourceField
+Nodes
+Players
+Projectiles
+Structures
+Ground
+Health
+Health:current_health
+Health:max_health
+Decor_%d_%d
+PNJ_%s
+Pierre_
+Label
+Button
+CheckBox
+HSlider
+VScrollBar
+HScrollBar
+LineEdit
+Panel
+PanelContainer
+TooltipLabel
+TooltipPanel
+Slider
+Outline
+Master
+Effets
+Ambiance
+DINO_TEST_PORT
+Placeholder visuals
+Sync
+Taming
+Capture
+Terrain
+Stats
+Back
+LB
+RB
+RT
+LT
+Start
+cou_long
+cuirasse_pluie
+dormeur_plateau
+nageur_riviere
+ombre_fougeres
+alpha
+[color=%s]%s %d/%d[/color]
+DINO SURVIVAL
+English
+Français

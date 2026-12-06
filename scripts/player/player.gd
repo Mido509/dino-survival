@@ -107,7 +107,7 @@ func _on_down(_source: int) -> void:
 	_down_t = RESPAWN_DELAY
 	input_dir = Vector2.ZERO
 	_dismount("")
-	get_tree().get_first_node_in_group("world").notify.rpc("J%d est à terre, retour au vaisseau" % peer_id)
+	get_tree().get_first_node_in_group("world").notify.rpc("J%d est à terre, retour au vaisseau", [peer_id])
 
 
 func is_local() -> bool:
@@ -301,10 +301,10 @@ func _do_eat(item_id: String) -> void:
 		item_id = best_food(inventory.items)
 	var f := GameData.food(item_id)
 	if item_id == "" or f.is_empty() or inventory.count(item_id) <= 0:
-		world.notify.rpc_id(peer_id, "Rien à manger")
+		world.notify.rpc_id(peer_id, "Rien à manger", [])
 		return
 	if hunger >= hunger_max() - 1.0 and float(f.get("hp", 0)) <= 0.0:
-		world.notify.rpc_id(peer_id, "Tu n'as pas faim")
+		world.notify.rpc_id(peer_id, "Tu n'as pas faim", [])
 		return
 	inventory.remove(item_id)
 	_push_inventory()
@@ -315,10 +315,10 @@ func _do_eat(item_id: String) -> void:
 		health.heal(hp)
 	elif hp < 0.0:
 		health.apply_damage(minf(-hp, health.current_health - 1.0), 0, true)   # raw meat hurts, never kills
-	var msg := "Mangé : %s" % GameData.item_name(StringName(item_id))
+	var msg := Lang.t("Mangé : %s") % GameData.item_name(StringName(item_id))
 	if hp < 0.0:
-		msg += " (cru : -%d PV)" % int(-hp)
-	world.notify.rpc_id(peer_id, msg)
+		msg += Lang.t(" (cru : -%d PV)") % int(-hp)
+	world.notify.rpc_id(peer_id, msg, [])
 
 
 # --- Riding ------------------------------------------------------------------------------
@@ -380,12 +380,12 @@ func _do_mount() -> void:
 		return
 	var saddle := String(GameData.survival().get("mount_item", ""))
 	if saddle != "" and inventory.count(saddle) == 0:
-		get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "Il te faut une selle pour monter (séchoir à peaux)")
+		get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "Il te faut une selle pour monter (séchoir à peaux)", [])
 		return
 	mount_name = d.name
 	d.rider_peer = peer_id
 	position = d.position
-	get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "En selle sur %s (F pour descendre)" % d.species.display_name)
+	get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "En selle sur %s (F pour descendre)", [d.species.display_name])
 
 
 ## Host. Gets off (if riding); the dino stands where the player is and follows again.
@@ -396,7 +396,7 @@ func _dismount(why: String) -> void:
 		d.rider_peer = 0
 		d.position = position + Vector2(10, 4)
 	if why != "":
-		get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, why)
+		get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, why, [])
 
 
 func _exit_tree() -> void:
@@ -437,7 +437,7 @@ func _do_next_order() -> void:
 		if (d as Dino).owner_peer == peer_id and (d as Dino).order != Dino.Order.WORK:   # workers stay at their post
 			(d as Dino).set_order(ally_order)
 	var names := ["suivre", "attaquer ma cible", "rester ici"]
-	get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "Ordre : " + names[ally_order])
+	get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "Ordre : %s", [names[ally_order]])
 	_sync_order.rpc(ally_order)
 
 
@@ -506,7 +506,7 @@ func _shoot(w: Dictionary) -> void:
 	var kind: String = w.get("ammo", "")
 	var ammo := inventory.best_ammo(kind) if kind != "" else ""
 	if kind != "" and (ammo == "" or not inventory.remove(ammo)):
-		get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "Plus de " + GameData.item_name(StringName(kind)) + "s")
+		get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "Plus de munitions : %s", [GameData.item_name(StringName(kind))])
 		return
 	var bonus := float(GameData.items().get(ammo, {}).get("damage_bonus", 0))
 	_push_inventory()
@@ -540,16 +540,16 @@ func _do_use() -> void:
 			continue
 		var biome_needed: String = def.get("biome", "")
 		if biome_needed != "" and world.biomes.biome_at(global_position) != biome_needed:
-			world.notify.rpc_id(peer_id, "Il faut poser l'offrande en %s" % world.biomes.biome(biome_needed)["name"].to_lower())
+			world.notify.rpc_id(peer_id, "Il faut poser l'offrande en %s", [world.biomes.biome(biome_needed)["name"].to_lower()])
 			return
 		if not get_tree().get_nodes_in_group("bosses").is_empty():
-			world.notify.rpc_id(peer_id, "Un boss est déjà là")
+			world.notify.rpc_id(peer_id, "Un boss est déjà là", [])
 			return
 		inventory.remove(id)
 		_push_inventory()
 		world.summon_boss(StringName(def["summons"]), global_position + facing * 110.0)
 		return
-	world.notify.rpc_id(peer_id, "Rien à utiliser")
+	world.notify.rpc_id(peer_id, "Rien à utiliser", [])
 
 
 func request_place(item_id: String) -> void:
@@ -581,19 +581,19 @@ func _do_place(item_id: String) -> void:
 	if bool(GameData.structures()[kind].get("outpost", false)):
 		var why: String = world.outpost_refusal(pos)
 		if why != "":
-			world.notify.rpc_id(peer_id, why)
+			world.notify.rpc_id(peer_id, why, [])
 			return
 	if bool(GameData.structures()[kind].get("zoned", false)) and not world.in_build_zone(pos):
-		world.notify.rpc_id(peer_id, "Hors de la zone de construction : pose-le près du vaisseau ou d'un avant-poste")
+		world.notify.rpc_id(peer_id, "Hors de la zone de construction : pose-le près du vaisseau ou d'un avant-poste", [])
 		return
 	if not world.can_place_at(pos, is_wall):
-		world.notify.rpc_id(peer_id, "Impossible de poser ici")
+		world.notify.rpc_id(peer_id, "Impossible de poser ici", [])
 		return
 	inventory.remove(item_id)
 	_push_inventory()
 	world.place_structure(kind, pos, rot)
 	if not is_wall:
-		world.notify.rpc_id(peer_id, "Posé : %s" % GameData.item_name(StringName(item_id)))
+		world.notify.rpc_id(peer_id, "Posé : %s", [GameData.item_name(StringName(item_id))])
 
 
 func request_dismantle() -> void:
@@ -621,7 +621,7 @@ func _do_dismantle() -> void:
 			best = st
 			best_d = d
 	if best == null:
-		world.notify.rpc_id(peer_id, "Rien à démonter")
+		world.notify.rpc_id(peer_id, "Rien à démonter", [])
 		return
 	if best.is_outpost():
 		for k in best.stock:   # the chest empties into the bag of whoever takes the outpost down
@@ -658,9 +658,9 @@ func _do_ship_deposit() -> void:
 			total += used
 	_push_inventory()
 	if total > 0:
-		world.notify.rpc("J%d recharge le vaisseau (+%d charbon) : énergie %d/%d" % [peer_id, total, world.field.energy, world.field.max_energy()])
+		world.notify.rpc("J%d recharge le vaisseau (+%d charbon) : énergie %d/%d", [peer_id, total, world.field.energy, world.field.max_energy()])
 	else:
-		world.notify.rpc_id(peer_id, "Rien à déposer (ou réserve pleine)")
+		world.notify.rpc_id(peer_id, "Rien à déposer (ou réserve pleine)", [])
 
 
 func request_ship_level(level: int) -> void:
@@ -682,7 +682,7 @@ func _do_ship_level(level: int) -> void:
 		return
 	world.field.set_level(level)
 	world.push_field()
-	world.notify.rpc("J%d règle le champ de force au niveau %d" % [peer_id, world.field.level])
+	world.notify.rpc("J%d règle le champ de force au niveau %d", [peer_id, world.field.level])
 
 
 func request_jump(target: String) -> void:
@@ -760,7 +760,7 @@ func _do_next_weapon() -> void:
 			owned.append(best)
 	var cur := owned.find(inventory.best_of_family(GameData.family(equipped)))
 	equipped = owned[(maxi(cur, 0) + 1) % owned.size()] if cur >= 0 or equipped == "poing" else owned[0]
-	get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "En main : " + GameData.item_name(StringName(equipped)))
+	get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "En main : %s", [GameData.item_name(StringName(equipped))])
 
 
 func _harvest_in_front() -> void:
@@ -778,7 +778,7 @@ func _harvest_in_front() -> void:
 	if best:
 		var res := best.harvest(inventory)
 		if res.size() > 2:
-			get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, res[2])
+			get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, res[2], [])
 		if res[1] > 0:
 			give(res[0], res[1])
 			get_tree().get_first_node_in_group("world").codex_harvested(best.kind)
@@ -812,28 +812,28 @@ func _do_capture() -> void:
 	if best == null:
 		if wild_one and missing_brew == "":
 			if wild_one.is_mini() and wild_one.species.tameable:
-				world.notify.rpc_id(peer_id, "%s se méfie : on a menacé son troupeau" % wild_one.shown_name())
+				world.notify.rpc_id(peer_id, "%s se méfie : on a menacé son troupeau", [wild_one.shown_name()])
 			else:
-				world.notify.rpc_id(peer_id, "%s ne s'apprivoise pas : prélève un échantillon pour le labo" % wild_one.species.display_name)
+				world.notify.rpc_id(peer_id, "%s ne s'apprivoise pas : prélève un échantillon pour le labo", [wild_one.species.display_name])
 		elif missing_brew != "":
-			world.notify.rpc_id(peer_id, "Il te faut : " + GameData.item_name(StringName(missing_brew)))
+			world.notify.rpc_id(peer_id, "Il te faut : %s", [GameData.item_name(StringName(missing_brew))])
 		else:
-			world.notify.rpc_id(peer_id, "Aucun dino à portée")
+			world.notify.rpc_id(peer_id, "Aucun dino à portée", [])
 		return
 	var brew_id := best.species.brew_id()
 	var chance := best.capture.chance_with(brew_id)
 	if chance <= 0.0:
-		world.notify.rpc_id(peer_id, "%s est trop vigoureux : affaiblis-le d'abord" % best.species.display_name)
+		world.notify.rpc_id(peer_id, "%s est trop vigoureux : affaiblis-le d'abord", [best.species.display_name])
 		return
 	inventory.remove(String(brew_id))   # consumed on every attempt
 	_push_inventory()
 	var record := best.capture.try_capture(brew_id, stable_id)
 	if record:
 		best.become_tamed(peer_id, record)
-		world.notify.rpc("%s apprivoisé par J%d !" % [best.species.display_name, peer_id])
+		world.notify.rpc("%s apprivoisé par J%d !", [best.species.display_name, peer_id])
 		world.codex_tamed(String(best.species_id))
 	else:
-		world.notify.rpc_id(peer_id, "Il recrache le breuvage (%d %%)" % roundi(chance * 100.0))
+		world.notify.rpc_id(peer_id, "Il recrache le breuvage (%d %%)", [roundi(chance * 100.0)])
 
 
 func request_craft(key: int) -> void:
@@ -855,26 +855,26 @@ func _do_craft(key: int) -> void:
 	if recipe == "":
 		return
 	if not world.recipe_unlocked(recipe):
-		world.notify.rpc_id(peer_id, "Recette encore inconnue")
+		world.notify.rpc_id(peer_id, "Recette encore inconnue", [])
 		return
 	var station := GameData.recipe_station(recipe)
 	if not world.near_station(global_position, station):
-		world.notify.rpc_id(peer_id, "Il faut être près : %s" % GameData.station_name(station).to_lower())
+		world.notify.rpc_id(peer_id, "Il faut être près : %s", [GameData.station_name(station).to_lower()])
 		return
 	if inventory.craft(recipe):
-		world.notify.rpc_id(peer_id, "Fabriqué : " + GameData.item_name(StringName(recipe)))
+		world.notify.rpc_id(peer_id, "Fabriqué : %s", [GameData.item_name(StringName(recipe))])
 		_push_inventory()
 	else:
 		var need := []
 		for input in GameData.recipes()[recipe]["inputs"]:
 			need.append("%d %s" % [GameData.recipes()[recipe]["inputs"][input], GameData.item_name(StringName(input))])
-		world.notify.rpc_id(peer_id, "Il manque des ingrédients (%s)" % ", ".join(need))
+		world.notify.rpc_id(peer_id, "Il manque des ingrédients (%s)", [", ".join(need)])
 
 
 func give(item: String, n: int) -> void:
 	inventory.add(item, n)
 	_push_inventory()
-	get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "+%d %s" % [n, GameData.item_name(StringName(item))])
+	get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, "+%d %s", [n, GameData.item_name(StringName(item))])
 
 
 ## Best armor carried ("" = none): it is worn automatically.
@@ -964,16 +964,16 @@ func _do_send_home() -> void:
 	if is_down():
 		return
 	if inventory.count("balise_renvoi") <= 0:
-		world.notify.rpc_id(peer_id, "Il faut une balise de renvoi (établi)")
+		world.notify.rpc_id(peer_id, "Il faut une balise de renvoi (établi)", [])
 		return
 	var sent := move_resources_to(world.ship_hold)
 	if sent == 0:
-		world.notify.rpc_id(peer_id, "Aucune ressource à envoyer")
+		world.notify.rpc_id(peer_id, "Aucune ressource à envoyer", [])
 		return
 	inventory.remove("balise_renvoi")
 	_push_inventory()
 	world.push_hold()
-	world.notify.rpc_id(peer_id, "%d ressources envoyées au vaisseau" % sent)
+	world.notify.rpc_id(peer_id, "%d ressources envoyées au vaisseau", [sent])
 
 
 ## Moves every resource item (not tools, weapons, brews or structures) into `hold`. Returns the count.
@@ -1011,11 +1011,11 @@ func _do_recall() -> void:
 		_cancel_recall("Téléportation annulée")
 		return
 	if world.near_ship(global_position):
-		world.notify.rpc_id(peer_id, "Tu es déjà au vaisseau")
+		world.notify.rpc_id(peer_id, "Tu es déjà au vaisseau", [])
 		return
 	var item := String(world.field.data.get("recall_item", ""))
 	if item != "" and inventory.count(item) <= 0:
-		world.notify.rpc_id(peer_id, "Il faut une %s (établi)" % GameData.item_name(StringName(item)).to_lower())
+		world.notify.rpc_id(peer_id, "Il faut une %s (établi)", [GameData.item_name(StringName(item)).to_lower()])
 		return
 	start_travel(world.ship_position() + Vector2(0, 26), "le vaisseau", float(world.field.data["recall_seconds"]),
 		float(world.field.data["recall_cost"]), item)
@@ -1027,7 +1027,7 @@ func start_travel(dest: Vector2, label: String, seconds: float, cost: float, ite
 	if is_down():
 		return
 	if world.field.energy < cost:
-		world.notify.rpc_id(peer_id, "Pas assez d'énergie au vaisseau (%d requis)" % int(cost))
+		world.notify.rpc_id(peer_id, "Pas assez d'énergie au vaisseau (%d requis)", [int(cost)])
 		return
 	_recall_t = seconds
 	_recall_from = global_position
@@ -1036,12 +1036,12 @@ func start_travel(dest: Vector2, label: String, seconds: float, cost: float, ite
 	_recall_cost = cost
 	_recall_item = item
 	_last_hp = health.current_health
-	world.notify.rpc_id(peer_id, "Téléportation vers %s dans %d s : ne bouge pas" % [label, int(seconds)])
+	world.notify.rpc_id(peer_id, "Téléportation vers %s dans %d s : ne bouge pas", [label, int(seconds)])
 
 
 func _cancel_recall(why: String) -> void:
 	_recall_t = 0.0
-	get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, why)
+	get_tree().get_first_node_in_group("world").notify.rpc_id(peer_id, why, [])
 
 
 func _tick_recall(delta: float) -> void:
@@ -1056,10 +1056,10 @@ func _tick_recall(delta: float) -> void:
 	_recall_t = 0.0
 	var world := get_tree().get_first_node_in_group("world")
 	if world.field.energy < _recall_cost:
-		world.notify.rpc_id(peer_id, "Pas assez d'énergie au vaisseau")
+		world.notify.rpc_id(peer_id, "Pas assez d'énergie au vaisseau", [])
 		return
 	if _recall_item != "" and not inventory.remove(_recall_item, 1):
-		world.notify.rpc_id(peer_id, "Plus d'ancre de retour")
+		world.notify.rpc_id(peer_id, "Plus d'ancre de retour", [])
 		return
 	if _recall_item != "":
 		_push_inventory()
@@ -1075,7 +1075,7 @@ func _tick_recall(delta: float) -> void:
 	position = _recall_dest
 	if mount:
 		mount.position = _recall_dest
-	world.notify.rpc_id(peer_id, "Arrivée : %s (-%d énergie)" % [_recall_label, int(_recall_cost)])
+	world.notify.rpc_id(peer_id, "Arrivée : %s (-%d énergie)", [_recall_label, int(_recall_cost)])
 
 
 ## Passage stones and ship console: travel to another stone or to the ship.

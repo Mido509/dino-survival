@@ -78,7 +78,7 @@ func module_refusal(id: String) -> String:
 		return "Déjà installé"
 	var req := String(def.get("requires", ""))
 	if req != "" and not installed.has(req):
-		return "Il faut d'abord : " + String(module_def(req).get("name", req))
+		return Lang.t("Il faut d'abord : ") + Lang.t(String(module_def(req).get("name", req)))
 	return ""
 
 
