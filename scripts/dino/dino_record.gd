@@ -17,6 +17,8 @@ enum Access { TEAM, PRIVATE }
 @export var health: float = -1.0           ## -1 = full
 ## Why the dino is in the ship: "" (in the field), "ko" (knocked out), "owner_away" (owner left).
 @export var stasis: String = ""
+## Knocked out: seconds left before it is back on its feet at the ship.
+@export var ko_left: float = 0.0
 
 
 static func create(species: StringName, owner: String) -> DinoRecord:
@@ -49,6 +51,7 @@ func to_dict() -> Dictionary:
 		"access": "team" if access == Access.TEAM else "private",
 		"health": health,
 		"stasis": stasis,
+		"ko_left": ko_left,
 	}
 
 
@@ -66,4 +69,5 @@ static func from_dict(d: Dictionary) -> DinoRecord:
 	r.access = Access.PRIVATE if d.get("access", "team") == "private" else Access.TEAM
 	r.health = float(d.get("health", -1.0))
 	r.stasis = d.get("stasis", "")
+	r.ko_left = float(d.get("ko_left", 0.0))
 	return r

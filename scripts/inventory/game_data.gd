@@ -30,6 +30,11 @@ static func survival() -> Dictionary:
 	return _load("survival")
 
 
+## Fauna settings (data/fauna.json): allies, elites, groups, mini-bosses.
+static func fauna() -> Dictionary:
+	return _load("fauna")
+
+
 ## Boss settings (data/boss.json), by species id.
 static func boss(id: String) -> Dictionary:
 	return _load("boss").get(id, {})

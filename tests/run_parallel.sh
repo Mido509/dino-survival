@@ -17,7 +17,7 @@ lane() {
   done
   return $fail
 }
-lane 24701 unit net_test rejoin_test jump_test boss_test field_test travel_test survival_test > /tmp/lane_a.out 2>&1 &
+lane 24701 unit net_test rejoin_test jump_test boss_test field_test travel_test survival_test allies_test > /tmp/lane_a.out 2>&1 &
 a=$!
 lane 24702 save_test wall_test weapons_test struct_test home_test work_test copper_test modules_test > /tmp/lane_b.out 2>&1 &
 b=$!

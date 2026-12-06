@@ -882,6 +882,9 @@ func _handle_cmdline() -> void:
 			add_child(preload("res://scripts/world/test_bot_outpost.gd").new())
 		elif a == "--bot=weapons":
 			add_child(preload("res://scripts/world/test_bot_weapons.gd").new())
+		elif a.begins_with("--bot=") and ResourceLoader.exists("res://scripts/world/test_bot_%s.gd" % a.get_slice("=", 1)):
+			# newer test bots: --bot=NAME loads scripts/world/test_bot_NAME.gd (it sets its own report_tag)
+			add_child(load("res://scripts/world/test_bot_%s.gd" % a.get_slice("=", 1)).new())
 		elif a.begins_with("--give=") and OS.is_debug_build():
 			# test/debug only: items given to every player on arrival, e.g. --give=gourdin:1,fleche:10
 			for pair in a.get_slice("=", 1).split(","):
@@ -2261,6 +2264,7 @@ func _physics_process(delta: float) -> void:
 	_tick_waystones(delta)
 	_tick_exploration(delta)
 	_tick_outposts(delta)
+	_tick_ko(delta)
 	if not _vote.is_empty():
 		_vote["t_left"] -= delta
 		if _vote["t_left"] <= 0.0:
@@ -2295,6 +2299,46 @@ func _update_field_mode() -> void:
 func store_in_ship(rec: DinoRecord) -> void:
 	if rec:
 		ship_storage.append(rec)
+
+
+## Seconds a knocked-out ally rests in the ship, shortened by the infirmary (ko_recovery_factor).
+func ko_recovery_time() -> float:
+	var best := 1.0
+	for m in field.installed:
+		best = maxf(best, float(field.module_def(m).get("effect", {}).get("ko_recovery_factor", 1)))
+	return float(GameData.fauna().get("allies", {}).get("ko_recovery_s", 300)) / best
+
+
+## Host only. A tamed dino was knocked out: it goes back to the ship and rests.
+func knocked_out_ally(d: Dino) -> void:
+	var rec := d.record
+	rec.stasis = "ko"
+	rec.health = -1.0
+	rec.ko_left = ko_recovery_time()
+	store_in_ship(rec)
+	notify.rpc("%s est K.O. : retour au vaisseau, sur pied dans %d min %02d s" % [d.species.display_name, int(rec.ko_left) / 60, int(rec.ko_left) % 60])
+
+
+## Host only. Knocked-out allies recover in the ship, then wait beside it (owner online)
+## or stay in the ship until their owner comes back.
+func _tick_ko(delta: float) -> void:
+	for rec in ship_storage.duplicate():
+		if rec.stasis != "ko":
+			continue
+		rec.ko_left -= delta
+		if rec.ko_left > 0.0:
+			continue
+		rec.ko_left = 0.0
+		var peer := _peer_of(rec.owner_stable_id)
+		if peer <= 0:
+			rec.stasis = "owner_away"   # comes out when its owner joins
+			continue
+		ship_storage.erase(rec)
+		rec.stasis = ""
+		var pos := ship_position() + Vector2(randf_range(-30, 30), randf_range(30, 50))
+		_spawn_tamed(rec, pos, Dino.Order.STAY, -1.0, peer)
+		var sp: SpeciesData = load("res://data/species/%s.tres" % rec.species_id)
+		notify.rpc_id(peer, "%s est remis sur pied : il t'attend au vaisseau" % sp.display_name)
 
 
 @rpc("authority", "call_local", "reliable")

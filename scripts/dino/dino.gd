@@ -165,7 +165,9 @@ func become_tamed(peer: int, rec: DinoRecord) -> void:
 	health.knocked_out.disconnect(_on_down)
 	health.knock_out_instead_of_death = true
 	health.knocked_out.connect(_on_down)
-	health.heal(health.max_health * 0.3)
+	# a freshly tamed carnivore was weakened on purpose: it gets enough health back to fight (#185)
+	var floor_hp := health.max_health * float(GameData.fauna().get("allies", {}).get("tame_heal_min", 0.6))
+	health.current_health = maxf(health.current_health + health.max_health * 0.3, floor_hp)
 
 
 func _on_down(source: int) -> void:
@@ -185,12 +187,10 @@ func _on_down(source: int) -> void:
 				w.codex_sample_drop(String(species_id), killer)
 				w.quest_kill(String(species_id))
 	if is_tamed():
-		# design: tamed dinos never die, they go back to the ship (stasis). Prototype: removed from the field.
+		# design: tamed dinos never die, they go back to the ship and rest there until they recover
 		var world := get_tree().get_first_node_in_group("world")
 		if world:
-			world.notify.rpc("%s est K.O. et retourne au vaisseau" % species.display_name)
-			record.stasis = "ko"
-			world.store_in_ship(record)
+			world.knocked_out_ally(self)
 	queue_free()
 
 

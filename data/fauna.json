@@ -1,0 +1,8 @@
+{
+  "_doc": "Réglages de la faune (chantier 02). Valeurs de départ, à régler après les tests en jeu.",
+  "allies": {
+    "_doc": "tame_heal_min : part des PV au moins rendue à l'apprivoisement. ko_recovery_s : temps de remise sur pied au vaisseau après un K.O. (divisé par ko_recovery_factor des modules).",
+    "tame_heal_min": 0.6,
+    "ko_recovery_s": 300
+  }
+}
