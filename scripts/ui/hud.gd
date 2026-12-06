@@ -25,7 +25,7 @@ const FONT := 8
 const WEAPONS := ["poing", "gourdin", "lance", "epee", "arc"]
 const BREWS := ["breuvage_herbivore", "breuvage_carnivore"]
 const MESSAGE_LIFE := 6.0
-const KEY_HINTS := "[C] fabriquer [I] inventaire [J] journal [B]/[G] palissade/portail [X] démonter [V] envoyer [T] ancre [Maj] courir [H] manger [R] ordre [F] utiliser [Échap] menu"
+const KEY_HINTS := "[F] utiliser   [C] fabriquer   [I] inventaire   [J] journal   [M] carte   [Échap] menu et touches"
 const OK := Color(0.55, 0.95, 0.5)
 const MISSING := Color(1.0, 0.45, 0.4)
 
@@ -120,8 +120,8 @@ func _ready() -> void:
 	boss_box.add_child(boss_bar)
 
 	allies_label = _label("")
-	allies_label.position = Vector2(440, 5)
-	allies_label.custom_minimum_size = Vector2(194, 0)
+	allies_label.position = Vector2(300, 5)
+	allies_label.custom_minimum_size = Vector2(334, 0)
 	allies_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(allies_label)
 
@@ -144,13 +144,13 @@ func _ready() -> void:
 	add_child(log_box)
 
 	clock_label = _label("")
-	clock_label.position = Vector2(440, 27)
-	clock_label.custom_minimum_size = Vector2(194, 0)
+	clock_label.position = Vector2(300, 27)
+	clock_label.custom_minimum_size = Vector2(334, 0)
 	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(clock_label)
 	field_label = _label("")
-	field_label.position = Vector2(440, 16)
-	field_label.custom_minimum_size = Vector2(194, 0)
+	field_label.position = Vector2(300, 16)
+	field_label.custom_minimum_size = Vector2(334, 0)
 	field_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(field_label)
 
@@ -871,14 +871,14 @@ func fog_changed() -> void:
 
 
 func _build_keys_panel() -> void:
-	keys_panel = _panel(Vector2(300, 250), "Touches (clique puis appuie sur la nouvelle touche)")
+	keys_panel = _panel(Vector2(400, 250), "Touches (clique puis appuie sur la nouvelle touche) et manette")
 	var body: VBoxContainer = keys_panel.get_meta("body")
 	var scroll := ScrollContainer.new()
 	scroll.follow_focus = true   # gamepad: the focused row stays in view
-	scroll.custom_minimum_size = Vector2(290, 220)
+	scroll.custom_minimum_size = Vector2(390, 220)
 	body.add_child(scroll)
 	_keys_list = GridContainer.new()
-	_keys_list.columns = 2
+	_keys_list.columns = 3
 	scroll.add_child(_keys_list)
 
 
@@ -902,6 +902,9 @@ func _refresh_keys() -> void:
 			_rebinding = action
 			_refresh_keys())
 		_keys_list.add_child(b)
+		var pad := _label(Controls.pad_name(action))
+		pad.modulate = Color(0.75, 0.75, 0.75)
+		_keys_list.add_child(pad)
 
 
 ## Captures the next key while an action is being rebound (Échap cancels).

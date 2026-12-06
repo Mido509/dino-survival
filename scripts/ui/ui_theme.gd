@@ -6,6 +6,9 @@ extends RefCounted
 ## CanvasLayer, without a theme to pass around. Code that sets its own style keeps it.
 
 const DIR := "res://assets/ui/"
+## Pixel font of the whole game (assets/fonts/LICENCE.md). Sharp at 8 px and its multiples.
+## To try another one, change this path (and FONT_SIZE if it is drawn on another grid).
+const FONT_FILE := "res://assets/fonts/PixelOperator8.ttf"
 const TEXT := Color(0.93, 0.88, 0.78)
 const TEXT_HOVER := Color(1.0, 0.86, 0.5)
 const TEXT_OFF := Color(0.6, 0.57, 0.52)
@@ -21,6 +24,12 @@ static func apply() -> void:
 	_done = true
 	var t := ThemeDB.get_default_theme()
 	t.default_font_size = FONT_SIZE
+	var font := load(FONT_FILE) as FontFile
+	if font:
+		font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+		font.hinting = TextServer.HINTING_NONE
+		font.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+		t.default_font = font
 	# windows
 	var panel := _box("panel.png", 3, Vector4(6, 5, 6, 5))
 	for type in ["PanelContainer", "Panel"]:

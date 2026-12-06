@@ -43,7 +43,7 @@ const PAD_AXES := {
 	"ui_up": [JOY_AXIS_LEFT_Y, -1.0], "ui_down": [JOY_AXIS_LEFT_Y, 1.0],
 }
 ## Help line at the bottom of the screen when the gamepad is in use.
-const PAD_HINTS := "[A] utiliser [B] manger/retour [X] ordre [Y] apprivoiser [RT] attaquer [LT] courir [RB] arme [LB] actions [croix] journal/inventaire/fabrication/carte [Start] menu"
+const PAD_HINTS := "[A] utiliser   [LB] actions   [croix] fenêtres   [Start] menu   (tous les boutons : Pause > Touches)"
 
 ## True while the player uses a gamepad (last input came from it), false with keyboard and mouse.
 static var pad_active := false
@@ -104,6 +104,29 @@ static func rebind(action: String, code: Key) -> void:
 	cfg.load(FILE)
 	cfg.set_value("keys", action, OS.get_keycode_string(code))
 	cfg.save(FILE)
+
+
+const PAD_NAMES := {
+	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
+	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB", JOY_BUTTON_LEFT_STICK: "L3",
+	JOY_BUTTON_START: "Start", JOY_BUTTON_BACK: "Back", JOY_BUTTON_DPAD_UP: "croix haut",
+	JOY_BUTTON_DPAD_DOWN: "croix bas", JOY_BUTTON_DPAD_LEFT: "croix gauche", JOY_BUTTON_DPAD_RIGHT: "croix droite",
+}
+const PAD_AXIS_NAMES := {"move": "stick gauche", "attack": "RT", "sprint": "LT"}
+
+
+## Gamepad button(s) of an action, for the key menu ("" if none).
+static func pad_name(action: String) -> String:
+	if action.begins_with("move_"):
+		return PAD_AXIS_NAMES["move"]
+	var out: Array[String] = []
+	if PAD_AXIS_NAMES.has(action):
+		out.append(PAD_AXIS_NAMES[action])
+	for b in PAD_BUTTONS.get(action, []):
+		out.append(PAD_NAMES.get(b, str(b)))
+	if action in ["build_wall", "build_gate", "dismantle", "recall", "send_home", "save"]:
+		out.append("LB, menu")
+	return ", ".join(out)
 
 
 static func key_name(action: String) -> String:
