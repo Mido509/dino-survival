@@ -19,6 +19,74 @@ const NAMES := {
 }
 
 
+## Gamepad (#208), Xbox layout (Steam Deck the same). Not changeable in game: Steam Input does it.
+## Buttons and D-pad; the sticks and triggers are in PAD_AXES.
+const PAD_BUTTONS := {
+	"use_item": [JOY_BUTTON_A], "eat": [JOY_BUTTON_B], "order": [JOY_BUTTON_X], "capture": [JOY_BUTTON_Y],
+	"weapon_next": [JOY_BUTTON_RIGHT_SHOULDER], "ui_actions": [JOY_BUTTON_LEFT_SHOULDER],
+	"sprint": [JOY_BUTTON_LEFT_STICK], "ui_pause": [JOY_BUTTON_START], "ui_map": [JOY_BUTTON_BACK, JOY_BUTTON_DPAD_RIGHT],
+	"ui_codex": [JOY_BUTTON_DPAD_UP], "ui_inventory": [JOY_BUTTON_DPAD_DOWN], "ui_craft": [JOY_BUTTON_DPAD_LEFT],
+	"pad_back": [JOY_BUTTON_B],
+	# moving between buttons in a window, pressing, going back
+	"ui_accept": [JOY_BUTTON_A], "ui_cancel": [JOY_BUTTON_B],
+	"ui_up": [JOY_BUTTON_DPAD_UP], "ui_down": [JOY_BUTTON_DPAD_DOWN],
+	"ui_left": [JOY_BUTTON_DPAD_LEFT], "ui_right": [JOY_BUTTON_DPAD_RIGHT],
+}
+## action -> [axis, direction]. Left stick moves, right stick aims, triggers attack and run.
+const PAD_AXES := {
+	"move_left": [JOY_AXIS_LEFT_X, -1.0], "move_right": [JOY_AXIS_LEFT_X, 1.0],
+	"move_up": [JOY_AXIS_LEFT_Y, -1.0], "move_down": [JOY_AXIS_LEFT_Y, 1.0],
+	"aim_left": [JOY_AXIS_RIGHT_X, -1.0], "aim_right": [JOY_AXIS_RIGHT_X, 1.0],
+	"aim_up": [JOY_AXIS_RIGHT_Y, -1.0], "aim_down": [JOY_AXIS_RIGHT_Y, 1.0],
+	"attack": [JOY_AXIS_TRIGGER_RIGHT, 1.0], "sprint": [JOY_AXIS_TRIGGER_LEFT, 1.0],
+	"ui_left": [JOY_AXIS_LEFT_X, -1.0], "ui_right": [JOY_AXIS_LEFT_X, 1.0],
+	"ui_up": [JOY_AXIS_LEFT_Y, -1.0], "ui_down": [JOY_AXIS_LEFT_Y, 1.0],
+}
+## Help line at the bottom of the screen when the gamepad is in use.
+const PAD_HINTS := "[A] utiliser [B] manger/retour [X] ordre [Y] apprivoiser [RT] attaquer [LT] courir [RB] arme [LB] actions [croix] journal/inventaire/fabrication/carte [Start] menu"
+
+## True while the player uses a gamepad (last input came from it), false with keyboard and mouse.
+static var pad_active := false
+
+
+## Gamepad events on every action (called once at start-up, after the keys).
+static func add_pad_bindings() -> void:
+	for action in PAD_BUTTONS:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		for b in PAD_BUTTONS[action]:
+			var ev := InputEventJoypadButton.new()
+			ev.button_index = b
+			ev.device = -1   # any gamepad
+			InputMap.action_add_event(action, ev)
+	for action in PAD_AXES:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action, 0.3)
+		var ev := InputEventJoypadMotion.new()
+		ev.axis = PAD_AXES[action][0]
+		ev.axis_value = PAD_AXES[action][1]
+		ev.device = -1
+		InputMap.action_add_event(action, ev)
+
+
+## Follows the device in use: any gamepad button or a stick pushed far enough switches to the
+## gamepad; a key, a click or a real mouse move switches back. Returns true if it changed.
+static func track_device(event: InputEvent) -> bool:
+	var pad := pad_active
+	if event is InputEventJoypadButton and event.pressed:
+		pad = true
+	elif event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5:
+		pad = true
+	elif (event is InputEventKey and event.pressed) or (event is InputEventMouseButton and event.pressed):
+		pad = false
+	elif event is InputEventMouseMotion and (event as InputEventMouseMotion).relative.length() > 3.0:
+		pad = false
+	if pad == pad_active:
+		return false
+	pad_active = pad
+	return true
+
+
 static func load_bindings() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(FILE) != OK:

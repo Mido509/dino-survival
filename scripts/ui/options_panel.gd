@@ -36,6 +36,7 @@ func _ready() -> void:
 		s.custom_minimum_size = Vector2(100, 10)
 		s.value = int(Settings.get_value(key))
 		s.name = key
+		s.focus_mode = Control.FOCUS_NONE   # the gamepad gives it the focus (Hud._pad_focus)
 		var val := _label("%d %%" % int(s.value))
 		val.custom_minimum_size = Vector2(30, 0)
 		_value_labels[key] = val
@@ -50,12 +51,14 @@ func _ready() -> void:
 		var c := CheckBox.new()
 		c.text = spec[1]
 		c.name = key
+		c.focus_mode = Control.FOCUS_NONE
 		c.add_theme_font_size_override("font_size", FONT)
 		c.button_pressed = bool(Settings.get_value(key))
 		c.toggled.connect(func(on: bool): Settings.set_value(key, on))
 		body.add_child(c)
 	var close := Button.new()
 	close.text = "Fermer"
+	close.focus_mode = Control.FOCUS_NONE
 	close.add_theme_font_size_override("font_size", FONT)
 	close.pressed.connect(func():
 		hide()
