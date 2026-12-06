@@ -1,0 +1,20 @@
+# Textes à traduire que tools/i18n.py ne voit pas (un mot seul en minuscules dans une liste).
+suivre
+attaquer
+rester
+stable
+monture
+récolte
+combat
+exploration
+base
+herbivore
+carnivore
+piscivore
+aube
+jour
+nuit
+actif
+veille
+complet
+hostile

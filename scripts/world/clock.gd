@@ -83,7 +83,7 @@ func hour_text() -> String:
 
 
 func phase_name() -> String:
-	return {"aube": "aube", "jour": "jour", "crepuscule": "crépuscule", "nuit": "nuit"}[phase()]
+	return Lang.t({"aube": "aube", "jour": "jour", "crepuscule": "crépuscule", "nuit": "nuit"}[phase()])
 
 
 func to_dict() -> Dictionary:

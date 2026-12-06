@@ -43,7 +43,7 @@ static func rep_label(value: int) -> String:
 	for lv in data()["reputation_levels"]:
 		if value >= int(lv[0]):
 			out = lv[1]
-	return out if out != "" else "hostile"
+	return Lang.t(out if out != "" else "hostile")
 
 
 func status(qid: String) -> String:
@@ -99,13 +99,13 @@ func progress_text(qid: String, items: Dictionary, codex: Codex) -> String:
 			var parts: Array[String] = []
 			for id in o["items"]:
 				parts.append("%s %d/%d" % [GameData.item_name(StringName(id)), mini(int(items.get(id, 0)), int(o["items"][id])), int(o["items"][id])])
-			return "Rapporter : " + ", ".join(parts)
+			return Lang.t("Rapporter : ") + ", ".join(parts)
 		"kill":
-			return "Chasser %s : %d/%d" % [_species_name(o["species"]), mini(int(state.get(qid, {}).get("kills", 0)), int(o["count"])), int(o["count"])]
+			return Lang.t("Chasser %s : %d/%d") % [_species_name(o["species"]), mini(int(state.get(qid, {}).get("kills", 0)), int(o["count"])), int(o["count"])]
 		"codex":
-			return "Journal : %s %s" % [_species_name(o["species"]), "observé" if int(o["level"]) == 1 else "complet"]
+			return Lang.t("Journal : %s %s") % [_species_name(o["species"]), Lang.t("observé" if int(o["level"]) == 1 else "complet")]
 		"codex_all":
-			return "Journal : observer " + ", ".join((o["species"] as Array).map(func(s): return _species_name(s)))
+			return Lang.t("Journal : observer ") + ", ".join((o["species"] as Array).map(func(s): return _species_name(s)))
 	return ""
 
 

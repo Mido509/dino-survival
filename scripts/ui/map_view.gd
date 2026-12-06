@@ -81,7 +81,7 @@ func _draw() -> void:
 		var p := _to_screen(r, (o as Node2D).position)
 		draw_rect(Rect2(p - Vector2(3, 3), Vector2(6, 6)), Color.BLACK)
 		draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), Color(0.55, 1.0, 0.55))
-		_text(p + Vector2(5, 3), "Avant-poste %d" % n, Color(0.55, 1.0, 0.55))
+		_text(p + Vector2(5, 3), Lang.t("Avant-poste %d") % n, Color(0.55, 1.0, 0.55))
 	if world._waystones:
 		for w in world._waystones.get_children():
 			if (w as Waystone).active:
@@ -97,9 +97,9 @@ func _draw() -> void:
 		draw_circle(p, rad + 1.0, Color.BLACK)
 		draw_circle(p, rad, col)
 	var font := get_theme_default_font()
-	var help := "[%s] fermer" % Controls.key_name("ui_map")
+	var help := Lang.t("[%s] fermer") % Controls.key_name("ui_map")
 	if fog:
-		help += "   Exploré : %s %%" % String.num(100.0 * world.exploration.count() / maxf(1.0, world.exploration.explored.size()), 1).replace(".", ",")
+		help += Lang.t("   Exploré : %s %%") % String.num(100.0 * world.exploration.count() / maxf(1.0, world.exploration.explored.size()), 1).replace(".", ",")
 	draw_string(font, Vector2(r.position.x, size.y - 6), help, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.9, 0.85, 0.7))
 
 
@@ -107,7 +107,7 @@ func _marker(r: Rect2, at: Vector2, col: Color, label: String, rad: float) -> vo
 	var p := _to_screen(r, at)
 	draw_circle(p, rad + 1.0, Color.BLACK)
 	draw_circle(p, rad, col)
-	_text(p + Vector2(rad + 2, 3), label, col)
+	_text(p + Vector2(rad + 2, 3), Lang.t(label), col)
 
 
 ## Lair: a small diamond. Beaten lairs are greyed out and their name says so.
@@ -118,7 +118,7 @@ func _lair_marker(r: Rect2, at: Vector2, label: String, beaten: bool) -> void:
 	draw_colored_polygon(pts, Color.BLACK)
 	var inner := PackedVector2Array([p + Vector2(0, -3), p + Vector2(3, 0), p + Vector2(0, 3), p + Vector2(-3, 0)])
 	draw_colored_polygon(inner, col)
-	_text(p + Vector2(6, 3), label + (" (vaincu)" if beaten else ""), col)
+	_text(p + Vector2(6, 3), Lang.t(label) + (Lang.t(" (vaincu)") if beaten else ""), col)
 
 
 ## Label with a dark outline, readable on any ground.

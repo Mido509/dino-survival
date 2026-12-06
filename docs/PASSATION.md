@@ -176,6 +176,15 @@ Pistes suivantes évoquées : modules du vaisseau, animations du joueur et des d
 - Habillage : `UiTheme.apply()` écrit les pièces de `assets/ui/` dans le thème par défaut de Godot. Pour changer les couleurs : modifier la palette de `tools/build_ui_theme.py`, le relancer, puis `godot --headless --import`. Ne pas remettre de `StyleBoxFlat` sur les fenêtres, sinon elles perdent l'habillage.
 - Manette : liaisons dans `Controls.PAD_BUTTONS` et `Controls.PAD_AXES`. `Controls.pad_active` suit l'appareil utilisé. Avec la manette, la fenêtre ouverte prend le focus (`Hud._pad_focus`) et le joueur ne bouge plus. Les boutons du HUD sont en `FOCUS_NONE` au clavier : c'est voulu (Espace et les flèches servent au jeu). Test : `tests/pad_test.sh`.
 
+### Langues (chantier 10, 6 décembre 2026)
+
+- Le français est le texte source : on écrit le code et les JSON en français, comme avant. L'anglais est dans `locale/en.po` (la clé est le texte français).
+- Godot traduit seul un Label ou un Button dont tout le texte est une clé. Pour un texte formaté : `Lang.t("Texte %d") % n`. Pour une donnée affichée (nom de quête, de peuple...) : `Lang.t(q["title"])`. `GameData.item_name()` renvoie déjà le nom traduit.
+- Messages de l'hôte : `notify.rpc("Texte %s", [args])`. Le format et les arguments sont traduits chez chaque joueur (`Lang.fmt`).
+- Après un ajout de texte : `python3 tools/i18n.py check` liste ce qui n'a pas d'anglais (le test `tests/i18n_test.sh` échoue tant qu'il en manque). Ajouter l'entrée dans `locale/en.po`. Un texte à ne pas traduire va dans `locale/ignore.txt` ; un mot seul que l'outil ne voit pas va dans `locale/extra.txt`.
+- Langue : Options > Langue (`Settings` clé `langue`). Par défaut celle du système. Sans fenêtre (tests, serveur dédié) : français. `--lang=en` pour une capture en anglais.
+- Limite : en coop, si l'hôte et un joueur n'ont pas la même langue, quelques noms (objets, raisons d'un refus) arrivent dans la langue de l'hôte.
+
 ## 10. Serveur dédié
 
 - Lancement : `godot --headless --path . -- --server --data-dir=DOSSIER`. Sans `--data-dir`, la config est à côté de l'exécutable exporté, ou dans `user://` depuis l'éditeur.

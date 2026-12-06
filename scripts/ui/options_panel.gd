@@ -45,6 +45,17 @@ func _ready() -> void:
 			val.text = "%d %%" % int(v))
 		grid.add_child(s)
 		grid.add_child(val)
+	body.add_child(_section("Langue"))
+	var lang := OptionButton.new()
+	lang.name = "langue"
+	lang.focus_mode = Control.FOCUS_NONE
+	lang.add_theme_font_size_override("font_size", FONT)
+	for code in Lang.LANGUAGES:
+		lang.add_item(Lang.LANGUAGES[code])
+		lang.set_item_metadata(lang.item_count - 1, code)
+		lang.set_item_auto_translate_mode(lang.item_count - 1, Node.AUTO_TRANSLATE_MODE_DISABLED)
+	lang.item_selected.connect(func(i: int): Settings.set_value("langue", String(lang.get_item_metadata(i))))
+	body.add_child(lang)
 	body.add_child(_section("Affichage"))
 	for spec in TOGGLES:
 		var key: String = spec[0]
@@ -74,11 +85,21 @@ func open() -> void:
 		if s:
 			s.set_value_no_signal(int(Settings.get_value(spec[0])))
 			_value_labels[spec[0]].text = "%d %%" % int(s.value)
+	var lang := find_child("langue", true, false) as OptionButton
+	for i in lang.item_count:
+		if String(lang.get_item_metadata(i)) == Lang.code():
+			lang.select(i)
 	for spec in TOGGLES:
 		var c := find_child(spec[0], true, false) as CheckBox
 		if c:
 			c.set_pressed_no_signal(bool(Settings.get_value(spec[0])))
 	show()
+	reset_size()
+	position = ((Vector2(640, 360) - size) / 2.0).round()
+	_center.call_deferred()   # once the language list has its real width
+
+
+func _center() -> void:
 	reset_size()
 	position = ((Vector2(640, 360) - size) / 2.0).round()
 

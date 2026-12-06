@@ -103,7 +103,7 @@ static func _free_name(base: String) -> String:
 func _refresh() -> void:
 	var exists := SaveGame.exists(_world())
 	continue_btn.disabled = not exists
-	continue_btn.text = "Continuer « %s »" % _world() if exists else "Continuer (aucune sauvegarde)"
+	continue_btn.text = Lang.t("Continuer « %s »") % _world() if exists else Lang.t("Continuer (aucune sauvegarde)")
 
 
 func _label(text: String, size: int = FONT) -> Label:

@@ -11,7 +11,7 @@ const FILE := "user://settings.cfg"
 const BUSES := ["Musique", "Effets", "Ambiance"]
 const DEFAULTS := {
 	"volume_general": 80, "volume_musique": 70, "volume_effets": 80, "volume_ambiance": 80,
-	"plein_ecran": false, "vsync": true, "aide_touches": true,
+	"plein_ecran": false, "vsync": true, "aide_touches": true, "langue": "",
 }
 ## Volume key -> bus name.
 const VOLUME_BUS := {"volume_general": "Master", "volume_musique": "Musique", "volume_effets": "Effets", "volume_ambiance": "Ambiance"}
@@ -68,7 +68,9 @@ static func ensure_buses() -> void:
 
 static func _apply_one(key: String) -> void:
 	var v = get_value(key)
-	if VOLUME_BUS.has(key):
+	if key == "langue":
+		Lang.set_code(String(v) if String(v) != "" else Lang.default_code())
+	elif VOLUME_BUS.has(key):
 		ensure_buses()
 		var i := AudioServer.get_bus_index(VOLUME_BUS[key])
 		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(int(v) / 100.0, 0.0001)))

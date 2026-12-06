@@ -81,7 +81,7 @@ func _physics_process(delta: float) -> void:
 	if target == null:
 		_lonely_t += delta
 		if _lonely_t >= LEAVE_AFTER:
-			get_tree().get_first_node_in_group("world").notify.rpc("%s retourne dans les plaines..." % species.display_name)
+			get_tree().get_first_node_in_group("world").notify.rpc("%s retourne dans les plaines...", [species.display_name])
 			queue_free()
 		velocity = Vector2.ZERO
 		move_and_slide()
@@ -147,7 +147,7 @@ func _start(s: State, duration: float) -> void:
 func _enter_phase_2() -> void:
 	phase = 2
 	var world := get_tree().get_first_node_in_group("world")
-	world.notify.rpc("%s rugit et appelle sa meute !" % species.display_name)
+	world.notify.rpc("%s rugit et appelle sa meute !", [species.display_name])
 	for i in 2:
 		world.spawn_wild(&"coelophysis", global_position + Vector2.from_angle(randf() * TAU) * 50.0)
 

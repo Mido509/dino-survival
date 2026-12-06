@@ -118,14 +118,14 @@ const PAD_AXIS_NAMES := {"move": "stick gauche", "attack": "RT", "sprint": "LT"}
 ## Gamepad button(s) of an action, for the key menu ("" if none).
 static func pad_name(action: String) -> String:
 	if action.begins_with("move_"):
-		return PAD_AXIS_NAMES["move"]
+		return Lang.t(PAD_AXIS_NAMES["move"])
 	var out: Array[String] = []
 	if PAD_AXIS_NAMES.has(action):
-		out.append(PAD_AXIS_NAMES[action])
+		out.append(Lang.t(PAD_AXIS_NAMES[action]))
 	for b in PAD_BUTTONS.get(action, []):
-		out.append(PAD_NAMES.get(b, str(b)))
+		out.append(Lang.t(PAD_NAMES.get(b, str(b))))
 	if action in ["build_wall", "build_gate", "dismantle", "recall", "send_home", "save"]:
-		out.append("LB, menu")
+		out.append(Lang.t("LB, menu"))
 	return ", ".join(out)
 
 

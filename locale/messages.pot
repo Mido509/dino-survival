@@ -1,0 +1,2924 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#: scripts/ui/hud.gd:229
+msgid "   (à dos de dino)"
+msgstr ""
+
+#: scripts/ui/map_view.gd:102
+msgid "   Exploré : %s %%"
+msgstr ""
+
+#: scripts/ui/hud.gd:240
+msgid "   énergie %d/%d   (%s)"
+msgstr ""
+
+#: scripts/ui/hud.gd:1282
+msgid "  %s : documentée"
+msgstr ""
+
+#: scripts/ui/hud.gd:1320
+msgid "  %s%s : COMPLET. %s Taille %s. Régime : %s. Fossiles : %s. Trias %s.%s En jeu : %d PV, attaque %d, %s, %s%s. Environnement : %s."
+msgstr ""
+
+#: scripts/ui/hud.gd:1312
+msgid "  %s%s : observé. %s, Trias %s. Environnement : %s. (Apprivoiser ou analyser un échantillon pour compléter)"
+msgstr ""
+
+#: scripts/ui/hud.gd:1297
+msgid "  (espèce cachée)"
+msgstr ""
+
+#: scripts/ui/hud.gd:1297
+msgid "  (gardien de l'ère)"
+msgstr ""
+
+#: scripts/ui/hud.gd:769
+msgid "  (à proximité seulement)"
+msgstr ""
+
+#: scripts/ui/hud.gd:1282
+msgid "  ??? (à récolter)"
+msgstr ""
+
+#: scripts/world/world.gd:1117
+msgid " (%d dinos sortis du vaisseau)"
+msgstr ""
+
+#: scripts/ui/hud.gd:1322
+msgid " (Connu par des fragments : apparence supposée.)"
+msgstr ""
+
+#: scripts/player/player.gd:320
+msgid " (cru : -%d PV)"
+msgstr ""
+
+#: scripts/ui/hud.gd:707
+msgid " (ici)"
+msgstr ""
+
+#: scripts/ui/map_view.gd:121
+msgid " (vaincu)"
+msgstr ""
+
+#: scripts/ui/hud.gd:707
+msgid " (verrouillé)"
+msgstr ""
+
+#: scripts/ui/hud.gd:1115 scripts/ui/hud.gd:275
+msgid " en silex"
+msgstr ""
+
+#: scripts/world/world.gd:2776
+msgid "%d %% perdu, faute de protection"
+msgstr ""
+
+#: scripts/world/world.gd:2721
+msgid "%d dino(s) au travail"
+msgstr ""
+
+#: scripts/world/world.gd:2737
+msgid "%d dino(s) te suivent"
+msgstr ""
+
+#: scripts/ui/hud.gd:281
+msgid "%d fl."
+msgstr ""
+
+#: scripts/ui/hud.gd:240
+msgid "%d min"
+msgstr ""
+
+#: scripts/player/player.gd:976
+msgid "%d ressources envoyées au vaisseau"
+msgstr ""
+
+#: scripts/world/world.gd:2496
+msgid "%s %s ! Chacun reçoit : %s"
+msgstr ""
+
+#: scripts/ui/hud.gd:652
+msgid "%s (palier %d) : %s%s"
+msgstr ""
+
+#: scripts/ui/hud.gd:1199
+msgid "%s : faune %d/%d complète, flore %d/%d"
+msgstr ""
+
+#: scripts/dino/dino.gd:393
+msgid "%s abattu : %s"
+msgstr ""
+
+#: scripts/dino/dino.gd:334
+msgid "%s appelle les siens !"
+msgstr ""
+
+#: scripts/player/player.gd:833
+msgid "%s apprivoisé par J%d !"
+msgstr ""
+
+#: scripts/world/world.gd:2373
+msgid "%s est K.O. : retour au vaisseau, sur pied dans %d min %02d s"
+msgstr ""
+
+#: scripts/world/world.gd:2522
+msgid "%s est remis sur pied : il t'attend au vaisseau"
+msgstr ""
+
+#: scripts/player/player.gd:826
+msgid "%s est trop vigoureux : affaiblis-le d'abord"
+msgstr ""
+
+#: scripts/world/world.gd:1638
+msgid "%s géant surgit !"
+msgstr ""
+
+#: scripts/player/player.gd:817
+msgid "%s ne s'apprivoise pas : prélève un échantillon pour le labo"
+msgstr ""
+
+#: scripts/dino/boss.gd:84
+msgid "%s retourne dans les plaines..."
+msgstr ""
+
+#: scripts/dino/boss.gd:150
+msgid "%s rugit et appelle sa meute !"
+msgstr ""
+
+#: scripts/player/player.gd:815
+msgid "%s se méfie : on a menacé son troupeau"
+msgstr ""
+
+#: scripts/ui/hud.gd:1425
+msgid "(%s : il faut être %s avec %s)"
+msgstr ""
+
+#: data/ship.json
+msgid "+1 d'énergie par minute, même sans personne"
+msgstr ""
+
+#: data/ship.json
+msgid "+2 d'énergie par minute au total"
+msgstr ""
+
+#: scripts/ui/hud.gd:630
+msgid ", %d à installer"
+msgstr ""
+
+#: scripts/ui/hud.gd:1324
+msgid ", actif le jour"
+msgstr ""
+
+#: scripts/ui/hud.gd:1324
+msgid ", nocturne"
+msgstr ""
+
+#: scripts/ui/hud.gd:231
+msgid ", pluie"
+msgstr ""
+
+#: scripts/ui/hud.gd:594
+msgid ", ÉTEINT"
+msgstr ""
+
+#: scripts/world/world.gd:2498
+msgid ". Nouvelle %s"
+msgstr ""
+
+#: data/atlas/trias.json data/species/morganucodon.tres
+msgid "0,1 m (corps)"
+msgstr ""
+
+#: data/atlas/trias.json data/species/brasilodon.tres
+msgid "0,1 m environ"
+msgstr ""
+
+#: data/atlas/trias.json data/species/haramiyavia.tres
+msgid "0,15 m environ"
+msgstr ""
+
+#: data/atlas/trias.json data/species/keichousaurus.tres
+msgid "0,2–0,3 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/preondactylus.tres
+msgid "0,5 m d'envergure"
+msgstr ""
+
+#: data/atlas/trias.json data/species/lystrosaurus.tres
+msgid "0,5–1,5 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/peteinosaurus.tres
+msgid "0,6 m d'envergure"
+msgstr ""
+
+#: data/atlas/trias.json data/species/eoraptor.tres data/species/gerrothorax.tres data/species/henodus.tres
+msgid "1 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/eudimorphodon.tres
+msgid "1 m d'envergure"
+msgstr ""
+
+#: data/atlas/trias.json data/species/eodromaeus.tres
+msgid "1,2 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/austriadactylus.tres
+msgid "1,2 m d'envergure"
+msgstr ""
+
+#: data/atlas/trias.json data/species/panphagia.tres
+msgid "1,3 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/saturnalia.tres
+msgid "1,5 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/sclerocormus.tres
+msgid "1,6 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/shonisaurus.tres
+msgid "15 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/cynognathus.tres
+msgid "1–1,5 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/aetosaurus.tres data/species/diademodon.tres data/species/exaeretodon.tres
+msgid "1–2 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/nothosaurus.tres
+msgid "1–4 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/placodus.tres data/species/staurikosaurus.tres
+msgid "2 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/coelophysis.tres data/species/metoposaurus.tres data/species/proterosuchus.tres
+msgid "2–3 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/cyclotosaurus.tres data/species/ornithosuchus.tres
+msgid "2–4 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/atopodentatus.tres data/species/placerias.tres
+msgid "3 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/herrerasaurus.tres
+msgid "3–6 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/rauisuchus.tres
+msgid "4 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/desmatosuchus.tres data/species/postosuchus.tres
+msgid "4–5 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/mastodonsaurus.tres
+msgid "4–6 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/batrachotomus.tres data/species/smok.tres
+msgid "5–6 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/prestosuchus.tres
+msgid "5–7 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/plateosaurus.tres
+msgid "5–8 m"
+msgstr ""
+
+#: data/atlas/trias.json data/species/fasolasuchus.tres
+msgid "6–10 m (incertain)"
+msgstr ""
+
+#: data/atlas/trias.json data/species/saurosuchus.tres
+msgid "6–7 m"
+msgstr ""
+
+#: scripts/ui/hud.gd:1445
+msgid "Accepter : "
+msgstr ""
+
+#: scripts/ui/hud.gd:936
+msgid "Actions  [LB]"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Adelobasileus"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Aetosaurus"
+msgstr ""
+
+#: scripts/ui/options_panel.gd:59
+msgid "Affichage"
+msgstr ""
+
+#: data/atlas/trias.json data/species/proterosuchus.tres
+msgid "Afrique du Sud"
+msgstr ""
+
+#: data/atlas/trias.json data/species/cynognathus.tres data/species/diademodon.tres
+msgid "Afrique, Amérique du Sud"
+msgstr ""
+
+#: data/atlas/trias.json data/species/lystrosaurus.tres
+msgid "Afrique, Asie, Antarctique"
+msgstr ""
+
+#: scripts/ui/options_panel.gd:12
+msgid "Aide des touches en bas de l'écran"
+msgstr ""
+
+#: data/atlas/trias.json data/species/batrachotomus.tres data/species/henodus.tres
+msgid "Allemagne"
+msgstr ""
+
+#: data/ship.json
+msgid "Alliés soignés deux fois plus vite dans le champ, remis sur pied deux fois plus vite après un K.O."
+msgstr ""
+
+#: scripts/ui/options_panel.gd:10
+msgid "Ambiance (vent, eau, pluie)"
+msgstr ""
+
+#: scripts/world/ambience.gd:88
+msgid "Ambience"
+msgstr ""
+
+#: data/atlas/trias.json data/species/gerrothorax.tres
+msgid "Amphibien aplati adapté aux fonds aquatiques."
+msgstr ""
+
+#: data/atlas/trias.json data/species/metoposaurus.tres
+msgid "Amphibien aquatique à tête aplatie."
+msgstr ""
+
+#: data/ship.json
+msgid "Analyse des échantillons de boss"
+msgstr ""
+
+#: scripts/ui/hud.gd:1223
+msgid "Analyser %s (%d én.)"
+msgstr ""
+
+#: data/items.json scripts/ui/controls.gd:15 scripts/ui/hud.gd:939
+msgid "Ancre de retour"
+msgstr ""
+
+#: scripts/ui/controls.gd:14
+msgid "Apprivoiser"
+msgstr ""
+
+#: data/items.json
+msgid "Arc"
+msgstr ""
+
+#: data/items.json
+msgid "Arc composite"
+msgstr ""
+
+#: data/atlas/trias.json data/species/batrachotomus.tres
+msgid "Archosaure doté de dents tranchantes."
+msgstr ""
+
+#: data/atlas/trias.json data/species/proterosuchus.tres
+msgid "Archosauriforme au museau recourbé."
+msgstr ""
+
+#: data/atlas/trias.json data/species/eodromaeus.tres data/species/eoraptor.tres data/species/fasolasuchus.tres
+msgid "Argentine"
+msgstr ""
+
+#: data/atlas/trias.json data/species/exaeretodon.tres
+msgid "Argentine, Brésil, Inde"
+msgstr ""
+
+#: scripts/ui/controls.gd:16
+msgid "Arme suivante"
+msgstr ""
+
+#: data/items.json
+msgid "Armure de cuir"
+msgstr ""
+
+#: data/items.json
+msgid "Armure de cuir clouté"
+msgstr ""
+
+#: data/items.json
+msgid "Armure de fer"
+msgstr ""
+
+#: scripts/world/world.gd:760
+msgid "Arrivée : %s"
+msgstr ""
+
+#: scripts/player/player.gd:1078
+msgid "Arrivée : %s (-%d énergie)"
+msgstr ""
+
+#: scripts/world/world.gd:1394
+msgid "Arrivée au %s"
+msgstr ""
+
+#: scripts/world/world.gd:988
+msgid "Arrêt : sauvegarde…"
+msgstr ""
+
+#: scripts/ui/map_view.gd:68
+msgid "Arène"
+msgstr ""
+
+#: scripts/world/world.gd:559
+msgid "Arène du boss"
+msgstr ""
+
+#: scripts/data/species_data.gd:60
+msgid "Atlas"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Atopodentatus"
+msgstr ""
+
+#: scripts/ui/controls.gd:14
+msgid "Attaquer"
+msgstr ""
+
+#: scripts/ui/hud.gd:922
+msgid "Attention : %s est aussi la touche de « %s »"
+msgstr ""
+
+#: scripts/ui/hud.gd:1365
+msgid "Au revoir"
+msgstr ""
+
+#: scripts/world/world.gd:2723
+msgid "Aucun allié qui te suit à proximité (ou poste plein : %d max)"
+msgstr ""
+
+#: scripts/world/world.gd:2737
+msgid "Aucun de tes dinos ne travaille ici"
+msgstr ""
+
+#: scripts/ui/hud.gd:227
+msgid "Aucun dino apprivoisé"
+msgstr ""
+
+#: scripts/player/player.gd:821
+msgid "Aucun dino à portée"
+msgstr ""
+
+#: scripts/ui/hud.gd:1241
+msgid "Aucun échantillon : tue un spécimen pour en prélever un."
+msgstr ""
+
+#: scripts/ui/hud.gd:537
+msgid "Aucune pierre activée : va les toucher sur la carte."
+msgstr ""
+
+#: scripts/world/world.gd:2225
+msgid "Aucune ressource à déposer"
+msgstr ""
+
+#: scripts/player/player.gd:971
+msgid "Aucune ressource à envoyer"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Austriadactylus"
+msgstr ""
+
+#: data/atlas/trias.json data/species/austriadactylus.tres
+msgid "Autriche, Italie"
+msgstr ""
+
+#: data/structures.json
+msgid "Avant-poste"
+msgstr ""
+
+#: scripts/ui/hud.gd:553
+msgid "Avant-poste  [F]"
+msgstr ""
+
+#: scripts/ui/map_view.gd:84 scripts/world/world.gd:583
+msgid "Avant-poste %d"
+msgstr ""
+
+#: scripts/world/world.gd:2220
+msgid "Avant-poste : +%d d'énergie (%d charbon)"
+msgstr ""
+
+#: data/atlas/trias.json data/species/desmatosuchus.tres
+msgid "Aétosaure cuirassé à épines scapulaires."
+msgstr ""
+
+#: data/items.json
+msgid "Balise d'avant-poste"
+msgstr ""
+
+#: data/items.json
+msgid "Balise de renvoi"
+msgstr ""
+
+#: scripts/ui/controls.gd:18
+msgid "Bas"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Batrachotomus"
+msgstr ""
+
+#: data/eras/trias.json
+msgid "Berges"
+msgstr ""
+
+#: scripts/world/map_gen.gd:93
+msgid "Biomes"
+msgstr ""
+
+#: data/items.json
+msgid "Bois"
+msgstr ""
+
+#: scripts/world/world.gd:1654
+msgid "Boss vaincu ! Le vaisseau capte une énergie nouvelle : une nouvelle ère est accessible depuis la console."
+msgstr ""
+
+#: scripts/ui/hud.gd:1115
+msgid "Br."
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Brasilodon"
+msgstr ""
+
+#: scripts/ui/hud.gd:1115
+msgid "Breuvage"
+msgstr ""
+
+#: data/items.json
+msgid "Breuvage d'herbes"
+msgstr ""
+
+#: data/items.json
+msgid "Breuvage de chair"
+msgstr ""
+
+#: data/items.json
+msgid "Brochette de prêle"
+msgstr ""
+
+#: data/atlas/trias.json data/species/brasilodon.tres data/species/prestosuchus.tres data/species/rauisuchus.tres
+msgid "Brésil"
+msgstr ""
+
+#: data/codex.json
+msgid "Buisson"
+msgstr ""
+
+#: data/quests.json
+msgid "C'est bien lui. Et puisque tu sais regarder : un matin, j'ai vu boire à la rivière une bête au cou immense. Pas d'ici, je te dis."
+msgstr ""
+
+#: scripts/world/world.gd:501
+msgid "Campements"
+msgstr ""
+
+#: data/atlas/trias.json data/species/austriadactylus.tres data/species/batrachotomus.tres data/species/coelophysis.tres
+msgid "Carnivore"
+msgstr ""
+
+#: data/atlas/trias.json data/species/preondactylus.tres data/species/sclerocormus.tres
+msgid "Carnivore probable"
+msgstr ""
+
+#: scripts/ui/controls.gd:13
+msgid "Carte"
+msgstr ""
+
+#: scripts/world/world.gd:951
+msgid "Carte des joueurs : %s"
+msgstr ""
+
+#: scripts/world/world.gd:309
+msgid "Carte non enregistrée (%s)"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Caviramus"
+msgstr ""
+
+#: scripts/world/codex.gd:74
+msgid "Ce n'est pas un échantillon"
+msgstr ""
+
+#: data/quests.json
+msgid "Ce qui passe à l'aube"
+msgstr ""
+
+#: data/quests.json
+msgid "Ce qui rôde au nid"
+msgstr ""
+
+#: data/peoples.json
+msgid "Ces panneaux viennent de trois machines différentes. Aucune ne date de la même année."
+msgstr ""
+
+#: scripts/world/codex.gd:78
+msgid "Cette espèce est déjà documentée"
+msgstr ""
+
+#: scripts/ui/hud.gd:514
+msgid "Cette pierre dort encore."
+msgstr ""
+
+#: scripts/ui/hud.gd:593
+msgid "Champ %d px : %s%s\nÉnergie %d / %d (1 charbon = %d)   Charbon porté : %d"
+msgstr ""
+
+#: scripts/ui/hud.gd:236
+msgid "Champ au repos (personne au vaisseau)   énergie %d/%d"
+msgstr ""
+
+#: scripts/world/world.gd:2350
+msgid "Champ de force : %s"
+msgstr ""
+
+#: scripts/ui/hud.gd:243
+msgid "Champ de force ÉTEINT   énergie %d/%d"
+msgstr ""
+
+#: scripts/ui/hud.gd:240
+msgid "Champ en veille, niv. %d"
+msgstr ""
+
+#: scripts/ui/hud.gd:240
+msgid "Champ niv. %d"
+msgstr ""
+
+#: data/ship.json
+msgid "Champ étendu"
+msgstr ""
+
+#: data/items.json
+msgid "Charbon"
+msgstr ""
+
+#: scripts/world/world.gd:300
+msgid "Chargement de la carte"
+msgstr ""
+
+#: scripts/world/quests.gd:104
+msgid "Chasser %s : %d/%d"
+msgstr ""
+
+#: data/atlas/trias.json data/species/atopodentatus.tres data/species/keichousaurus.tres data/species/sclerocormus.tres
+msgid "Chine"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Coelophysis"
+msgstr ""
+
+#: scripts/ui/hud.gd:567
+msgid "Coffre"
+msgstr ""
+
+#: scripts/world/world.gd:999
+msgid "Commandes : save, stop, status, players"
+msgstr ""
+
+#: data/codex.json
+msgid "Conifère"
+msgstr ""
+
+#: scripts/ui/main_menu.gd:55
+msgid "Connexion..."
+msgstr ""
+
+#: scripts/ui/main_menu.gd:46
+msgid "Continuer"
+msgstr ""
+
+#: scripts/ui/main_menu.gd:106
+msgid "Continuer (aucune sauvegarde)"
+msgstr ""
+
+#: scripts/ui/main_menu.gd:106
+msgid "Continuer « %s »"
+msgstr ""
+
+#: scripts/ui/controls.gd:15
+msgid "Courir"
+msgstr ""
+
+#: data/items.json
+msgid "Cuir"
+msgstr ""
+
+#: data/codex.json
+msgid "Cycas"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Cyclotosaurus"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Cymbospondylus"
+msgstr ""
+
+#: data/atlas/trias.json data/species/diademodon.tres
+msgid "Cynodonte aux dents postérieures broyeuses."
+msgstr ""
+
+#: data/atlas/trias.json data/species/cynognathus.tres
+msgid "Cynodonte à dentition différenciée."
+msgstr ""
+
+#: data/atlas/trias.json data/species/exaeretodon.tres
+msgid "Cynodonte à dents adaptées au broyage."
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Cynognathus"
+msgstr ""
+
+#: data/eras/jurassique.json
+msgid "Côte sableuse"
+msgstr ""
+
+#: data/items.json
+msgid "Cœur d'ancien"
+msgstr ""
+
+#: data/items.json
+msgid "Cœur de Postosuchus"
+msgstr ""
+
+#: data/quests.json
+msgid "Des traces sans griffes dans les fougères les plus denses, au crépuscule (Oruk, les Sauriens)."
+msgstr ""
+
+#: data/peoples.json
+msgid "Des êtres nés des anomalies du voyage dans le temps."
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Desmatosuchus"
+msgstr ""
+
+#: scripts/world/world.gd:673
+msgid "Destination inconnue"
+msgstr ""
+
+#: scripts/world/world.gd:1287
+msgid "Destination indisponible"
+msgstr ""
+
+#: data/quests.json
+msgid "Deux grands chasseurs des berges s'approchent du nid chaque nuit. Éloigne-les pour de bon."
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Diademodon"
+msgstr ""
+
+#: data/atlas/trias.json data/species/placerias.tres
+msgid "Dicynodonte massif à défenses."
+msgstr ""
+
+#: data/atlas/trias.json data/species/lystrosaurus.tres
+msgid "Dicynodonte à bec ayant survécu à la crise du Permien."
+msgstr ""
+
+#: scripts/world/world.gd:147
+msgid "Dinos"
+msgstr ""
+
+#: scripts/ui/hud.gd:227
+msgid "Dinos : %d   Ordre : %s"
+msgstr ""
+
+#: data/atlas/trias.json data/species/staurikosaurus.tres
+msgid "Dinosaure prédateur élancé."
+msgstr ""
+
+#: scripts/ui/controls.gd:18
+msgid "Droite"
+msgstr ""
+
+#: data/atlas/trias.json data/species/placodus.tres
+msgid "Durophage"
+msgstr ""
+
+#: scripts/world/world.gd:2149
+msgid "Déjà %d avant-postes sur cette carte : démonte-en un d'abord"
+msgstr ""
+
+#: scripts/world/force_field.gd:78
+msgid "Déjà installé"
+msgstr ""
+
+#: scripts/ui/controls.gd:16 scripts/ui/hud.gd:938
+msgid "Démonter"
+msgstr ""
+
+#: scripts/ui/hud.gd:427 scripts/ui/hud.gd:559
+msgid "Déposer le charbon"
+msgstr ""
+
+#: scripts/player/player.gd:81
+msgid "Désarçonné par le choc !"
+msgstr ""
+
+#: scripts/ui/options_panel.gd:10
+msgid "Effets sonores"
+msgstr ""
+
+#: scripts/player/player.gd:763
+msgid "En main : %s"
+msgstr ""
+
+#: scripts/player/player.gd:388
+msgid "En selle sur %s (F pour descendre)"
+msgstr ""
+
+#: data/peoples.json
+msgid "Encore un voyageur. Bienvenue chez les Égarés : ici, personne n'a choisi de rester."
+msgstr ""
+
+#: scripts/ui/controls.gd:15
+msgid "Envoyer au vaisseau"
+msgstr ""
+
+#: scripts/ui/hud.gd:939
+msgid "Envoyer le dino au vaisseau"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Eodromaeus"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Eoraptor"
+msgstr ""
+
+#: scripts/world/world.gd:100
+msgid "Erreur : "
+msgstr ""
+
+#: scripts/world/world.gd:98
+msgid "Erreur réseau : "
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Eudimorphodon"
+msgstr ""
+
+#: data/atlas/trias.json data/species/kuehneotherium.tres data/species/mastodonsaurus.tres data/species/metoposaurus.tres
+msgid "Europe"
+msgstr ""
+
+#: data/atlas/trias.json data/species/aetosaurus.tres
+msgid "Europe, Amérique du Nord"
+msgstr ""
+
+#: data/atlas/trias.json data/species/cyclotosaurus.tres data/species/mixosaurus.tres data/species/nothosaurus.tres
+msgid "Europe, Asie"
+msgstr ""
+
+#: data/atlas/trias.json data/species/morganucodon.tres data/species/tanystropheus.tres
+msgid "Europe, Chine"
+msgstr ""
+
+#: data/atlas/trias.json data/species/gerrothorax.tres
+msgid "Europe, Groenland"
+msgstr ""
+
+#: data/atlas/trias.json data/species/cymbospondylus.tres
+msgid "Europe, États-Unis"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Exaeretodon"
+msgstr ""
+
+#: scripts/ui/controls.gd:13
+msgid "Fabrication"
+msgstr ""
+
+#: scripts/ui/hud.gd:748
+msgid "Fabrication  [C]"
+msgstr ""
+
+#: scripts/player/player.gd:865
+msgid "Fabriqué : %s"
+msgstr ""
+
+#: scripts/ui/hud.gd:105
+msgid "Faim"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Fasolasuchus"
+msgstr ""
+
+#: scripts/ui/hud.gd:1272
+msgid "Faune"
+msgstr ""
+
+#: scripts/ui/options_panel.gd:71
+msgid "Fermer"
+msgstr ""
+
+#: data/items.json data/structures.json
+msgid "Feu de camp"
+msgstr ""
+
+#: data/items.json
+msgid "Feuille de cycas"
+msgstr ""
+
+#: data/items.json
+msgid "Fibre"
+msgstr ""
+
+#: data/peoples.json data/quests.json
+msgid "Fil-d'Heure"
+msgstr ""
+
+#: scripts/ui/hud.gd:1277
+msgid "Flore"
+msgstr ""
+
+#: data/items.json
+msgid "Flèche"
+msgstr ""
+
+#: data/items.json
+msgid "Flèche de cuivre"
+msgstr ""
+
+#: data/items.json data/structures.json
+msgid "Fonderie"
+msgstr ""
+
+#: data/eras/trias.json
+msgid "Forêt de fougères"
+msgstr ""
+
+#: data/eras/jurassique.json
+msgid "Forêt dense"
+msgstr ""
+
+#: data/codex.json data/items.json
+msgid "Fougère"
+msgstr ""
+
+#: data/items.json data/structures.json
+msgid "Four à charbon"
+msgstr ""
+
+#: scripts/ui/controls.gd:18
+msgid "Gauche"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Gerrothorax"
+msgstr ""
+
+#: data/items.json
+msgid "Gourdin"
+msgstr ""
+
+#: data/atlas/trias.json data/species/cyclotosaurus.tres
+msgid "Grand amphibien prédateur aquatique."
+msgstr ""
+
+#: data/atlas/trias.json data/species/smok.tres
+msgid "Grand archosaure de classification débattue."
+msgstr ""
+
+#: data/atlas/trias.json data/species/saurosuchus.tres
+msgid "Grand archosaure prédateur non dinosaurien."
+msgstr ""
+
+#: data/atlas/trias.json data/species/cymbospondylus.tres
+msgid "Grand ichthyosaure au corps allongé."
+msgstr ""
+
+#: data/atlas/trias.json data/species/haramiyavia.tres
+msgid "Groenland"
+msgstr ""
+
+#: data/ship.json
+msgid "Générateur 1"
+msgstr ""
+
+#: data/ship.json
+msgid "Générateur 2"
+msgstr ""
+
+#: scripts/world/world.gd:300
+msgid "Génération de la carte"
+msgstr ""
+
+#: data/items.json
+msgid "Hache en silex"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Haramiyavia"
+msgstr ""
+
+#: scripts/ui/controls.gd:18
+msgid "Haut"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Henodus"
+msgstr ""
+
+#: data/atlas/trias.json data/species/atopodentatus.tres data/species/exaeretodon.tres data/species/hyperodapedon.tres
+msgid "Herbivore"
+msgstr ""
+
+#: data/atlas/trias.json data/species/diademodon.tres
+msgid "Herbivore probable"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Herrerasaurus"
+msgstr ""
+
+#: scripts/player/player.gd:587
+msgid "Hors de la zone de construction : pose-le près du vaisseau ou d'un avant-poste"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Hyperodapedon"
+msgstr ""
+
+#: data/peoples.json data/quests.json
+msgid "Hélène Varga"
+msgstr ""
+
+#: data/atlas/trias.json data/species/shonisaurus.tres
+msgid "Ichthyosaure géant au régime précis débattu."
+msgstr ""
+
+#: data/atlas/trias.json data/species/sclerocormus.tres
+msgid "Ichthyosauriforme au museau court et à longue queue."
+msgstr ""
+
+#: data/quests.json
+msgid "Il dessine dans le sable deux grands herbivores, puis un trait sur leur gorge. Les Sauriens les protègent."
+msgstr ""
+
+#: scripts/world/codex.gd:80
+msgid "Il faut améliorer le labo pour analyser un spécimen de boss"
+msgstr ""
+
+#: scripts/world/force_field.gd:81
+msgid "Il faut d'abord : "
+msgstr ""
+
+#: scripts/player/player.gd:543
+msgid "Il faut poser l'offrande en %s"
+msgstr ""
+
+#: scripts/player/player.gd:1018
+msgid "Il faut une %s (établi)"
+msgstr ""
+
+#: scripts/player/player.gd:967
+msgid "Il faut une balise de renvoi (établi)"
+msgstr ""
+
+#: scripts/world/resource_node.gd:77
+msgid "Il faut une pioche"
+msgstr ""
+
+#: scripts/world/resource_node.gd:77
+msgid "Il faut une pioche plus solide"
+msgstr ""
+
+#: scripts/world/world.gd:656
+msgid "Il faut être au vaisseau ou près d'une pierre de passage active"
+msgstr ""
+
+#: scripts/world/world.gd:1892
+msgid "Il faut être auprès de %s"
+msgstr ""
+
+#: scripts/player/player.gd:862
+msgid "Il faut être près : %s"
+msgstr ""
+
+#: scripts/world/world.gd:2207
+msgid "Il faut être près d'un avant-poste"
+msgstr ""
+
+#: scripts/player/player.gd:871
+msgid "Il manque des ingrédients (%s)"
+msgstr ""
+
+#: data/peoples.json
+msgid "Il pointe du doigt le plateau, puis ferme les yeux."
+msgstr ""
+
+#: scripts/player/player.gd:836
+msgid "Il recrache le breuvage (%d %%)"
+msgstr ""
+
+#: data/quests.json
+msgid "Il sourit pour la première fois et trace un cercle autour de la rivière : quelque chose y nage, que personne n'a vu."
+msgstr ""
+
+#: scripts/world/world.gd:2083
+msgid "Il te faut : "
+msgstr ""
+
+#: scripts/player/player.gd:819
+msgid "Il te faut : %s"
+msgstr ""
+
+#: scripts/player/player.gd:383
+msgid "Il te faut une selle pour monter (séchoir à peaux)"
+msgstr ""
+
+#: data/quests.json
+msgid "Il y a un chasseur sur les berges que je n'arrive pas à décrire. Va l'observer et note-le dans ton journal."
+msgstr ""
+
+#: scripts/world/world.gd:958
+msgid "Impossible d'ouvrir le port %d : arrêt"
+msgstr ""
+
+#: scripts/player/player.gd:590
+msgid "Impossible de poser ici"
+msgstr ""
+
+#: data/atlas/trias.json data/species/adelobasileus.tres
+msgid "Inconnu"
+msgstr ""
+
+#: data/atlas/trias.json data/species/adelobasileus.tres
+msgid "Inconnue"
+msgstr ""
+
+#: scripts/ui/hud.gd:1264
+msgid "Indices sur des espèces cachées"
+msgstr ""
+
+#: data/ship.json
+msgid "Infirmerie"
+msgstr ""
+
+#: data/atlas/trias.json data/species/lystrosaurus.tres data/species/proterosuchus.tres data/species/sclerocormus.tres
+msgid "Inférieur"
+msgstr ""
+
+#: data/atlas/trias.json data/species/cynognathus.tres data/species/diademodon.tres
+msgid "Inférieur–moyen"
+msgstr ""
+
+#: data/atlas/trias.json data/species/morganucodon.tres
+msgid "Insectivore"
+msgstr ""
+
+#: data/atlas/trias.json data/species/brasilodon.tres data/species/kuehneotherium.tres data/species/peteinosaurus.tres
+msgid "Insectivore probable"
+msgstr ""
+
+#: scripts/ui/hud.gd:657
+msgid "Installer"
+msgstr ""
+
+#: scripts/ui/hud.gd:1235
+msgid "Installer : "
+msgstr ""
+
+#: scripts/ui/controls.gd:13
+msgid "Inventaire"
+msgstr ""
+
+#: scripts/ui/hud.gd:816
+msgid "Inventaire  [I]"
+msgstr ""
+
+#: data/atlas/trias.json data/species/eudimorphodon.tres data/species/peteinosaurus.tres data/species/preondactylus.tres
+msgid "Italie"
+msgstr ""
+
+#: scripts/player/player.gd:110
+msgid "J%d est à terre, retour au vaisseau"
+msgstr ""
+
+#: scripts/ui/hud.gd:739
+msgid "J%d propose de partir vers le %s."
+msgstr ""
+
+#: scripts/world/world.gd:1297
+msgid "J%d propose de sauter vers le %s : votez !"
+msgstr ""
+
+#: scripts/player/player.gd:661
+msgid "J%d recharge le vaisseau (+%d charbon) : énergie %d/%d"
+msgstr ""
+
+#: scripts/player/player.gd:685
+msgid "J%d règle le champ de force au niveau %d"
+msgstr ""
+
+#: data/peoples.json
+msgid "Je surveille la rivière à l'aube. Il y passe des choses que personne n'a jamais dessinées."
+msgstr ""
+
+#: scripts/world/world.gd:1117
+msgid "Joueur %d arrivé%s"
+msgstr ""
+
+#: scripts/world/world.gd:1137
+msgid "Joueur %d parti"
+msgstr ""
+
+#: scripts/ui/hud.gd:231
+msgid "Jour %d, %s, %s %s%s"
+msgstr ""
+
+#: scripts/ui/controls.gd:13
+msgid "Journal"
+msgstr ""
+
+#: scripts/world/quests.gd:106
+msgid "Journal : %s %s"
+msgstr ""
+
+#: scripts/world/world.gd:2028
+msgid "Journal : %s documenté"
+msgstr ""
+
+#: scripts/world/world.gd:2010
+msgid "Journal : %s observé"
+msgstr ""
+
+#: scripts/world/world.gd:2021
+msgid "Journal : fiche complète (apprivoisement)"
+msgstr ""
+
+#: scripts/world/world.gd:1911
+msgid "Journal : nouvel indice sur une espèce cachée"
+msgstr ""
+
+#: scripts/world/quests.gd:108
+msgid "Journal : observer "
+msgstr ""
+
+#: scripts/ui/hud.gd:1174
+msgid "Journal de l'expédition  [J]"
+msgstr ""
+
+#: data/eras/jurassique.json
+msgid "Jurassique"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Keichousaurus"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Kuehneotherium"
+msgstr ""
+
+#: scripts/world/world.gd:1900
+msgid "L'objectif n'est pas encore atteint"
+msgstr ""
+
+#: data/peoples.json data/quests.json
+msgid "L'Écho"
+msgstr ""
+
+#: scripts/ui/controls.gd:128
+msgid "LB, menu"
+msgstr ""
+
+#: data/quests.json
+msgid "La balise de secours est morte. Avec de la pierre taillée et de la fibre, je peux refaire les supports. Tu m'en rapportes ?"
+msgstr ""
+
+#: scripts/world/world.gd:2572
+msgid "La carte est désactivée sur ce serveur"
+msgstr ""
+
+#: data/quests.json
+msgid "La lumière revient dans la troisième pierre. Écoute : une créature venue d'un autre temps dort sous le plateau, là où les pierres sont les plus hautes."
+msgstr ""
+
+#: data/quests.json
+msgid "La note fausse"
+msgstr ""
+
+#: scripts/world/world.gd:1697
+msgid "La nuit tombe : les prédateurs sortent"
+msgstr ""
+
+#: data/quests.json
+msgid "La saison est maigre. Rapporte de la viande pour les anciens et les petits."
+msgstr ""
+
+#: scripts/ui/hud.gd:1209
+msgid "Labo (niveau %d) : %s"
+msgstr ""
+
+#: scripts/world/world.gd:2063
+msgid "Labo : analyse lancée (%s)"
+msgstr ""
+
+#: scripts/world/world.gd:2071
+msgid "Labo : analyse terminée, fiche complète (%s)"
+msgstr ""
+
+#: data/ship.json
+msgid "Labo avancé"
+msgstr ""
+
+#: data/items.json
+msgid "Lance"
+msgstr ""
+
+#: data/items.json
+msgid "Lance de cuivre"
+msgstr ""
+
+#: data/items.json
+msgid "Lance de fer"
+msgstr ""
+
+#: scripts/ui/options_panel.gd:48
+msgid "Langue"
+msgstr ""
+
+#: data/peoples.json data/quests.json
+msgid "Le Muet"
+msgstr ""
+
+#: scripts/world/world.gd:2279
+msgid "Le champ de force s'est éteint : plus d'énergie !"
+msgstr ""
+
+#: scripts/world/world.gd:2179
+msgid "Le champ de l'avant-poste s'est éteint : plus de charbon"
+msgstr ""
+
+#: data/peoples.json
+msgid "Le clan chasse ce que la forêt donne, et rien de plus. Tu feras pareil sur nos terres."
+msgstr ""
+
+#: data/quests.json
+msgid "Le clan mange grâce à toi, sang-chaud. Nous nous souviendrons."
+msgstr ""
+
+#: scripts/world/world.gd:1697
+msgid "Le jour se lève"
+msgstr ""
+
+#: scripts/world/codex.gd:76
+msgid "Le labo analyse déjà un échantillon"
+msgstr ""
+
+#: scripts/world/world.gd:2044
+msgid "Le labo est dans le vaisseau"
+msgstr ""
+
+#: data/quests.json
+msgid "Le nid est calme. Mais ce qui laissait des traces sans griffes n'était pas eux. Cherche dans les fougères les plus denses, quand la lumière baisse."
+msgstr ""
+
+#: scripts/world/world.gd:2750
+msgid "Le poste est vide"
+msgstr ""
+
+#: scripts/world/world.gd:1695
+msgid "Le temps tourne : %s"
+msgstr ""
+
+#: data/peoples.json
+msgid "Les Résonants"
+msgstr ""
+
+#: data/peoples.json
+msgid "Les Sauriens"
+msgstr ""
+
+#: data/quests.json
+msgid "Les carnets perdus"
+msgstr ""
+
+#: data/peoples.json
+msgid "Les grands mangeurs de chair laissent des traces dans la boue des berges. Je peux t'apprendre à les lire."
+msgstr ""
+
+#: scripts/world/world.gd:2078
+msgid "Les modules s'installent à la console du vaisseau"
+msgstr ""
+
+#: data/quests.json
+msgid "Les monolithes ont soif de vert. Apporte des feuilles de cycas et des prêles."
+msgstr ""
+
+#: data/quests.json
+msgid "Les petits chasseurs du plateau volent nos proies. Abats-en trois et le clan t'écoutera."
+msgstr ""
+
+#: data/peoples.json
+msgid "Les pierres gardent la mémoire de ce qui a marché ici. Certaines mémoires marchent encore."
+msgstr ""
+
+#: data/peoples.json
+msgid "Les prédateurs évitent le feu. Garde le tien allumé si tu dors dehors."
+msgstr ""
+
+#: data/peoples.json
+msgid "Les Égarés"
+msgstr ""
+
+#: data/items.json
+msgid "Lingot de cuivre"
+msgstr ""
+
+#: data/items.json
+msgid "Lingot de fer"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Lystrosaurus"
+msgstr ""
+
+#: data/atlas/trias.json data/species/adelobasileus.tres
+msgid "Mammaliaforme basal connu par un fragment crânien."
+msgstr ""
+
+#: data/atlas/trias.json data/species/kuehneotherium.tres
+msgid "Mammaliaforme connu surtout par ses dents."
+msgstr ""
+
+#: data/atlas/trias.json data/species/haramiyavia.tres
+msgid "Mammaliaforme à molaires complexes."
+msgstr ""
+
+#: scripts/ui/controls.gd:15
+msgid "Manger"
+msgstr ""
+
+#: scripts/ui/hud.gd:834
+msgid "Manger : %s x%d"
+msgstr ""
+
+#: scripts/player/player.gd:318
+msgid "Mangé : %s"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Mastodonsaurus"
+msgstr ""
+
+#: data/quests.json
+msgid "Merci. Les carnets parlaient aussi d'une bête cuirassée qui ne sort que quand le plateau est sous la pluie. Je n'y croyais pas."
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Metoposaurus"
+msgstr ""
+
+#: scripts/ui/hud.gd:389
+msgid "Mettre au travail mes dinos qui me suivent"
+msgstr ""
+
+#: data/items.json
+msgid "Minerai de cuivre"
+msgstr ""
+
+#: data/items.json
+msgid "Minerai de fer"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Mixosaurus"
+msgstr ""
+
+#: data/items.json
+msgid "Module Champ étendu"
+msgstr ""
+
+#: data/items.json
+msgid "Module Générateur 1"
+msgstr ""
+
+#: data/items.json
+msgid "Module Générateur 2"
+msgstr ""
+
+#: data/items.json
+msgid "Module Infirmerie"
+msgstr ""
+
+#: data/items.json
+msgid "Module Réservoir"
+msgstr ""
+
+#: data/items.json
+msgid "Module d'analyse avancée"
+msgstr ""
+
+#: scripts/world/force_field.gd:76
+msgid "Module inconnu"
+msgstr ""
+
+#: scripts/world/world.gd:2091
+msgid "Module installé : %s"
+msgstr ""
+
+#: scripts/ui/hud.gd:453
+msgid "Modules"
+msgstr ""
+
+#: scripts/ui/hud.gd:630
+msgid "Modules (%d / %d installés)%s"
+msgstr ""
+
+#: scripts/ui/main_menu.gd:42
+msgid "Monde"
+msgstr ""
+
+#: scripts/world/world.gd:1018
+msgid "Monde en pause (personne de connecté)"
+msgstr ""
+
+#: scripts/world/world.gd:1018
+msgid "Monde relancé"
+msgstr ""
+
+#: scripts/world/world.gd:1028
+msgid "Monde « %s » chargé"
+msgstr ""
+
+#: scripts/world/world.gd:993
+msgid "Monde « %s », ère %s, %d joueur(s), %s"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Morganucodon"
+msgstr ""
+
+#: data/atlas/trias.json data/species/atopodentatus.tres data/species/batrachotomus.tres data/species/cymbospondylus.tres
+msgid "Moyen"
+msgstr ""
+
+#: data/atlas/trias.json data/species/nothosaurus.tres
+msgid "Moyen–supérieur"
+msgstr ""
+
+#: scripts/ui/options_panel.gd:9 scripts/ui/settings.gd:11 scripts/ui/settings.gd:17
+msgid "Musique"
+msgstr ""
+
+#: data/peoples.json
+msgid "Naufragés du temps : des humains d'expéditions ratées, venus de plusieurs époques."
+msgstr ""
+
+#: data/peoples.json
+msgid "Ne t'approche pas des œufs. Ce sont les nôtres, et ceux des bêtes que nous protégeons."
+msgstr ""
+
+#: scripts/ui/hud.gd:264
+msgid "Niveau %d / %d   rayon %d px   %s\nCharbon porté : %d"
+msgstr ""
+
+#: scripts/ui/hud.gd:432
+msgid "Niveau +"
+msgstr ""
+
+#: scripts/ui/hud.gd:432
+msgid "Niveau -"
+msgstr ""
+
+#: data/ship.json
+msgid "Niveau 4 du champ (600 px)"
+msgstr ""
+
+#: scripts/ui/hud.gd:724
+msgid "Non"
+msgstr ""
+
+#: data/peoples.json data/quests.json
+msgid "Noor"
+msgstr ""
+
+#: data/quests.json
+msgid "Nos anciens carnets décrivaient chaque bête du coin. Ils ont brûlé. Complète une fiche de Coelophysis, que je recopie tes notes."
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Nothosaurus"
+msgstr ""
+
+#: data/peoples.json
+msgid "Notre capsule s'est brisée en arrivant. On a construit le camp avec ce qu'il en restait."
+msgstr ""
+
+#: scripts/world/world.gd:1032
+msgid "Nouveau monde « %s » (%s, graine %d)"
+msgstr ""
+
+#: scripts/ui/main_menu.gd:48
+msgid "Nouvelle partie"
+msgstr ""
+
+#: scripts/world/map_gen.gd:87
+msgid "Océans"
+msgstr ""
+
+#: data/items.json
+msgid "Offrande au Postosuchus"
+msgstr ""
+
+#: data/quests.json
+msgid "Offrande aux pierres"
+msgstr ""
+
+#: data/atlas/trias.json data/species/aetosaurus.tres data/species/desmatosuchus.tres data/species/eoraptor.tres
+msgid "Omnivore probable"
+msgstr ""
+
+#: scripts/ui/hud.gd:1050 scripts/ui/main_menu.gd:58 scripts/ui/options_panel.gd:22
+msgid "Options"
+msgstr ""
+
+#: scripts/player/player.gd:440
+msgid "Ordre : %s"
+msgstr ""
+
+#: scripts/ui/controls.gd:14
+msgid "Ordre aux dinos"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Ornithosuchus"
+msgstr ""
+
+#: data/peoples.json data/quests.json
+msgid "Oruk"
+msgstr ""
+
+#: data/items.json
+msgid "Os"
+msgstr ""
+
+#: scripts/ui/hud.gd:724
+msgid "Oui"
+msgstr ""
+
+#: scripts/ui/hud.gd:407
+msgid "Ouvriers : %d / %d\nProduction : %s  (max %d)"
+msgstr ""
+
+#: data/items.json data/structures.json scripts/ui/controls.gd:16 scripts/ui/hud.gd:938
+msgid "Palissade"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Panphagia"
+msgstr ""
+
+#: data/quests.json
+msgid "Parfait. Tiens, j'ai bricolé une balise de renvoi avec les restes : elle te sera plus utile qu'à moi."
+msgstr ""
+
+#: scripts/world/world.gd:253 scripts/world/world.gd:2563
+msgid "Partie sauvegardée"
+msgstr ""
+
+#: scripts/world/codex.gd:82
+msgid "Pas assez d'énergie (%d nécessaires)"
+msgstr ""
+
+#: scripts/player/player.gd:1059
+msgid "Pas assez d'énergie au vaisseau"
+msgstr ""
+
+#: scripts/player/player.gd:1030
+msgid "Pas assez d'énergie au vaisseau (%d requis)"
+msgstr ""
+
+#: scripts/world/world.gd:2216
+msgid "Pas de charbon sur toi"
+msgstr ""
+
+#: scripts/ui/hud.gd:1042
+msgid "Pause"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Peteinosaurus"
+msgstr ""
+
+#: data/atlas/trias.json data/species/aetosaurus.tres
+msgid "Petit aétosaure à plaques osseuses."
+msgstr ""
+
+#: data/atlas/trias.json data/species/brasilodon.tres
+msgid "Petit cynodonte proche des mammaliaformes."
+msgstr ""
+
+#: data/atlas/trias.json data/species/eodromaeus.tres
+msgid "Petit dinosaure agile et léger."
+msgstr ""
+
+#: data/atlas/trias.json data/species/eoraptor.tres
+msgid "Petit dinosaure basal à dentition variée."
+msgstr ""
+
+#: data/atlas/trias.json data/species/mixosaurus.tres
+msgid "Petit ichthyosaure fuselé."
+msgstr ""
+
+#: data/atlas/trias.json data/species/morganucodon.tres
+msgid "Petit mammaliaforme à dentition spécialisée."
+msgstr ""
+
+#: data/atlas/trias.json data/species/peteinosaurus.tres
+msgid "Petit ptérosaure à longue queue."
+msgstr ""
+
+#: data/atlas/trias.json data/species/saturnalia.tres
+msgid "Petit sauropodomorphe à cou relativement long."
+msgstr ""
+
+#: data/atlas/trias.json data/species/keichousaurus.tres
+msgid "Petit sauroptérygien aquatique."
+msgstr ""
+
+#: data/atlas/trias.json data/species/kuehneotherium.tres
+msgid "Petite taille"
+msgstr ""
+
+#: data/items.json
+msgid "Pierre"
+msgstr ""
+
+#: scripts/ui/hud.gd:484
+msgid "Pierre de passage  [F]"
+msgstr ""
+
+#: scripts/ui/hud.gd:573
+msgid "Pierre de passage (énergie du vaisseau)"
+msgstr ""
+
+#: scripts/ui/hud.gd:497
+msgid "Pierre de passage : "
+msgstr ""
+
+#: scripts/world/world.gd:634
+msgid "Pierre de passage activée : %s"
+msgstr ""
+
+#: scripts/world/world.gd:551
+msgid "Pierres"
+msgstr ""
+
+#: scripts/ui/hud.gd:468 scripts/ui/hud.gd:516
+msgid "Pierres de passage (%d énergie)"
+msgstr ""
+
+#: data/items.json
+msgid "Pioche de cuivre"
+msgstr ""
+
+#: data/items.json
+msgid "Pioche en silex"
+msgstr ""
+
+#: data/items.json
+msgid "Pièce d'épave"
+msgstr ""
+
+#: data/quests.json
+msgid "Pièces de rechange"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Placerias"
+msgstr ""
+
+#: data/atlas/trias.json data/species/henodus.tres
+msgid "Placodonte à large carapace aplatie."
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Placodus"
+msgstr ""
+
+#: data/eras/trias.json
+msgid "Plage"
+msgstr ""
+
+#: data/eras/trias.json
+msgid "Plaine aride"
+msgstr ""
+
+#: data/eras/jurassique.json
+msgid "Plaine fluviale"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Plateosaurus"
+msgstr ""
+
+#: data/fauna.json
+msgid "Plateosaurus ancien"
+msgstr ""
+
+#: scripts/ui/options_panel.gd:11
+msgid "Plein écran"
+msgstr ""
+
+#: scripts/player/player.gd:1062
+msgid "Plus d'ancre de retour"
+msgstr ""
+
+#: scripts/player/player.gd:509
+msgid "Plus de munitions : %s"
+msgstr ""
+
+#: data/atlas/trias.json data/species/hyperodapedon.tres
+msgid "Plusieurs continents"
+msgstr ""
+
+#: data/items.json
+msgid "Poings"
+msgstr ""
+
+#: data/atlas/trias.json data/species/smok.tres
+msgid "Pologne"
+msgstr ""
+
+#: scripts/world/world.gd:464
+msgid "Ponts"
+msgstr ""
+
+#: data/items.json data/structures.json scripts/ui/controls.gd:16 scripts/ui/hud.gd:938
+msgid "Portail"
+msgstr ""
+
+#: scripts/ui/hud.gd:842
+msgid "Poser : %s x%d"
+msgstr ""
+
+#: data/items.json data/structures.json
+msgid "Poste de travail"
+msgstr ""
+
+#: scripts/ui/hud.gd:385
+msgid "Poste de travail  [F]"
+msgstr ""
+
+#: scripts/world/world.gd:2777
+msgid "Poste de travail : %s pendant ton absence (%s)"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Postosuchus"
+msgstr ""
+
+#: scripts/player/player.gd:596
+msgid "Posé : %s"
+msgstr ""
+
+#: scripts/ui/hud.gd:389
+msgid "Prendre la production"
+msgstr ""
+
+#: scripts/ui/hud.gd:686
+msgid "Prendre tout"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Preondactylus"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Prestosuchus"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Proganochelys"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Proterosuchus"
+msgstr ""
+
+#: data/quests.json
+msgid "Prouver sa lance"
+msgstr ""
+
+#: data/atlas/trias.json data/species/herrerasaurus.tres
+msgid "Prédateur bipède aux mains griffues."
+msgstr ""
+
+#: data/atlas/trias.json data/species/rauisuchus.tres
+msgid "Prédateur terrestre de la lignée crocodilienne."
+msgstr ""
+
+#: scripts/world/world.gd:295
+msgid "Préparation du sol"
+msgstr ""
+
+#: data/codex.json data/items.json
+msgid "Prêle"
+msgstr ""
+
+#: scripts/world/world.gd:1046
+msgid "Prêt : les joueurs peuvent se connecter"
+msgstr ""
+
+#: data/atlas/trias.json data/species/postosuchus.tres
+msgid "Pseudosuchien au crâne puissant."
+msgstr ""
+
+#: data/atlas/trias.json data/species/ornithosuchus.tres
+msgid "Pseudosuchien aux dents recourbées."
+msgstr ""
+
+#: data/atlas/trias.json data/species/prestosuchus.tres
+msgid "Pseudosuchien robuste aux grandes mâchoires."
+msgstr ""
+
+#: data/atlas/trias.json data/species/preondactylus.tres
+msgid "Ptérosaure ancien de petite taille."
+msgstr ""
+
+#: data/atlas/trias.json data/species/caviramus.tres
+msgid "Ptérosaure connu notamment par sa mandibule."
+msgstr ""
+
+#: data/atlas/trias.json data/species/austriadactylus.tres
+msgid "Ptérosaure à crête crânienne."
+msgstr ""
+
+#: data/atlas/trias.json data/species/eudimorphodon.tres
+msgid "Ptérosaure à dents multicuspidées."
+msgstr ""
+
+#: data/peoples.json
+msgid "Quand la lumière tombe sur le troisième monolithe, quelque chose s'éveille au loin."
+msgstr ""
+
+#: data/quests.json
+msgid "Quelque chose nage dans la rivière, que personne n'a vu (Le Muet, les Résonants)."
+msgstr ""
+
+#: data/peoples.json
+msgid "Quelque chose rôde la nuit autour du nid. Ce n'est pas une bête que nous connaissons."
+msgstr ""
+
+#: scripts/ui/hud.gd:1054
+msgid "Quitter"
+msgstr ""
+
+#: scripts/ui/hud.gd:1422
+msgid "Quête : "
+msgstr ""
+
+#: scripts/world/world.gd:1896
+msgid "Quête acceptée : %s"
+msgstr ""
+
+#: scripts/ui/hud.gd:1412
+msgid "Quête terminée : %s"
+msgstr ""
+
+#: scripts/world/world.gd:1909
+msgid "Quête terminée : %s (réputation %s : %d)"
+msgstr ""
+
+#: scripts/ui/hud.gd:1258
+msgid "Quêtes en cours : "
+msgstr ""
+
+#: data/items.json
+msgid "Ragoût"
+msgstr ""
+
+#: scripts/ui/hud.gd:389
+msgid "Rappeler mes dinos"
+msgstr ""
+
+#: scripts/world/quests.gd:102
+msgid "Rapporter : "
+msgstr ""
+
+#: scripts/ui/hud.gd:1213
+msgid "Rapproche-toi du vaisseau pour utiliser le labo."
+msgstr ""
+
+#: data/items.json
+msgid "Rations d'expédition"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Rauisuchus"
+msgstr ""
+
+#: scripts/player/player.gd:858
+msgid "Recette encore inconnue"
+msgstr ""
+
+#: data/fauna.json
+msgid "Reine des Coelophysis"
+msgstr ""
+
+#: scripts/ui/main_menu.gd:54
+msgid "Rejoindre"
+msgstr ""
+
+#: scripts/ui/main_menu.gd:51
+msgid "Rejoindre un ami (adresse IP)"
+msgstr ""
+
+#: scripts/world/map_gen.gd:91
+msgid "Relief"
+msgstr ""
+
+#: scripts/ui/hud.gd:1420
+msgid "Rendre : "
+msgstr ""
+
+#: scripts/player/player.gd:347
+msgid "Renversé !"
+msgstr ""
+
+#: scripts/ui/hud.gd:1054
+msgid "Reprendre"
+msgstr ""
+
+#: data/atlas/trias.json data/species/tanystropheus.tres
+msgid "Reptile côtier au cou exceptionnellement long."
+msgstr ""
+
+#: data/atlas/trias.json data/species/placodus.tres
+msgid "Reptile marin aux dents broyeuses de coquilles."
+msgstr ""
+
+#: data/atlas/trias.json data/species/atopodentatus.tres
+msgid "Reptile marin à mâchoire en forme de marteau."
+msgstr ""
+
+#: scripts/world/map_gen.gd:101
+msgid "Ressources"
+msgstr ""
+
+#: data/atlas/trias.json data/species/hyperodapedon.tres
+msgid "Rhynchosaure à bec et mâchoires broyeuses."
+msgstr ""
+
+#: scripts/player/player.gd:624
+msgid "Rien à démonter"
+msgstr ""
+
+#: scripts/player/player.gd:663
+msgid "Rien à déposer (ou réserve pleine)"
+msgstr ""
+
+#: scripts/player/player.gd:304
+msgid "Rien à manger"
+msgstr ""
+
+#: scripts/player/player.gd:552
+msgid "Rien à utiliser"
+msgstr ""
+
+#: scripts/world/map_gen.gd:89
+msgid "Rivières"
+msgstr ""
+
+#: scripts/world/world.gd:2750
+msgid "Récolté au poste : %d objets"
+msgstr ""
+
+#: data/atlas/trias.json data/species/caviramus.tres data/species/henodus.tres data/species/proganochelys.tres
+msgid "Régime débattu"
+msgstr ""
+
+#: scripts/ui/hud.gd:1249
+msgid "Réputation : "
+msgstr ""
+
+#: scripts/world/world.gd:2216
+msgid "Réserve pleine"
+msgstr ""
+
+#: data/ship.json
+msgid "Réservoir"
+msgstr ""
+
+#: data/peoples.json
+msgid "S'il me manquait quelques pièces, je pourrais peut-être faire repartir la balise de secours."
+msgstr ""
+
+#: data/clock.json
+msgid "Saison humide"
+msgstr ""
+
+#: data/clock.json
+msgid "Saison sèche"
+msgstr ""
+
+#: data/peoples.json
+msgid "Sang-chaud. Tu marches fort, mais tu regardes bien. C'est rare."
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Saturnalia"
+msgstr ""
+
+#: data/atlas/trias.json data/species/panphagia.tres
+msgid "Sauropodomorphe basal à dents différenciées."
+msgstr ""
+
+#: data/atlas/trias.json data/species/plateosaurus.tres
+msgid "Sauropodomorphe à long cou, principalement bipède."
+msgstr ""
+
+#: data/atlas/trias.json data/species/nothosaurus.tres
+msgid "Sauroptérygien piscivore à long cou."
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Saurosuchus"
+msgstr ""
+
+#: scripts/world/world.gd:1324
+msgid "Saut refusé (%d pour, %d contre)"
+msgstr ""
+
+#: scripts/world/world.gd:1328
+msgid "Saut vers le %s dans %d secondes : tout le monde à bord !"
+msgstr ""
+
+#: scripts/ui/controls.gd:17 scripts/ui/hud.gd:1054 scripts/ui/hud.gd:1062 scripts/ui/hud.gd:939
+msgid "Sauvegarder"
+msgstr ""
+
+#: scripts/world/world.gd:986
+msgid "Sauvegardé"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Sclerocormus"
+msgstr ""
+
+#: data/items.json
+msgid "Selle"
+msgstr ""
+
+#: scripts/world/map_gen.gd:97
+msgid "Sentiers"
+msgstr ""
+
+#: scripts/world/world.gd:948
+msgid "Serveur dédié %s : monde « %s », port %d, %d joueurs max, mot de passe %s, pause si vide : %s (config : %s)"
+msgstr ""
+
+#: scripts/world/world.gd:1025
+msgid "Session %s (id %d)"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Shonisaurus"
+msgstr ""
+
+#: data/quests.json
+msgid "Silence au nid"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Smok wawelski"
+msgstr ""
+
+#: scripts/ui/options_panel.gd:25
+msgid "Son"
+msgstr ""
+
+#: scripts/ui/hud.gd:440
+msgid "Soute (commune)"
+msgstr ""
+
+#: data/peoples.json data/quests.json
+msgid "Ssarak"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Staurikosaurus"
+msgstr ""
+
+#: data/atlas/trias.json data/species/caviramus.tres
+msgid "Suisse"
+msgstr ""
+
+#: scripts/ui/hud.gd:1357
+msgid "Suite"
+msgstr ""
+
+#: data/atlas/trias.json data/species/adelobasileus.tres data/species/aetosaurus.tres data/species/austriadactylus.tres
+msgid "Supérieur"
+msgstr ""
+
+#: data/atlas/trias.json data/species/kuehneotherium.tres data/species/morganucodon.tres
+msgid "Supérieur–Jurassique"
+msgstr ""
+
+#: scripts/ui/options_panel.gd:11
+msgid "Synchronisation verticale"
+msgstr ""
+
+#: data/items.json data/structures.json
+msgid "Séchoir à peaux"
+msgstr ""
+
+#: data/items.json data/structures.json
+msgid "Table d'alchimie"
+msgstr ""
+
+#: data/atlas/trias.json
+msgid "Tanystropheus"
+msgstr ""
+
+#: data/atlas/trias.json data/species/mastodonsaurus.tres
+msgid "Temnospondyle géant à grandes défenses mandibulaires."
+msgstr ""
+
+#: data/atlas/trias.json data/species/coelophysis.tres
+msgid "Théropode léger au museau étroit."
+msgstr ""
+
+#: data/peoples.json data/quests.json
+msgid "Tomás Ibarra"
+msgstr ""
+
+#: data/atlas/trias.json data/species/proganochelys.tres
+msgid "Tortue ancienne à carapace complète et cou non rétractile."
+msgstr ""
+
+#: scripts/ui/hud.gd:1045
+msgid "Touches"
+msgstr ""
+
+#: scripts/ui/hud.gd:874
+msgid "Touches (clique puis appuie sur la nouvelle touche) et manette"
+msgstr ""
+
+#: data/peoples.json
+msgid "Tout ce qui vit ici n'est pas né ici. Cherche ce qui n'a pas sa place."
+msgstr ""
+
+#: scripts/ui/hud.gd:444
+msgid "Tout déposer"
+msgstr ""
+
+#: scripts/ui/hud.gd:559
+msgid "Tout déposer au coffre"
+msgstr ""
+
+#: data/eras/trias.json
+msgid "Trias"
+msgstr ""
+
+#: scripts/world/world.gd:2154
+msgid "Trop près d'un autre avant-poste"
+msgstr ""
+
+#: scripts/world/world.gd:2151
+msgid "Trop près du vaisseau : un avant-poste se pose à plus de %d px"
+msgstr ""
+
+#: data/items.json
+msgid "Trophée d'élite"
+msgstr ""
+
+#: data/atlas/trias.json data/species/fasolasuchus.tres
+msgid "Très grand prédateur connu par des restes incomplets."
+msgstr ""
+
+#: scripts/player/player.gd:374
+msgid "Tu descends de ta monture"
+msgstr ""
+
+#: scripts/player/player.gd:1014
+msgid "Tu es déjà au vaisseau"
+msgstr ""
+
+#: data/quests.json
+msgid "Tu les entends maintenant. Bien. Les pierres t'acceptent."
+msgstr ""
+
+#: scripts/player/player.gd:307
+msgid "Tu n'as pas faim"
+msgstr ""
+
+#: data/quests.json
+msgid "Tu tiens ta lance comme un petit, mais tu frappes juste. Le clan te tolère."
+msgstr ""
+
+#: data/peoples.json
+msgid "Tu viens d'un temps qui n'existe pas encore. Nous l'entendons sur toi, comme une note fausse."
+msgstr ""
+
+#: scripts/world/world.gd:676
+msgid "Tu y es déjà"
+msgstr ""
+
+#: data/peoples.json
+msgid "Tu étudies les bêtes ? Alors on pourra s'entendre. Reviens me voir quand tu seras installé."
+msgstr ""
+
+#: scripts/player/player.gd:1011
+msgid "Téléportation annulée"
+msgstr ""
+
+#: scripts/player/player.gd:1051
+msgid "Téléportation annulée : tu as bougé"
+msgstr ""
+
+#: scripts/player/player.gd:79
+msgid "Téléportation interrompue : tu as été touché"
+msgstr ""
+
+#: scripts/player/player.gd:1039
+msgid "Téléportation vers %s dans %d s : ne bouge pas"
+msgstr ""
+
+#: scripts/player/player.gd:546
+msgid "Un boss est déjà là"
+msgstr ""
+
+#: data/peoples.json
+msgid "Un peuple reptilien intelligent, gardien des forêts de fougères."
+msgstr ""
+
+#: scripts/world/world.gd:2462
+msgid "Un repaire : %s rôde ici"
+msgstr ""
+
+#: scripts/world/world.gd:1284
+msgid "Un saut est déjà en préparation"
+msgstr ""
+
+#: data/quests.json
+msgid "Une bête au cou immense boit à la rivière à l'aube (Noor, les Égarés)."
+msgstr ""
+
+#: data/quests.json
+msgid "Une bête cuirassée ne sort que quand il pleut sur le plateau (carnets des Égarés)."
+msgstr ""
+
+#: data/peoples.json
+msgid "Une chasse se prépare. Si tu veux en être, prouve d'abord que tu sais tenir une lance."
+msgstr ""
+
+#: data/quests.json
+msgid "Une créature d'un autre temps dort sous le plateau, là où les pierres sont les plus hautes (Fil-d'Heure, les Résonants)."
+msgstr ""
+
+#: scripts/ui/controls.gd:14
+msgid "Utiliser / monter"
+msgstr ""
+
+#: scripts/ui/map_view.gd:59 scripts/world/world.gd:579
+msgid "Vaisseau"
+msgstr ""
+
+#: scripts/ui/hud.gd:418
+msgid "Vaisseau  [F]"
+msgstr ""
+
+#: data/peoples.json data/quests.json
+msgid "Vethi"
+msgstr ""
+
+#: data/items.json
+msgid "Viande"
+msgstr ""
+
+#: data/items.json
+msgid "Viande grillée"
+msgstr ""
+
+#: data/quests.json
+msgid "Viande pour le clan"
+msgstr ""
+
+#: scripts/ui/hud.gd:827
+msgid "Vide"
+msgstr ""
+
+#: data/fauna.json
+msgid "Vieux Fasolasuchus"
+msgstr ""
+
+#: scripts/ui/options_panel.gd:9
+msgid "Volume général"
+msgstr ""
+
+#: scripts/ui/hud.gd:717
+msgid "Vote de saut"
+msgstr ""
+
+#: scripts/ui/hud.gd:309
+msgid "Vote de saut vers le %s  (%d s)"
+msgstr ""
+
+#: scripts/ui/hud.gd:732
+msgid "Vote envoyé, en attente des autres..."
+msgstr ""
+
+#: scripts/ui/hud.gd:462 scripts/ui/hud.gd:696
+msgid "Voyager (saut : %d énergie, vote du groupe)"
+msgstr ""
+
+#: scripts/ui/hud.gd:513
+msgid "Voyager vers (%d énergie du vaisseau, 3 s sans bouger) :"
+msgstr ""
+
+#: scripts/ui/map_view.gd:100
+msgid "[%s] fermer"
+msgstr ""
+
+#: scripts/ui/controls.gd:46
+msgid "[A] utiliser   [LB] actions   [croix] fenêtres   [Start] menu   (tous les boutons : Pause > Touches)"
+msgstr ""
+
+#: scripts/ui/hud.gd:28
+msgid "[F] utiliser   [C] fabriquer   [I] inventaire   [J] journal   [M] carte   [Échap] menu et touches"
+msgstr ""
+
+#: locale/extra.txt scripts/ui/hud.gd:592
+msgid "actif"
+msgstr ""
+
+#: scripts/net/network_manager.gd:156
+msgid "adresse invalide"
+msgstr ""
+
+#: data/quests.json
+msgid "allié"
+msgstr ""
+
+#: data/quests.json
+msgid "ami"
+msgstr ""
+
+#: scripts/ui/hud.gd:1207
+msgid "analyse de %s, %d %% (reste %d:%02d)"
+msgstr ""
+
+#: data/fauna.json
+msgid "ancien"
+msgstr ""
+
+#: data/peoples.json
+msgid "ancien du clan"
+msgstr ""
+
+#: scripts/ui/hud.gd:1319
+msgid "apprivoisable (%s)"
+msgstr ""
+
+#: scripts/world/world.gd:2495
+msgid "apprivoisé"
+msgstr ""
+
+#: scripts/ui/hud.gd:1310
+msgid "arène du gardien"
+msgstr ""
+
+#: locale/extra.txt
+msgid "attaquer"
+msgstr ""
+
+#: scripts/player/player.gd:439
+msgid "attaquer ma cible"
+msgstr ""
+
+#: locale/extra.txt
+msgid "aube"
+msgstr ""
+
+#: scripts/ui/hud.gd:1323
+msgid "aucun rôle"
+msgstr ""
+
+#: locale/extra.txt
+msgid "base"
+msgstr ""
+
+#: locale/extra.txt
+msgid "carnivore"
+msgstr ""
+
+#: data/work.json
+msgid "chantier"
+msgstr ""
+
+#: data/work.json
+msgid "chasse"
+msgstr ""
+
+#: data/peoples.json
+msgid "chasseuse"
+msgstr ""
+
+#: data/peoples.json
+msgid "cheffe du camp"
+msgstr ""
+
+#: locale/extra.txt
+msgid "combat"
+msgstr ""
+
+#: locale/extra.txt
+msgid "complet"
+msgstr ""
+
+#: scripts/net/network_manager.gd:111
+msgid "connexion impossible"
+msgstr ""
+
+#: scripts/net/network_manager.gd:50
+msgid "connexion refusée"
+msgstr ""
+
+#: scripts/ui/hud.gd:265
+msgid "consommation %d/min"
+msgstr ""
+
+#: scripts/ui/controls.gd:113
+msgid "croix bas"
+msgstr ""
+
+#: scripts/ui/controls.gd:113
+msgid "croix droite"
+msgstr ""
+
+#: scripts/ui/controls.gd:113
+msgid "croix gauche"
+msgstr ""
+
+#: scripts/ui/controls.gd:112
+msgid "croix haut"
+msgstr ""
+
+#: scripts/world/clock.gd:86
+msgid "crépuscule"
+msgstr ""
+
+#: data/fauna.json
+msgid "cuirassé"
+msgstr ""
+
+#: scripts/ui/hud.gd:1309
+msgid "dans les airs"
+msgstr ""
+
+#: scripts/world/world.gd:994
+msgid "en marche"
+msgstr ""
+
+#: scripts/world/world.gd:994
+msgid "en pause"
+msgstr ""
+
+#: data/fauna.json
+msgid "enragé"
+msgstr ""
+
+#: data/work.json locale/extra.txt
+msgid "exploration"
+msgstr ""
+
+#: data/peoples.json
+msgid "gardien du nid"
+msgstr ""
+
+#: scripts/world/world.gd:2776
+msgid "gardé, %d %% perdu"
+msgstr ""
+
+#: data/peoples.json
+msgid "guetteuse"
+msgstr ""
+
+#: locale/extra.txt
+msgid "herbivore"
+msgstr ""
+
+#: locale/extra.txt
+msgid "hostile"
+msgstr ""
+
+#: scripts/world/world.gd:1025
+msgid "hôte"
+msgstr ""
+
+#: scripts/net/network_manager.gd:113
+msgid "hôte déconnecté"
+msgstr ""
+
+#: scripts/ui/hud.gd:649
+msgid "il faut : "
+msgstr ""
+
+#: scripts/net/network_manager.gd:123 scripts/net/network_manager.gd:142
+msgid "impossible d'ouvrir le port %d"
+msgstr ""
+
+#: data/quests.json
+msgid "inconnu"
+msgstr ""
+
+#: scripts/ui/hud.gd:641
+msgid "installé"
+msgstr ""
+
+#: locale/extra.txt
+msgid "jour"
+msgstr ""
+
+#: data/atlas/trias.json data/species/cymbospondylus.tres
+msgid "jusqu'à 10 m ou plus"
+msgstr ""
+
+#: data/atlas/trias.json data/species/tanystropheus.tres
+msgid "jusqu'à 6 m"
+msgstr ""
+
+#: scripts/world/world.gd:87
+msgid "l'hôte prépare encore la carte, réessaie dans un instant"
+msgstr ""
+
+#: scripts/player/player.gd:1020 scripts/world/world.gd:662
+msgid "le vaisseau"
+msgstr ""
+
+#: scripts/ui/hud.gd:1204
+msgid "libre"
+msgstr ""
+
+#: scripts/ui/hud.gd:1310
+msgid "lieu secret"
+msgstr ""
+
+#: locale/extra.txt
+msgid "monture"
+msgstr ""
+
+#: scripts/net/network_manager.gd:79
+msgid "mot de passe incorrect"
+msgstr ""
+
+#: data/peoples.json
+msgid "mécanicien"
+msgstr ""
+
+#: scripts/ui/hud.gd:1319
+msgid "ne s'apprivoise pas"
+msgstr ""
+
+#: data/fauna.json
+msgid "nocturne"
+msgstr ""
+
+#: locale/extra.txt
+msgid "nuit"
+msgstr ""
+
+#: scripts/world/quests.gd:106
+msgid "observé"
+msgstr ""
+
+#: scripts/ui/hud.gd:1307
+msgid "océan"
+msgstr ""
+
+#: locale/extra.txt
+msgid "piscivore"
+msgstr ""
+
+#: scripts/ui/main_menu.gd:37
+msgid "prototype - titre provisoire"
+msgstr ""
+
+#: scripts/world/world.gd:2776
+msgid "protégé par l'enclos"
+msgstr ""
+
+#: data/fauna.json
+msgid "recette de l'armure de cuir clouté"
+msgstr ""
+
+#: scripts/ui/hud.gd:778
+msgid "recette à découvrir"
+msgstr ""
+
+#: scripts/ui/hud.gd:651
+msgid "recette à venir"
+msgstr ""
+
+#: scripts/net/network_manager.gd:98
+msgid "refusé par l'hôte : "
+msgstr ""
+
+#: scripts/ui/hud.gd:592
+msgid "repos (personne autour)"
+msgstr ""
+
+#: locale/extra.txt
+msgid "rester"
+msgstr ""
+
+#: scripts/player/player.gd:439
+msgid "rester ici"
+msgstr ""
+
+#: scripts/ui/hud.gd:408
+msgid "rien pour l'instant"
+msgstr ""
+
+#: scripts/ui/hud.gd:1305
+msgid "rivières et étangs"
+msgstr ""
+
+#: data/work.json locale/extra.txt scripts/ui/hud.gd:1156
+msgid "récolte"
+msgstr ""
+
+#: scripts/ui/hud.gd:1323
+msgid "rôles : "
+msgstr ""
+
+#: scripts/net/network_manager.gd:81
+msgid "serveur plein"
+msgstr ""
+
+#: locale/extra.txt scripts/ui/hud.gd:240
+msgid "stable"
+msgstr ""
+
+#: scripts/ui/controls.gd:115
+msgid "stick gauche"
+msgstr ""
+
+#: locale/extra.txt
+msgid "suivre"
+msgstr ""
+
+#: data/atlas/trias.json data/species/caviramus.tres
+msgid "taille incertaine"
+msgstr ""
+
+#: data/quests.json
+msgid "toléré"
+msgstr ""
+
+#: locale/extra.txt
+msgid "veille"
+msgstr ""
+
+#: data/peoples.json
+msgid "veilleuse"
+msgstr ""
+
+#: scripts/net/network_manager.gd:77
+msgid "version différente (serveur %s, toi %s)"
+msgstr ""
+
+#: scripts/ui/hud.gd:604 scripts/ui/hud.gd:679
+msgid "vide"
+msgstr ""
+
+#: data/peoples.json
+msgid "voix des pierres"
+msgstr ""
+
+#: scripts/inventory/game_data.gd:84
+msgid "À la main"
+msgstr ""
+
+#: scripts/ui/hud.gd:1207 scripts/ui/hud.gd:1223
+msgid "Échantillon : "
+msgstr ""
+
+#: data/items.json
+msgid "Échantillon : Allosaurus"
+msgstr ""
+
+#: data/items.json
+msgid "Échantillon : Brachiosaurus"
+msgstr ""
+
+#: data/items.json
+msgid "Échantillon : Coelophysis"
+msgstr ""
+
+#: data/items.json
+msgid "Échantillon : Desmatosuchus"
+msgstr ""
+
+#: data/items.json
+msgid "Échantillon : Dilophosaurus"
+msgstr ""
+
+#: data/items.json
+msgid "Échantillon : Eoraptor"
+msgstr ""
+
+#: data/items.json
+msgid "Échantillon : Herrerasaurus"
+msgstr ""
+
+#: data/items.json
+msgid "Échantillon : Plateosaurus"
+msgstr ""
+
+#: data/items.json
+msgid "Échantillon : Postosuchus géant"
+msgstr ""
+
+#: data/items.json
+msgid "Échantillon : Stegosaurus"
+msgstr ""
+
+#: scripts/world/world.gd:1169
+msgid "Échec de la sauvegarde (%s)"
+msgstr ""
+
+#: data/atlas/trias.json data/species/ornithosuchus.tres
+msgid "Écosse"
+msgstr ""
+
+#: data/quests.json
+msgid "Écoute ce qui marche ici. Observe la bête cuirassée du plateau et le petit voleur des forêts."
+msgstr ""
+
+#: scripts/world/world.gd:1290
+msgid "Énergie insuffisante pour le saut (%d requis)"
+msgstr ""
+
+#: data/ship.json
+msgid "Énergie max 250"
+msgstr ""
+
+#: data/items.json
+msgid "Épée de cuivre"
+msgstr ""
+
+#: data/items.json
+msgid "Épée de fer"
+msgstr ""
+
+#: data/items.json
+msgid "Épée en silex"
+msgstr ""
+
+#: data/items.json data/structures.json
+msgid "Établi"
+msgstr ""
+
+#: data/atlas/trias.json data/species/adelobasileus.tres data/species/coelophysis.tres data/species/desmatosuchus.tres
+msgid "États-Unis"
+msgstr ""
+
+#: scripts/ui/hud.gd:265
+msgid "éteint"
+msgstr ""
+

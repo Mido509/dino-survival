@@ -1,0 +1,2197 @@
+# English translation of Dino Survival. French is the source text (msgid).
+# Regenerate the list: python3 tools/i18n.py extract ; check: python3 tools/i18n.py check
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+
+msgid "   (à dos de dino)"
+msgstr "   (riding a dino)"
+
+msgid "   Exploré : %s %%"
+msgstr "   Explored: %s %%"
+
+msgid "   énergie %d/%d   (%s)"
+msgstr "   energy %d/%d   (%s)"
+
+msgid "  %s : documentée"
+msgstr "  %s: documented"
+
+msgid "  %s%s : COMPLET. %s Taille %s. Régime : %s. Fossiles : %s. Trias %s.%s En jeu : %d PV, attaque %d, %s, %s%s. Environnement : %s."
+msgstr "  %s%s: COMPLETE. %s Size %s. Diet: %s. Fossils: %s. %s Triassic.%s In game: %d HP, attack %d, %s, %s%s. Habitat: %s."
+
+msgid "  %s%s : observé. %s, Trias %s. Environnement : %s. (Apprivoiser ou analyser un échantillon pour compléter)"
+msgstr "  %s%s: observed. %s, %s Triassic. Habitat: %s. (Tame it or analyse a sample to complete)"
+
+msgid "  (espèce cachée)"
+msgstr "  (hidden species)"
+
+msgid "  (gardien de l'ère)"
+msgstr "  (guardian of the era)"
+
+msgid "  (à proximité seulement)"
+msgstr "  (nearby only)"
+
+msgid "  ??? (à récolter)"
+msgstr "  ??? (to gather)"
+
+msgid " (%d dinos sortis du vaisseau)"
+msgstr " (%d dinos out of the ship)"
+
+msgid " (Connu par des fragments : apparence supposée.)"
+msgstr " (Known from fragments: appearance assumed.)"
+
+msgid " (cru : -%d PV)"
+msgstr " (raw: -%d HP)"
+
+msgid " (ici)"
+msgstr " (here)"
+
+msgid " (vaincu)"
+msgstr " (defeated)"
+
+msgid " (verrouillé)"
+msgstr " (locked)"
+
+msgid " en silex"
+msgstr " (flint)"
+
+msgid "%d %% perdu, faute de protection"
+msgstr "%d %% lost, unprotected"
+
+msgid "%d dino(s) au travail"
+msgstr "%d dino(s) at work"
+
+msgid "%d dino(s) te suivent"
+msgstr "%d dino(s) following you"
+
+msgid "%d fl."
+msgstr "%d arr."
+
+msgid "%d min"
+msgstr "%d min"
+
+msgid "%d ressources envoyées au vaisseau"
+msgstr "%d resources sent to the ship"
+
+msgid "%s %s ! Chacun reçoit : %s"
+msgstr "%s %s! Everyone receives: %s"
+
+msgid "%s (palier %d) : %s%s"
+msgstr "%s (tier %d): %s%s"
+
+msgid "%s : faune %d/%d complète, flore %d/%d"
+msgstr "%s: fauna %d/%d complete, flora %d/%d"
+
+msgid "%s abattu : %s"
+msgstr "%s killed: %s"
+
+msgid "%s appelle les siens !"
+msgstr "%s calls its kin!"
+
+msgid "%s apprivoisé par J%d !"
+msgstr "%s tamed by P%d!"
+
+msgid "%s est K.O. : retour au vaisseau, sur pied dans %d min %02d s"
+msgstr "%s is knocked out: back to the ship, on its feet in %d min %02d s"
+
+msgid "%s est remis sur pied : il t'attend au vaisseau"
+msgstr "%s is back on its feet: it is waiting for you at the ship"
+
+msgid "%s est trop vigoureux : affaiblis-le d'abord"
+msgstr "%s is too vigorous: weaken it first"
+
+msgid "%s géant surgit !"
+msgstr "Giant %s appears!"
+
+msgid "%s ne s'apprivoise pas : prélève un échantillon pour le labo"
+msgstr "%s cannot be tamed: take a sample for the lab"
+
+msgid "%s retourne dans les plaines..."
+msgstr "%s goes back to the plains..."
+
+msgid "%s rugit et appelle sa meute !"
+msgstr "%s roars and calls its pack!"
+
+msgid "%s se méfie : on a menacé son troupeau"
+msgstr "%s is wary: someone threatened its herd"
+
+msgid "(%s : il faut être %s avec %s)"
+msgstr "(%s: you must be %s with %s)"
+
+msgid "+1 d'énergie par minute, même sans personne"
+msgstr "+1 energy per minute, even with nobody around"
+
+msgid "+2 d'énergie par minute au total"
+msgstr "+2 energy per minute in total"
+
+msgid ", %d à installer"
+msgstr ", %d to install"
+
+msgid ", actif le jour"
+msgstr ", active by day"
+
+msgid ", nocturne"
+msgstr ", nocturnal"
+
+msgid ", pluie"
+msgstr ", rain"
+
+msgid ", ÉTEINT"
+msgstr ", OFF"
+
+msgid ". Nouvelle %s"
+msgstr ". New %s"
+
+msgid "0,1 m (corps)"
+msgstr "0.1 m (body)"
+
+msgid "0,1 m environ"
+msgstr "about 0.1 m"
+
+msgid "0,15 m environ"
+msgstr "about 0.15 m"
+
+msgid "0,2–0,3 m"
+msgstr "0.2–0.3 m"
+
+msgid "0,5 m d'envergure"
+msgstr "0.5 m wingspan"
+
+msgid "0,5–1,5 m"
+msgstr "0.5–1.5 m"
+
+msgid "0,6 m d'envergure"
+msgstr "0.6 m wingspan"
+
+msgid "1 m"
+msgstr "1 m"
+
+msgid "1 m d'envergure"
+msgstr "1 m wingspan"
+
+msgid "1,2 m"
+msgstr "1.2 m"
+
+msgid "1,2 m d'envergure"
+msgstr "1.2 m wingspan"
+
+msgid "1,3 m"
+msgstr "1.3 m"
+
+msgid "1,5 m"
+msgstr "1.5 m"
+
+msgid "1,6 m"
+msgstr "1.6 m"
+
+msgid "15 m"
+msgstr "15 m"
+
+msgid "1–1,5 m"
+msgstr "1–1.5 m"
+
+msgid "1–2 m"
+msgstr "1–2 m"
+
+msgid "1–4 m"
+msgstr "1–4 m"
+
+msgid "2 m"
+msgstr "2 m"
+
+msgid "2–3 m"
+msgstr "2–3 m"
+
+msgid "2–4 m"
+msgstr "2–4 m"
+
+msgid "3 m"
+msgstr "3 m"
+
+msgid "3–6 m"
+msgstr "3–6 m"
+
+msgid "4 m"
+msgstr "4 m"
+
+msgid "4–5 m"
+msgstr "4–5 m"
+
+msgid "4–6 m"
+msgstr "4–6 m"
+
+msgid "5–6 m"
+msgstr "5–6 m"
+
+msgid "5–7 m"
+msgstr "5–7 m"
+
+msgid "5–8 m"
+msgstr "5–8 m"
+
+msgid "6–10 m (incertain)"
+msgstr "6–10 m (uncertain)"
+
+msgid "6–7 m"
+msgstr "6–7 m"
+
+msgid "Accepter : "
+msgstr "Accept: "
+
+msgid "Actions  [LB]"
+msgstr "Actions  [LB]"
+
+msgid "Adelobasileus"
+msgstr "Adelobasileus"
+
+msgid "Aetosaurus"
+msgstr "Aetosaurus"
+
+msgid "Affichage"
+msgstr "Display"
+
+msgid "Afrique du Sud"
+msgstr "South Africa"
+
+msgid "Afrique, Amérique du Sud"
+msgstr "Africa, South America"
+
+msgid "Afrique, Asie, Antarctique"
+msgstr "Africa, Asia, Antarctica"
+
+msgid "Aide des touches en bas de l'écran"
+msgstr "Key help at the bottom of the screen"
+
+msgid "Allemagne"
+msgstr "Germany"
+
+msgid "Alliés soignés deux fois plus vite dans le champ, remis sur pied deux fois plus vite après un K.O."
+msgstr "Allies heal twice as fast in the field and get back on their feet twice as fast after a knockout."
+
+msgid "Ambiance (vent, eau, pluie)"
+msgstr "Ambience (wind, water, rain)"
+
+msgid "Ambience"
+msgstr "Ambience"
+
+msgid "Amphibien aplati adapté aux fonds aquatiques."
+msgstr "Flattened amphibian adapted to life on the bottom."
+
+msgid "Amphibien aquatique à tête aplatie."
+msgstr "Aquatic amphibian with a flattened head."
+
+msgid "Analyse des échantillons de boss"
+msgstr "Analysis of boss samples"
+
+msgid "Analyser %s (%d én.)"
+msgstr "Analyse %s (%d en.)"
+
+msgid "Ancre de retour"
+msgstr "Return anchor"
+
+msgid "Apprivoiser"
+msgstr "Tame"
+
+msgid "Arc"
+msgstr "Bow"
+
+msgid "Arc composite"
+msgstr "Composite bow"
+
+msgid "Archosaure doté de dents tranchantes."
+msgstr "Archosaur with cutting teeth."
+
+msgid "Archosauriforme au museau recourbé."
+msgstr "Archosauriform with a hooked snout."
+
+msgid "Argentine"
+msgstr "Argentina"
+
+msgid "Argentine, Brésil, Inde"
+msgstr "Argentina, Brazil, India"
+
+msgid "Arme suivante"
+msgstr "Next weapon"
+
+msgid "Armure de cuir"
+msgstr "Leather armour"
+
+msgid "Armure de cuir clouté"
+msgstr "Studded leather armour"
+
+msgid "Armure de fer"
+msgstr "Iron armour"
+
+msgid "Arrivée : %s"
+msgstr "Arrived: %s"
+
+msgid "Arrivée : %s (-%d énergie)"
+msgstr "Arrived: %s (-%d energy)"
+
+msgid "Arrivée au %s"
+msgstr "Arrived in the %s"
+
+msgid "Arrêt : sauvegarde…"
+msgstr "Stopping: saving…"
+
+msgid "Arène"
+msgstr "Arena"
+
+msgid "Arène du boss"
+msgstr "Boss arena"
+
+msgid "Atlas"
+msgstr "Atlas"
+
+msgid "Atopodentatus"
+msgstr "Atopodentatus"
+
+msgid "Attaquer"
+msgstr "Attack"
+
+msgid "Attention : %s est aussi la touche de « %s »"
+msgstr "Warning: %s is also the key for “%s”"
+
+msgid "Au revoir"
+msgstr "Goodbye"
+
+msgid "Aucun allié qui te suit à proximité (ou poste plein : %d max)"
+msgstr "No ally following you nearby (or the station is full: %d max)"
+
+msgid "Aucun de tes dinos ne travaille ici"
+msgstr "None of your dinos works here"
+
+msgid "Aucun dino apprivoisé"
+msgstr "No tamed dino"
+
+msgid "Aucun dino à portée"
+msgstr "No dino in reach"
+
+msgid "Aucun échantillon : tue un spécimen pour en prélever un."
+msgstr "No sample: kill a specimen to take one."
+
+msgid "Aucune pierre activée : va les toucher sur la carte."
+msgstr "No stone activated: go and touch them on the map."
+
+msgid "Aucune ressource à déposer"
+msgstr "No resource to drop off"
+
+msgid "Aucune ressource à envoyer"
+msgstr "No resource to send"
+
+msgid "Austriadactylus"
+msgstr "Austriadactylus"
+
+msgid "Autriche, Italie"
+msgstr "Austria, Italy"
+
+msgid "Avant-poste"
+msgstr "Outpost"
+
+msgid "Avant-poste  [F]"
+msgstr "Outpost  [F]"
+
+msgid "Avant-poste %d"
+msgstr "Outpost %d"
+
+msgid "Avant-poste : +%d d'énergie (%d charbon)"
+msgstr "Outpost: +%d energy (%d charcoal)"
+
+msgid "Aétosaure cuirassé à épines scapulaires."
+msgstr "Armoured aetosaur with shoulder spikes."
+
+msgid "Balise d'avant-poste"
+msgstr "Outpost beacon"
+
+msgid "Balise de renvoi"
+msgstr "Return beacon"
+
+msgid "Bas"
+msgstr "Down"
+
+msgid "Batrachotomus"
+msgstr "Batrachotomus"
+
+msgid "Berges"
+msgstr "Riverbanks"
+
+msgid "Biomes"
+msgstr "Biomes"
+
+msgid "Bois"
+msgstr "Wood"
+
+msgid "Boss vaincu ! Le vaisseau capte une énergie nouvelle : une nouvelle ère est accessible depuis la console."
+msgstr "Boss defeated! The ship picks up a new energy: a new era can be reached from the console."
+
+msgid "Br."
+msgstr "Br."
+
+msgid "Brasilodon"
+msgstr "Brasilodon"
+
+msgid "Breuvage"
+msgstr "Brew"
+
+msgid "Breuvage d'herbes"
+msgstr "Herb brew"
+
+msgid "Breuvage de chair"
+msgstr "Meat brew"
+
+msgid "Brochette de prêle"
+msgstr "Horsetail skewer"
+
+msgid "Brésil"
+msgstr "Brazil"
+
+msgid "Buisson"
+msgstr "Bush"
+
+msgid "C'est bien lui. Et puisque tu sais regarder : un matin, j'ai vu boire à la rivière une bête au cou immense. Pas d'ici, je te dis."
+msgstr "That's the one. And since you know how to look: one morning I saw a beast with a huge neck drinking at the river. Not from here, I tell you."
+
+msgid "Campements"
+msgstr "Camps"
+
+msgid "Carnivore"
+msgstr "Carnivore"
+
+msgid "Carnivore probable"
+msgstr "Probably carnivore"
+
+msgid "Carte"
+msgstr "Map"
+
+msgid "Carte des joueurs : %s"
+msgstr "Players' map: %s"
+
+msgid "Carte non enregistrée (%s)"
+msgstr "Map not saved (%s)"
+
+msgid "Caviramus"
+msgstr "Caviramus"
+
+msgid "Ce n'est pas un échantillon"
+msgstr "This is not a sample"
+
+msgid "Ce qui passe à l'aube"
+msgstr "What passes at dawn"
+
+msgid "Ce qui rôde au nid"
+msgstr "What prowls around the nest"
+
+msgid "Ces panneaux viennent de trois machines différentes. Aucune ne date de la même année."
+msgstr "These panels come from three different machines. None of them dates from the same year."
+
+msgid "Cette espèce est déjà documentée"
+msgstr "This species is already documented"
+
+msgid "Cette pierre dort encore."
+msgstr "This stone is still asleep."
+
+msgid "Champ %d px : %s%s\nÉnergie %d / %d (1 charbon = %d)   Charbon porté : %d"
+msgstr "Field %d px: %s%s\nEnergy %d / %d (1 charcoal = %d)   Charcoal carried: %d"
+
+msgid "Champ au repos (personne au vaisseau)   énergie %d/%d"
+msgstr "Field at rest (nobody at the ship)   energy %d/%d"
+
+msgid "Champ de force : %s"
+msgstr "Force field: %s"
+
+msgid "Champ de force ÉTEINT   énergie %d/%d"
+msgstr "Force field OFF   energy %d/%d"
+
+msgid "Champ en veille, niv. %d"
+msgstr "Field on standby, lvl %d"
+
+msgid "Champ niv. %d"
+msgstr "Field lvl %d"
+
+msgid "Champ étendu"
+msgstr "Extended field"
+
+msgid "Charbon"
+msgstr "Charcoal"
+
+msgid "Chargement de la carte"
+msgstr "Loading the map"
+
+msgid "Chasser %s : %d/%d"
+msgstr "Hunt %s: %d/%d"
+
+msgid "Chine"
+msgstr "China"
+
+msgid "Coelophysis"
+msgstr "Coelophysis"
+
+msgid "Coffre"
+msgstr "Chest"
+
+msgid "Commandes : save, stop, status, players"
+msgstr "Commands: save, stop, status, players"
+
+msgid "Conifère"
+msgstr "Conifer"
+
+msgid "Connexion..."
+msgstr "Connecting..."
+
+msgid "Continuer"
+msgstr "Continue"
+
+msgid "Continuer (aucune sauvegarde)"
+msgstr "Continue (no save)"
+
+msgid "Continuer « %s »"
+msgstr "Continue “%s”"
+
+msgid "Courir"
+msgstr "Run"
+
+msgid "Cuir"
+msgstr "Leather"
+
+msgid "Cycas"
+msgstr "Cycad"
+
+msgid "Cyclotosaurus"
+msgstr "Cyclotosaurus"
+
+msgid "Cymbospondylus"
+msgstr "Cymbospondylus"
+
+msgid "Cynodonte aux dents postérieures broyeuses."
+msgstr "Cynodont with grinding back teeth."
+
+msgid "Cynodonte à dentition différenciée."
+msgstr "Cynodont with differentiated teeth."
+
+msgid "Cynodonte à dents adaptées au broyage."
+msgstr "Cynodont with teeth adapted for grinding."
+
+msgid "Cynognathus"
+msgstr "Cynognathus"
+
+msgid "Côte sableuse"
+msgstr "Sandy coast"
+
+msgid "Cœur d'ancien"
+msgstr "Ancient's heart"
+
+msgid "Cœur de Postosuchus"
+msgstr "Postosuchus heart"
+
+msgid "Des traces sans griffes dans les fougères les plus denses, au crépuscule (Oruk, les Sauriens)."
+msgstr "Clawless tracks in the densest ferns, at dusk (Oruk, the Saurians)."
+
+msgid "Des êtres nés des anomalies du voyage dans le temps."
+msgstr "Beings born from the anomalies of time travel."
+
+msgid "Desmatosuchus"
+msgstr "Desmatosuchus"
+
+msgid "Destination inconnue"
+msgstr "Unknown destination"
+
+msgid "Destination indisponible"
+msgstr "Destination unavailable"
+
+msgid "Deux grands chasseurs des berges s'approchent du nid chaque nuit. Éloigne-les pour de bon."
+msgstr "Two large hunters from the riverbanks come near the nest every night. Drive them off for good."
+
+msgid "Diademodon"
+msgstr "Diademodon"
+
+msgid "Dicynodonte massif à défenses."
+msgstr "Massive dicynodont with tusks."
+
+msgid "Dicynodonte à bec ayant survécu à la crise du Permien."
+msgstr "Beaked dicynodont that survived the Permian crisis."
+
+msgid "Dinos"
+msgstr "Dinos"
+
+msgid "Dinos : %d   Ordre : %s"
+msgstr "Dinos: %d   Order: %s"
+
+msgid "Dinosaure prédateur élancé."
+msgstr "Slender predatory dinosaur."
+
+msgid "Droite"
+msgstr "Right"
+
+msgid "Durophage"
+msgstr "Durophagous"
+
+msgid "Déjà %d avant-postes sur cette carte : démonte-en un d'abord"
+msgstr "Already %d outposts on this map: dismantle one first"
+
+msgid "Déjà installé"
+msgstr "Already installed"
+
+msgid "Démonter"
+msgstr "Dismantle"
+
+msgid "Déposer le charbon"
+msgstr "Drop off charcoal"
+
+msgid "Désarçonné par le choc !"
+msgstr "Thrown off by the blow!"
+
+msgid "Effets sonores"
+msgstr "Sound effects"
+
+msgid "En main : %s"
+msgstr "In hand: %s"
+
+msgid "En selle sur %s (F pour descendre)"
+msgstr "Riding %s (F to get off)"
+
+msgid "Encore un voyageur. Bienvenue chez les Égarés : ici, personne n'a choisi de rester."
+msgstr "Another traveller. Welcome to the Stranded: nobody here chose to stay."
+
+msgid "Envoyer au vaisseau"
+msgstr "Send to the ship"
+
+msgid "Envoyer le dino au vaisseau"
+msgstr "Send the dino to the ship"
+
+msgid "Eodromaeus"
+msgstr "Eodromaeus"
+
+msgid "Eoraptor"
+msgstr "Eoraptor"
+
+msgid "Erreur : "
+msgstr "Error: "
+
+msgid "Erreur réseau : "
+msgstr "Network error: "
+
+msgid "Eudimorphodon"
+msgstr "Eudimorphodon"
+
+msgid "Europe"
+msgstr "Europe"
+
+msgid "Europe, Amérique du Nord"
+msgstr "Europe, North America"
+
+msgid "Europe, Asie"
+msgstr "Europe, Asia"
+
+msgid "Europe, Chine"
+msgstr "Europe, China"
+
+msgid "Europe, Groenland"
+msgstr "Europe, Greenland"
+
+msgid "Europe, États-Unis"
+msgstr "Europe, United States"
+
+msgid "Exaeretodon"
+msgstr "Exaeretodon"
+
+msgid "Fabrication"
+msgstr "Crafting"
+
+msgid "Fabrication  [C]"
+msgstr "Crafting  [C]"
+
+msgid "Fabriqué : %s"
+msgstr "Crafted: %s"
+
+msgid "Faim"
+msgstr "Hunger"
+
+msgid "Fasolasuchus"
+msgstr "Fasolasuchus"
+
+msgid "Faune"
+msgstr "Fauna"
+
+msgid "Fermer"
+msgstr "Close"
+
+msgid "Feu de camp"
+msgstr "Campfire"
+
+msgid "Feuille de cycas"
+msgstr "Cycad leaf"
+
+msgid "Fibre"
+msgstr "Fibre"
+
+msgid "Fil-d'Heure"
+msgstr "Time-Thread"
+
+msgid "Flore"
+msgstr "Flora"
+
+msgid "Flèche"
+msgstr "Arrow"
+
+msgid "Flèche de cuivre"
+msgstr "Copper arrow"
+
+msgid "Fonderie"
+msgstr "Smelter"
+
+msgid "Forêt de fougères"
+msgstr "Fern forest"
+
+msgid "Forêt dense"
+msgstr "Dense forest"
+
+msgid "Fougère"
+msgstr "Fern"
+
+msgid "Four à charbon"
+msgstr "Charcoal kiln"
+
+msgid "Gauche"
+msgstr "Left"
+
+msgid "Gerrothorax"
+msgstr "Gerrothorax"
+
+msgid "Gourdin"
+msgstr "Club"
+
+msgid "Grand amphibien prédateur aquatique."
+msgstr "Large aquatic predatory amphibian."
+
+msgid "Grand archosaure de classification débattue."
+msgstr "Large archosaur of debated classification."
+
+msgid "Grand archosaure prédateur non dinosaurien."
+msgstr "Large non-dinosaur predatory archosaur."
+
+msgid "Grand ichthyosaure au corps allongé."
+msgstr "Large ichthyosaur with an elongated body."
+
+msgid "Groenland"
+msgstr "Greenland"
+
+msgid "Générateur 1"
+msgstr "Generator 1"
+
+msgid "Générateur 2"
+msgstr "Generator 2"
+
+msgid "Génération de la carte"
+msgstr "Generating the map"
+
+msgid "Hache en silex"
+msgstr "Flint axe"
+
+msgid "Haramiyavia"
+msgstr "Haramiyavia"
+
+msgid "Haut"
+msgstr "Up"
+
+msgid "Henodus"
+msgstr "Henodus"
+
+msgid "Herbivore"
+msgstr "Herbivore"
+
+msgid "Herbivore probable"
+msgstr "Probably herbivore"
+
+msgid "Herrerasaurus"
+msgstr "Herrerasaurus"
+
+msgid "Hors de la zone de construction : pose-le près du vaisseau ou d'un avant-poste"
+msgstr "Outside the build zone: place it near the ship or an outpost"
+
+msgid "Hyperodapedon"
+msgstr "Hyperodapedon"
+
+msgid "Hélène Varga"
+msgstr "Hélène Varga"
+
+msgid "Ichthyosaure géant au régime précis débattu."
+msgstr "Giant ichthyosaur with a debated diet."
+
+msgid "Ichthyosauriforme au museau court et à longue queue."
+msgstr "Ichthyosauriform with a short snout and a long tail."
+
+msgid "Il dessine dans le sable deux grands herbivores, puis un trait sur leur gorge. Les Sauriens les protègent."
+msgstr "He draws two large herbivores in the sand, then a line across their throats. The Saurians protect them."
+
+msgid "Il faut améliorer le labo pour analyser un spécimen de boss"
+msgstr "The lab must be upgraded to analyse a boss specimen"
+
+msgid "Il faut d'abord : "
+msgstr "First you need: "
+
+msgid "Il faut poser l'offrande en %s"
+msgstr "The offering must be placed in %s"
+
+msgid "Il faut une %s (établi)"
+msgstr "You need a %s (workbench)"
+
+msgid "Il faut une balise de renvoi (établi)"
+msgstr "You need a return beacon (workbench)"
+
+msgid "Il faut une pioche"
+msgstr "You need a pickaxe"
+
+msgid "Il faut une pioche plus solide"
+msgstr "You need a stronger pickaxe"
+
+msgid "Il faut être au vaisseau ou près d'une pierre de passage active"
+msgstr "You must be at the ship or near an active passage stone"
+
+msgid "Il faut être auprès de %s"
+msgstr "You must be next to %s"
+
+msgid "Il faut être près : %s"
+msgstr "You must be near: %s"
+
+msgid "Il faut être près d'un avant-poste"
+msgstr "You must be near an outpost"
+
+msgid "Il manque des ingrédients (%s)"
+msgstr "Missing ingredients (%s)"
+
+msgid "Il pointe du doigt le plateau, puis ferme les yeux."
+msgstr "He points at the plateau, then closes his eyes."
+
+msgid "Il recrache le breuvage (%d %%)"
+msgstr "It spits out the brew (%d %%)"
+
+msgid "Il sourit pour la première fois et trace un cercle autour de la rivière : quelque chose y nage, que personne n'a vu."
+msgstr "He smiles for the first time and draws a circle around the river: something swims there that nobody has seen."
+
+msgid "Il te faut : "
+msgstr "You need: "
+
+msgid "Il te faut : %s"
+msgstr "You need: %s"
+
+msgid "Il te faut une selle pour monter (séchoir à peaux)"
+msgstr "You need a saddle to ride (hide rack)"
+
+msgid "Il y a un chasseur sur les berges que je n'arrive pas à décrire. Va l'observer et note-le dans ton journal."
+msgstr "There is a hunter on the riverbanks I can't describe. Go and observe it, and note it in your journal."
+
+msgid "Impossible d'ouvrir le port %d : arrêt"
+msgstr "Cannot open port %d: stopping"
+
+msgid "Impossible de poser ici"
+msgstr "Cannot place it here"
+
+msgid "Inconnu"
+msgstr "Unknown"
+
+msgid "Inconnue"
+msgstr "Unknown"
+
+msgid "Indices sur des espèces cachées"
+msgstr "Clues about hidden species"
+
+msgid "Infirmerie"
+msgstr "Infirmary"
+
+msgid "Inférieur"
+msgstr "Early"
+
+msgid "Inférieur–moyen"
+msgstr "Early–Middle"
+
+msgid "Insectivore"
+msgstr "Insectivore"
+
+msgid "Insectivore probable"
+msgstr "Probably insectivore"
+
+msgid "Installer"
+msgstr "Install"
+
+msgid "Installer : "
+msgstr "Install: "
+
+msgid "Inventaire"
+msgstr "Inventory"
+
+msgid "Inventaire  [I]"
+msgstr "Inventory  [I]"
+
+msgid "Italie"
+msgstr "Italy"
+
+msgid "J%d est à terre, retour au vaisseau"
+msgstr "P%d is down, back to the ship"
+
+msgid "J%d propose de partir vers le %s."
+msgstr "P%d suggests leaving for the %s."
+
+msgid "J%d propose de sauter vers le %s : votez !"
+msgstr "P%d suggests jumping to the %s: vote!"
+
+msgid "J%d recharge le vaisseau (+%d charbon) : énergie %d/%d"
+msgstr "P%d refuels the ship (+%d charcoal): energy %d/%d"
+
+msgid "J%d règle le champ de force au niveau %d"
+msgstr "P%d sets the force field to level %d"
+
+msgid "Je surveille la rivière à l'aube. Il y passe des choses que personne n'a jamais dessinées."
+msgstr "I watch the river at dawn. Things pass there that nobody has ever drawn."
+
+msgid "Joueur %d arrivé%s"
+msgstr "Player %d joined%s"
+
+msgid "Joueur %d parti"
+msgstr "Player %d left"
+
+msgid "Jour %d, %s, %s %s%s"
+msgstr "Day %d, %s, %s %s%s"
+
+msgid "Journal"
+msgstr "Journal"
+
+msgid "Journal : %s %s"
+msgstr "Journal: %s %s"
+
+msgid "Journal : %s documenté"
+msgstr "Journal: %s documented"
+
+msgid "Journal : %s observé"
+msgstr "Journal: %s observed"
+
+msgid "Journal : fiche complète (apprivoisement)"
+msgstr "Journal: entry complete (tamed)"
+
+msgid "Journal : nouvel indice sur une espèce cachée"
+msgstr "Journal: new clue about a hidden species"
+
+msgid "Journal : observer "
+msgstr "Journal: observe "
+
+msgid "Journal de l'expédition  [J]"
+msgstr "Expedition journal  [J]"
+
+msgid "Jurassique"
+msgstr "Jurassic"
+
+msgid "Keichousaurus"
+msgstr "Keichousaurus"
+
+msgid "Kuehneotherium"
+msgstr "Kuehneotherium"
+
+msgid "L'objectif n'est pas encore atteint"
+msgstr "The goal is not reached yet"
+
+msgid "L'Écho"
+msgstr "The Echo"
+
+msgid "LB, menu"
+msgstr "LB, menu"
+
+msgid "La balise de secours est morte. Avec de la pierre taillée et de la fibre, je peux refaire les supports. Tu m'en rapportes ?"
+msgstr "The emergency beacon is dead. With cut stone and fibre I can rebuild the supports. Will you bring me some?"
+
+msgid "La carte est désactivée sur ce serveur"
+msgstr "The map is disabled on this server"
+
+msgid "La lumière revient dans la troisième pierre. Écoute : une créature venue d'un autre temps dort sous le plateau, là où les pierres sont les plus hautes."
+msgstr "Light comes back into the third stone. Listen: a creature from another time sleeps under the plateau, where the stones stand highest."
+
+msgid "La note fausse"
+msgstr "The wrong note"
+
+msgid "La nuit tombe : les prédateurs sortent"
+msgstr "Night falls: predators come out"
+
+msgid "La saison est maigre. Rapporte de la viande pour les anciens et les petits."
+msgstr "The season is lean. Bring meat for the elders and the little ones."
+
+msgid "Labo (niveau %d) : %s"
+msgstr "Lab (level %d): %s"
+
+msgid "Labo : analyse lancée (%s)"
+msgstr "Lab: analysis started (%s)"
+
+msgid "Labo : analyse terminée, fiche complète (%s)"
+msgstr "Lab: analysis finished, entry complete (%s)"
+
+msgid "Labo avancé"
+msgstr "Advanced lab"
+
+msgid "Lance"
+msgstr "Spear"
+
+msgid "Lance de cuivre"
+msgstr "Copper spear"
+
+msgid "Lance de fer"
+msgstr "Iron spear"
+
+msgid "Langue"
+msgstr "Language"
+
+msgid "Le Muet"
+msgstr "The Mute"
+
+msgid "Le champ de force s'est éteint : plus d'énergie !"
+msgstr "The force field went out: no energy left!"
+
+msgid "Le champ de l'avant-poste s'est éteint : plus de charbon"
+msgstr "The outpost field went out: no charcoal left"
+
+msgid "Le clan chasse ce que la forêt donne, et rien de plus. Tu feras pareil sur nos terres."
+msgstr "The clan hunts what the forest gives, and nothing more. You will do the same on our land."
+
+msgid "Le clan mange grâce à toi, sang-chaud. Nous nous souviendrons."
+msgstr "The clan eats thanks to you, warm-blood. We will remember."
+
+msgid "Le jour se lève"
+msgstr "Day breaks"
+
+msgid "Le labo analyse déjà un échantillon"
+msgstr "The lab is already analysing a sample"
+
+msgid "Le labo est dans le vaisseau"
+msgstr "The lab is in the ship"
+
+msgid "Le nid est calme. Mais ce qui laissait des traces sans griffes n'était pas eux. Cherche dans les fougères les plus denses, quand la lumière baisse."
+msgstr "The nest is calm. But the clawless tracks were not theirs. Search the densest ferns when the light fades."
+
+msgid "Le poste est vide"
+msgstr "The station is empty"
+
+msgid "Le temps tourne : %s"
+msgstr "Time turns: %s"
+
+msgid "Les Résonants"
+msgstr "The Resonants"
+
+msgid "Les Sauriens"
+msgstr "The Saurians"
+
+msgid "Les carnets perdus"
+msgstr "The lost notebooks"
+
+msgid "Les grands mangeurs de chair laissent des traces dans la boue des berges. Je peux t'apprendre à les lire."
+msgstr "The great flesh-eaters leave tracks in the mud of the riverbanks. I can teach you to read them."
+
+msgid "Les modules s'installent à la console du vaisseau"
+msgstr "Modules are installed at the ship's console"
+
+msgid "Les monolithes ont soif de vert. Apporte des feuilles de cycas et des prêles."
+msgstr "The monoliths thirst for green. Bring cycad leaves and horsetails."
+
+msgid "Les petits chasseurs du plateau volent nos proies. Abats-en trois et le clan t'écoutera."
+msgstr "The small hunters of the plateau steal our prey. Bring down three and the clan will listen to you."
+
+msgid "Les pierres gardent la mémoire de ce qui a marché ici. Certaines mémoires marchent encore."
+msgstr "The stones keep the memory of what walked here. Some memories still walk."
+
+msgid "Les prédateurs évitent le feu. Garde le tien allumé si tu dors dehors."
+msgstr "Predators avoid fire. Keep yours lit if you sleep outside."
+
+msgid "Les Égarés"
+msgstr "The Stranded"
+
+msgid "Lingot de cuivre"
+msgstr "Copper ingot"
+
+msgid "Lingot de fer"
+msgstr "Iron ingot"
+
+msgid "Lystrosaurus"
+msgstr "Lystrosaurus"
+
+msgid "Mammaliaforme basal connu par un fragment crânien."
+msgstr "Basal mammaliaform known from a skull fragment."
+
+msgid "Mammaliaforme connu surtout par ses dents."
+msgstr "Mammaliaform known mostly from its teeth."
+
+msgid "Mammaliaforme à molaires complexes."
+msgstr "Mammaliaform with complex molars."
+
+msgid "Manger"
+msgstr "Eat"
+
+msgid "Manger : %s x%d"
+msgstr "Eat: %s x%d"
+
+msgid "Mangé : %s"
+msgstr "Ate: %s"
+
+msgid "Mastodonsaurus"
+msgstr "Mastodonsaurus"
+
+msgid "Merci. Les carnets parlaient aussi d'une bête cuirassée qui ne sort que quand le plateau est sous la pluie. Je n'y croyais pas."
+msgstr "Thank you. The notebooks also spoke of an armoured beast that only comes out when it rains on the plateau. I didn't believe it."
+
+msgid "Metoposaurus"
+msgstr "Metoposaurus"
+
+msgid "Mettre au travail mes dinos qui me suivent"
+msgstr "Put the dinos following me to work"
+
+msgid "Minerai de cuivre"
+msgstr "Copper ore"
+
+msgid "Minerai de fer"
+msgstr "Iron ore"
+
+msgid "Mixosaurus"
+msgstr "Mixosaurus"
+
+msgid "Module Champ étendu"
+msgstr "Extended field module"
+
+msgid "Module Générateur 1"
+msgstr "Generator 1 module"
+
+msgid "Module Générateur 2"
+msgstr "Generator 2 module"
+
+msgid "Module Infirmerie"
+msgstr "Infirmary module"
+
+msgid "Module Réservoir"
+msgstr "Tank module"
+
+msgid "Module d'analyse avancée"
+msgstr "Advanced analysis module"
+
+msgid "Module inconnu"
+msgstr "Unknown module"
+
+msgid "Module installé : %s"
+msgstr "Module installed: %s"
+
+msgid "Modules"
+msgstr "Modules"
+
+msgid "Modules (%d / %d installés)%s"
+msgstr "Modules (%d / %d installed)%s"
+
+msgid "Monde"
+msgstr "World"
+
+msgid "Monde en pause (personne de connecté)"
+msgstr "World paused (nobody connected)"
+
+msgid "Monde relancé"
+msgstr "World resumed"
+
+msgid "Monde « %s » chargé"
+msgstr "World “%s” loaded"
+
+msgid "Monde « %s », ère %s, %d joueur(s), %s"
+msgstr "World “%s”, era %s, %d player(s), %s"
+
+msgid "Morganucodon"
+msgstr "Morganucodon"
+
+msgid "Moyen"
+msgstr "Middle"
+
+msgid "Moyen–supérieur"
+msgstr "Middle–Late"
+
+msgid "Musique"
+msgstr "Music"
+
+msgid "Naufragés du temps : des humains d'expéditions ratées, venus de plusieurs époques."
+msgstr "Castaways of time: humans from failed expeditions, come from several eras."
+
+msgid "Ne t'approche pas des œufs. Ce sont les nôtres, et ceux des bêtes que nous protégeons."
+msgstr "Keep away from the eggs. They are ours, and those of the beasts we protect."
+
+msgid "Niveau %d / %d   rayon %d px   %s\nCharbon porté : %d"
+msgstr "Level %d / %d   radius %d px   %s\nCharcoal carried: %d"
+
+msgid "Niveau +"
+msgstr "Level +"
+
+msgid "Niveau -"
+msgstr "Level -"
+
+msgid "Niveau 4 du champ (600 px)"
+msgstr "Field level 4 (600 px)"
+
+msgid "Non"
+msgstr "No"
+
+msgid "Noor"
+msgstr "Noor"
+
+msgid "Nos anciens carnets décrivaient chaque bête du coin. Ils ont brûlé. Complète une fiche de Coelophysis, que je recopie tes notes."
+msgstr "Our old notebooks described every beast around here. They burned. Complete a Coelophysis entry so I can copy your notes."
+
+msgid "Nothosaurus"
+msgstr "Nothosaurus"
+
+msgid "Notre capsule s'est brisée en arrivant. On a construit le camp avec ce qu'il en restait."
+msgstr "Our capsule broke apart when we arrived. We built the camp from what was left of it."
+
+msgid "Nouveau monde « %s » (%s, graine %d)"
+msgstr "New world “%s” (%s, seed %d)"
+
+msgid "Nouvelle partie"
+msgstr "New game"
+
+msgid "Océans"
+msgstr "Oceans"
+
+msgid "Offrande au Postosuchus"
+msgstr "Offering to Postosuchus"
+
+msgid "Offrande aux pierres"
+msgstr "Offering to the stones"
+
+msgid "Omnivore probable"
+msgstr "Probably omnivore"
+
+msgid "Options"
+msgstr "Options"
+
+msgid "Ordre : %s"
+msgstr "Order: %s"
+
+msgid "Ordre aux dinos"
+msgstr "Order to dinos"
+
+msgid "Ornithosuchus"
+msgstr "Ornithosuchus"
+
+msgid "Oruk"
+msgstr "Oruk"
+
+msgid "Os"
+msgstr "Bone"
+
+msgid "Oui"
+msgstr "Yes"
+
+msgid "Ouvriers : %d / %d\nProduction : %s  (max %d)"
+msgstr "Workers: %d / %d\nProduction: %s  (max %d)"
+
+msgid "Palissade"
+msgstr "Palisade"
+
+msgid "Panphagia"
+msgstr "Panphagia"
+
+msgid "Parfait. Tiens, j'ai bricolé une balise de renvoi avec les restes : elle te sera plus utile qu'à moi."
+msgstr "Perfect. Here, I rigged a return beacon from the leftovers: it will be more use to you than to me."
+
+msgid "Partie sauvegardée"
+msgstr "Game saved"
+
+msgid "Pas assez d'énergie (%d nécessaires)"
+msgstr "Not enough energy (%d needed)"
+
+msgid "Pas assez d'énergie au vaisseau"
+msgstr "Not enough energy in the ship"
+
+msgid "Pas assez d'énergie au vaisseau (%d requis)"
+msgstr "Not enough energy in the ship (%d needed)"
+
+msgid "Pas de charbon sur toi"
+msgstr "You carry no charcoal"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Peteinosaurus"
+msgstr "Peteinosaurus"
+
+msgid "Petit aétosaure à plaques osseuses."
+msgstr "Small aetosaur with bony plates."
+
+msgid "Petit cynodonte proche des mammaliaformes."
+msgstr "Small cynodont close to the mammaliaforms."
+
+msgid "Petit dinosaure agile et léger."
+msgstr "Small, agile and light dinosaur."
+
+msgid "Petit dinosaure basal à dentition variée."
+msgstr "Small basal dinosaur with varied teeth."
+
+msgid "Petit ichthyosaure fuselé."
+msgstr "Small streamlined ichthyosaur."
+
+msgid "Petit mammaliaforme à dentition spécialisée."
+msgstr "Small mammaliaform with specialised teeth."
+
+msgid "Petit ptérosaure à longue queue."
+msgstr "Small long-tailed pterosaur."
+
+msgid "Petit sauropodomorphe à cou relativement long."
+msgstr "Small sauropodomorph with a fairly long neck."
+
+msgid "Petit sauroptérygien aquatique."
+msgstr "Small aquatic sauropterygian."
+
+msgid "Petite taille"
+msgstr "Small"
+
+msgid "Pierre"
+msgstr "Stone"
+
+msgid "Pierre de passage  [F]"
+msgstr "Passage stone  [F]"
+
+msgid "Pierre de passage (énergie du vaisseau)"
+msgstr "Passage stone (ship's energy)"
+
+msgid "Pierre de passage : "
+msgstr "Passage stone: "
+
+msgid "Pierre de passage activée : %s"
+msgstr "Passage stone activated: %s"
+
+msgid "Pierres"
+msgstr "Stones"
+
+msgid "Pierres de passage (%d énergie)"
+msgstr "Passage stones (%d energy)"
+
+msgid "Pioche de cuivre"
+msgstr "Copper pickaxe"
+
+msgid "Pioche en silex"
+msgstr "Flint pickaxe"
+
+msgid "Pièce d'épave"
+msgstr "Wreck part"
+
+msgid "Pièces de rechange"
+msgstr "Spare parts"
+
+msgid "Placerias"
+msgstr "Placerias"
+
+msgid "Placodonte à large carapace aplatie."
+msgstr "Placodont with a wide flattened shell."
+
+msgid "Placodus"
+msgstr "Placodus"
+
+msgid "Plage"
+msgstr "Beach"
+
+msgid "Plaine aride"
+msgstr "Arid plain"
+
+msgid "Plaine fluviale"
+msgstr "River plain"
+
+msgid "Plateosaurus"
+msgstr "Plateosaurus"
+
+msgid "Plateosaurus ancien"
+msgstr "Ancient Plateosaurus"
+
+msgid "Plein écran"
+msgstr "Fullscreen"
+
+msgid "Plus d'ancre de retour"
+msgstr "No return anchor left"
+
+msgid "Plus de munitions : %s"
+msgstr "Out of ammunition: %s"
+
+msgid "Plusieurs continents"
+msgstr "Several continents"
+
+msgid "Poings"
+msgstr "Fists"
+
+msgid "Pologne"
+msgstr "Poland"
+
+msgid "Ponts"
+msgstr "Bridges"
+
+msgid "Portail"
+msgstr "Gate"
+
+msgid "Poser : %s x%d"
+msgstr "Place: %s x%d"
+
+msgid "Poste de travail"
+msgstr "Work station"
+
+msgid "Poste de travail  [F]"
+msgstr "Work station  [F]"
+
+msgid "Poste de travail : %s pendant ton absence (%s)"
+msgstr "Work station: %s while you were away (%s)"
+
+msgid "Postosuchus"
+msgstr "Postosuchus"
+
+msgid "Posé : %s"
+msgstr "Placed: %s"
+
+msgid "Prendre la production"
+msgstr "Take the production"
+
+msgid "Prendre tout"
+msgstr "Take all"
+
+msgid "Preondactylus"
+msgstr "Preondactylus"
+
+msgid "Prestosuchus"
+msgstr "Prestosuchus"
+
+msgid "Proganochelys"
+msgstr "Proganochelys"
+
+msgid "Proterosuchus"
+msgstr "Proterosuchus"
+
+msgid "Prouver sa lance"
+msgstr "Prove your spear"
+
+msgid "Prédateur bipède aux mains griffues."
+msgstr "Bipedal predator with clawed hands."
+
+msgid "Prédateur terrestre de la lignée crocodilienne."
+msgstr "Land predator of the crocodile line."
+
+msgid "Préparation du sol"
+msgstr "Preparing the ground"
+
+msgid "Prêle"
+msgstr "Horsetail"
+
+msgid "Prêt : les joueurs peuvent se connecter"
+msgstr "Ready: players can connect"
+
+msgid "Pseudosuchien au crâne puissant."
+msgstr "Pseudosuchian with a powerful skull."
+
+msgid "Pseudosuchien aux dents recourbées."
+msgstr "Pseudosuchian with curved teeth."
+
+msgid "Pseudosuchien robuste aux grandes mâchoires."
+msgstr "Robust pseudosuchian with large jaws."
+
+msgid "Ptérosaure ancien de petite taille."
+msgstr "Small early pterosaur."
+
+msgid "Ptérosaure connu notamment par sa mandibule."
+msgstr "Pterosaur known mainly from its lower jaw."
+
+msgid "Ptérosaure à crête crânienne."
+msgstr "Pterosaur with a head crest."
+
+msgid "Ptérosaure à dents multicuspidées."
+msgstr "Pterosaur with multicusped teeth."
+
+msgid "Quand la lumière tombe sur le troisième monolithe, quelque chose s'éveille au loin."
+msgstr "When the light falls on the third monolith, something awakens far away."
+
+msgid "Quelque chose nage dans la rivière, que personne n'a vu (Le Muet, les Résonants)."
+msgstr "Something swims in the river that nobody has seen (The Mute, the Resonants)."
+
+msgid "Quelque chose rôde la nuit autour du nid. Ce n'est pas une bête que nous connaissons."
+msgstr "Something prowls around the nest at night. It is not a beast we know."
+
+msgid "Quitter"
+msgstr "Quit"
+
+msgid "Quête : "
+msgstr "Quest: "
+
+msgid "Quête acceptée : %s"
+msgstr "Quest accepted: %s"
+
+msgid "Quête terminée : %s"
+msgstr "Quest completed: %s"
+
+msgid "Quête terminée : %s (réputation %s : %d)"
+msgstr "Quest completed: %s (%s reputation: %d)"
+
+msgid "Quêtes en cours : "
+msgstr "Current quests: "
+
+msgid "Ragoût"
+msgstr "Stew"
+
+msgid "Rappeler mes dinos"
+msgstr "Recall my dinos"
+
+msgid "Rapporter : "
+msgstr "Bring: "
+
+msgid "Rapproche-toi du vaisseau pour utiliser le labo."
+msgstr "Get closer to the ship to use the lab."
+
+msgid "Rations d'expédition"
+msgstr "Expedition rations"
+
+msgid "Rauisuchus"
+msgstr "Rauisuchus"
+
+msgid "Recette encore inconnue"
+msgstr "Recipe still unknown"
+
+msgid "Reine des Coelophysis"
+msgstr "Coelophysis Queen"
+
+msgid "Rejoindre"
+msgstr "Join"
+
+msgid "Rejoindre un ami (adresse IP)"
+msgstr "Join a friend (IP address)"
+
+msgid "Relief"
+msgstr "Relief"
+
+msgid "Rendre : "
+msgstr "Hand in: "
+
+msgid "Renversé !"
+msgstr "Knocked over!"
+
+msgid "Reprendre"
+msgstr "Resume"
+
+msgid "Reptile côtier au cou exceptionnellement long."
+msgstr "Coastal reptile with an exceptionally long neck."
+
+msgid "Reptile marin aux dents broyeuses de coquilles."
+msgstr "Marine reptile with shell-crushing teeth."
+
+msgid "Reptile marin à mâchoire en forme de marteau."
+msgstr "Marine reptile with a hammer-shaped jaw."
+
+msgid "Ressources"
+msgstr "Resources"
+
+msgid "Rhynchosaure à bec et mâchoires broyeuses."
+msgstr "Beaked rhynchosaur with crushing jaws."
+
+msgid "Rien à démonter"
+msgstr "Nothing to dismantle"
+
+msgid "Rien à déposer (ou réserve pleine)"
+msgstr "Nothing to drop off (or the tank is full)"
+
+msgid "Rien à manger"
+msgstr "Nothing to eat"
+
+msgid "Rien à utiliser"
+msgstr "Nothing to use"
+
+msgid "Rivières"
+msgstr "Rivers"
+
+msgid "Récolté au poste : %d objets"
+msgstr "Collected from the station: %d items"
+
+msgid "Régime débattu"
+msgstr "Debated diet"
+
+msgid "Réputation : "
+msgstr "Reputation: "
+
+msgid "Réserve pleine"
+msgstr "Tank full"
+
+msgid "Réservoir"
+msgstr "Tank"
+
+msgid "S'il me manquait quelques pièces, je pourrais peut-être faire repartir la balise de secours."
+msgstr "If I had a few parts, I might get the emergency beacon going again."
+
+msgid "Saison humide"
+msgstr "Wet season"
+
+msgid "Saison sèche"
+msgstr "Dry season"
+
+msgid "Sang-chaud. Tu marches fort, mais tu regardes bien. C'est rare."
+msgstr "Warm-blood. You walk heavily, but you look well. That is rare."
+
+msgid "Saturnalia"
+msgstr "Saturnalia"
+
+msgid "Sauropodomorphe basal à dents différenciées."
+msgstr "Basal sauropodomorph with differentiated teeth."
+
+msgid "Sauropodomorphe à long cou, principalement bipède."
+msgstr "Long-necked sauropodomorph, mainly bipedal."
+
+msgid "Sauroptérygien piscivore à long cou."
+msgstr "Long-necked fish-eating sauropterygian."
+
+msgid "Saurosuchus"
+msgstr "Saurosuchus"
+
+msgid "Saut refusé (%d pour, %d contre)"
+msgstr "Jump refused (%d for, %d against)"
+
+msgid "Saut vers le %s dans %d secondes : tout le monde à bord !"
+msgstr "Jump to the %s in %d seconds: everyone aboard!"
+
+msgid "Sauvegarder"
+msgstr "Save"
+
+msgid "Sauvegardé"
+msgstr "Saved"
+
+msgid "Sclerocormus"
+msgstr "Sclerocormus"
+
+msgid "Selle"
+msgstr "Saddle"
+
+msgid "Sentiers"
+msgstr "Paths"
+
+msgid "Serveur dédié %s : monde « %s », port %d, %d joueurs max, mot de passe %s, pause si vide : %s (config : %s)"
+msgstr "Dedicated server %s: world “%s”, port %d, %d players max, password %s, pause when empty: %s (config: %s)"
+
+msgid "Session %s (id %d)"
+msgstr "Session %s (id %d)"
+
+msgid "Shonisaurus"
+msgstr "Shonisaurus"
+
+msgid "Silence au nid"
+msgstr "Silence at the nest"
+
+msgid "Smok wawelski"
+msgstr "Smok wawelski"
+
+msgid "Son"
+msgstr "Sound"
+
+msgid "Soute (commune)"
+msgstr "Hold (shared)"
+
+msgid "Ssarak"
+msgstr "Ssarak"
+
+msgid "Staurikosaurus"
+msgstr "Staurikosaurus"
+
+msgid "Suisse"
+msgstr "Switzerland"
+
+msgid "Suite"
+msgstr "Next"
+
+msgid "Supérieur"
+msgstr "Late"
+
+msgid "Supérieur–Jurassique"
+msgstr "Late–Jurassic"
+
+msgid "Synchronisation verticale"
+msgstr "Vertical sync"
+
+msgid "Séchoir à peaux"
+msgstr "Hide rack"
+
+msgid "Table d'alchimie"
+msgstr "Alchemy table"
+
+msgid "Tanystropheus"
+msgstr "Tanystropheus"
+
+msgid "Temnospondyle géant à grandes défenses mandibulaires."
+msgstr "Giant temnospondyl with large lower-jaw tusks."
+
+msgid "Théropode léger au museau étroit."
+msgstr "Light theropod with a narrow snout."
+
+msgid "Tomás Ibarra"
+msgstr "Tomás Ibarra"
+
+msgid "Tortue ancienne à carapace complète et cou non rétractile."
+msgstr "Early turtle with a complete shell and a neck that does not retract."
+
+msgid "Touches"
+msgstr "Keys"
+
+msgid "Touches (clique puis appuie sur la nouvelle touche) et manette"
+msgstr "Keys (click, then press the new key) and gamepad"
+
+msgid "Tout ce qui vit ici n'est pas né ici. Cherche ce qui n'a pas sa place."
+msgstr "Not everything that lives here was born here. Look for what does not belong."
+
+msgid "Tout déposer"
+msgstr "Drop off everything"
+
+msgid "Tout déposer au coffre"
+msgstr "Put everything in the chest"
+
+msgid "Trias"
+msgstr "Triassic"
+
+msgid "Trop près d'un autre avant-poste"
+msgstr "Too close to another outpost"
+
+msgid "Trop près du vaisseau : un avant-poste se pose à plus de %d px"
+msgstr "Too close to the ship: an outpost goes more than %d px away"
+
+msgid "Trophée d'élite"
+msgstr "Elite trophy"
+
+msgid "Très grand prédateur connu par des restes incomplets."
+msgstr "Very large predator known from incomplete remains."
+
+msgid "Tu descends de ta monture"
+msgstr "You get off your mount"
+
+msgid "Tu es déjà au vaisseau"
+msgstr "You are already at the ship"
+
+msgid "Tu les entends maintenant. Bien. Les pierres t'acceptent."
+msgstr "You hear them now. Good. The stones accept you."
+
+msgid "Tu n'as pas faim"
+msgstr "You are not hungry"
+
+msgid "Tu tiens ta lance comme un petit, mais tu frappes juste. Le clan te tolère."
+msgstr "You hold your spear like a hatchling, but you strike true. The clan tolerates you."
+
+msgid "Tu viens d'un temps qui n'existe pas encore. Nous l'entendons sur toi, comme une note fausse."
+msgstr "You come from a time that does not exist yet. We hear it on you, like a wrong note."
+
+msgid "Tu y es déjà"
+msgstr "You are already there"
+
+msgid "Tu étudies les bêtes ? Alors on pourra s'entendre. Reviens me voir quand tu seras installé."
+msgstr "You study the beasts? Then we will get along. Come and see me once you have settled in."
+
+msgid "Téléportation annulée"
+msgstr "Teleport cancelled"
+
+msgid "Téléportation annulée : tu as bougé"
+msgstr "Teleport cancelled: you moved"
+
+msgid "Téléportation interrompue : tu as été touché"
+msgstr "Teleport interrupted: you were hit"
+
+msgid "Téléportation vers %s dans %d s : ne bouge pas"
+msgstr "Teleporting to %s in %d s: don't move"
+
+msgid "Un boss est déjà là"
+msgstr "A boss is already here"
+
+msgid "Un peuple reptilien intelligent, gardien des forêts de fougères."
+msgstr "An intelligent reptilian people, guardians of the fern forests."
+
+msgid "Un repaire : %s rôde ici"
+msgstr "A lair: %s prowls here"
+
+msgid "Un saut est déjà en préparation"
+msgstr "A jump is already being prepared"
+
+msgid "Une bête au cou immense boit à la rivière à l'aube (Noor, les Égarés)."
+msgstr "A beast with a huge neck drinks at the river at dawn (Noor, the Stranded)."
+
+msgid "Une bête cuirassée ne sort que quand il pleut sur le plateau (carnets des Égarés)."
+msgstr "An armoured beast only comes out when it rains on the plateau (notebooks of the Stranded)."
+
+msgid "Une chasse se prépare. Si tu veux en être, prouve d'abord que tu sais tenir une lance."
+msgstr "A hunt is being prepared. If you want to join, first prove you can hold a spear."
+
+msgid "Une créature d'un autre temps dort sous le plateau, là où les pierres sont les plus hautes (Fil-d'Heure, les Résonants)."
+msgstr "A creature from another time sleeps under the plateau, where the stones stand highest (Time-Thread, the Resonants)."
+
+msgid "Utiliser / monter"
+msgstr "Use / ride"
+
+msgid "Vaisseau"
+msgstr "Ship"
+
+msgid "Vaisseau  [F]"
+msgstr "Ship  [F]"
+
+msgid "Vethi"
+msgstr "Vethi"
+
+msgid "Viande"
+msgstr "Meat"
+
+msgid "Viande grillée"
+msgstr "Grilled meat"
+
+msgid "Viande pour le clan"
+msgstr "Meat for the clan"
+
+msgid "Vide"
+msgstr "Empty"
+
+msgid "Vieux Fasolasuchus"
+msgstr "Old Fasolasuchus"
+
+msgid "Volume général"
+msgstr "Master volume"
+
+msgid "Vote de saut"
+msgstr "Jump vote"
+
+msgid "Vote de saut vers le %s  (%d s)"
+msgstr "Vote to jump to the %s  (%d s)"
+
+msgid "Vote envoyé, en attente des autres..."
+msgstr "Vote sent, waiting for the others..."
+
+msgid "Voyager (saut : %d énergie, vote du groupe)"
+msgstr "Travel (jump: %d energy, group vote)"
+
+msgid "Voyager vers (%d énergie du vaisseau, 3 s sans bouger) :"
+msgstr "Travel to (%d ship energy, 3 s without moving):"
+
+msgid "[%s] fermer"
+msgstr "[%s] close"
+
+msgid "[A] utiliser   [LB] actions   [croix] fenêtres   [Start] menu   (tous les boutons : Pause > Touches)"
+msgstr "[A] use   [LB] actions   [D-pad] windows   [Start] menu   (all buttons: Pause > Keys)"
+
+msgid "[F] utiliser   [C] fabriquer   [I] inventaire   [J] journal   [M] carte   [Échap] menu et touches"
+msgstr "[F] use   [C] craft   [I] inventory   [J] journal   [M] map   [Esc] menu and keys"
+
+msgid "actif"
+msgstr "active"
+
+msgid "adresse invalide"
+msgstr "invalid address"
+
+msgid "allié"
+msgstr "ally"
+
+msgid "ami"
+msgstr "friend"
+
+msgid "analyse de %s, %d %% (reste %d:%02d)"
+msgstr "analysing %s, %d %% (%d:%02d left)"
+
+msgid "ancien"
+msgstr "elder"
+
+msgid "ancien du clan"
+msgstr "clan elder"
+
+msgid "apprivoisable (%s)"
+msgstr "tameable (%s)"
+
+msgid "apprivoisé"
+msgstr "tamed"
+
+msgid "arène du gardien"
+msgstr "guardian's arena"
+
+msgid "attaquer"
+msgstr "attack"
+
+msgid "attaquer ma cible"
+msgstr "attack my target"
+
+msgid "aube"
+msgstr "dawn"
+
+msgid "aucun rôle"
+msgstr "no role"
+
+msgid "base"
+msgstr "base"
+
+msgid "carnivore"
+msgstr "carnivore"
+
+msgid "chantier"
+msgstr "builder"
+
+msgid "chasse"
+msgstr "hunt"
+
+msgid "chasseuse"
+msgstr "huntress"
+
+msgid "cheffe du camp"
+msgstr "camp leader"
+
+msgid "combat"
+msgstr "combat"
+
+msgid "complet"
+msgstr "complete"
+
+msgid "connexion impossible"
+msgstr "cannot connect"
+
+msgid "connexion refusée"
+msgstr "connection refused"
+
+msgid "consommation %d/min"
+msgstr "uses %d/min"
+
+msgid "croix bas"
+msgstr "D-pad down"
+
+msgid "croix droite"
+msgstr "D-pad right"
+
+msgid "croix gauche"
+msgstr "D-pad left"
+
+msgid "croix haut"
+msgstr "D-pad up"
+
+msgid "crépuscule"
+msgstr "dusk"
+
+msgid "cuirassé"
+msgstr "armoured"
+
+msgid "dans les airs"
+msgstr "in the air"
+
+msgid "en marche"
+msgstr "running"
+
+msgid "en pause"
+msgstr "paused"
+
+msgid "enragé"
+msgstr "enraged"
+
+msgid "exploration"
+msgstr "exploration"
+
+msgid "gardien du nid"
+msgstr "nest guardian"
+
+msgid "gardé, %d %% perdu"
+msgstr "kept, %d %% lost"
+
+msgid "guetteuse"
+msgstr "lookout"
+
+msgid "herbivore"
+msgstr "herbivore"
+
+msgid "hostile"
+msgstr "hostile"
+
+msgid "hôte"
+msgstr "host"
+
+msgid "hôte déconnecté"
+msgstr "host disconnected"
+
+msgid "il faut : "
+msgstr "needs: "
+
+msgid "impossible d'ouvrir le port %d"
+msgstr "cannot open port %d"
+
+msgid "inconnu"
+msgstr "unknown"
+
+msgid "installé"
+msgstr "installed"
+
+msgid "jour"
+msgstr "day"
+
+msgid "jusqu'à 10 m ou plus"
+msgstr "up to 10 m or more"
+
+msgid "jusqu'à 6 m"
+msgstr "up to 6 m"
+
+msgid "l'hôte prépare encore la carte, réessaie dans un instant"
+msgstr "the host is still preparing the map, try again in a moment"
+
+msgid "le vaisseau"
+msgstr "the ship"
+
+msgid "lieu secret"
+msgstr "secret place"
+
+msgid "monture"
+msgstr "mount"
+
+msgid "mot de passe incorrect"
+msgstr "wrong password"
+
+msgid "mécanicien"
+msgstr "mechanic"
+
+msgid "ne s'apprivoise pas"
+msgstr "cannot be tamed"
+
+msgid "nocturne"
+msgstr "nocturnal"
+
+msgid "nuit"
+msgstr "night"
+
+msgid "observé"
+msgstr "observed"
+
+msgid "océan"
+msgstr "ocean"
+
+msgid "piscivore"
+msgstr "piscivore"
+
+msgid "prototype - titre provisoire"
+msgstr "prototype - working title"
+
+msgid "protégé par l'enclos"
+msgstr "protected by the enclosure"
+
+msgid "recette de l'armure de cuir clouté"
+msgstr "studded leather armour recipe"
+
+msgid "recette à découvrir"
+msgstr "recipe to discover"
+
+msgid "recette à venir"
+msgstr "recipe coming later"
+
+msgid "refusé par l'hôte : "
+msgstr "refused by the host: "
+
+msgid "repos (personne autour)"
+msgstr "resting (nobody around)"
+
+msgid "rester"
+msgstr "stay"
+
+msgid "rester ici"
+msgstr "stay here"
+
+msgid "rien pour l'instant"
+msgstr "nothing for now"
+
+msgid "rivières et étangs"
+msgstr "rivers and ponds"
+
+msgid "récolte"
+msgstr "gathering"
+
+msgid "rôles : "
+msgstr "roles: "
+
+msgid "serveur plein"
+msgstr "server full"
+
+msgid "stable"
+msgstr "stable"
+
+msgid "stick gauche"
+msgstr "left stick"
+
+msgid "suivre"
+msgstr "follow"
+
+msgid "taille incertaine"
+msgstr "uncertain size"
+
+msgid "toléré"
+msgstr "tolerated"
+
+msgid "veille"
+msgstr "standby"
+
+msgid "veilleuse"
+msgstr "night watcher"
+
+msgid "version différente (serveur %s, toi %s)"
+msgstr "different version (server %s, you %s)"
+
+msgid "voix des pierres"
+msgstr "voice of the stones"
+
+msgid "À la main"
+msgstr "By hand"
+
+msgid "Échantillon : "
+msgstr "Sample: "
+
+msgid "Échantillon : Allosaurus"
+msgstr "Sample: Allosaurus"
+
+msgid "Échantillon : Brachiosaurus"
+msgstr "Sample: Brachiosaurus"
+
+msgid "Échantillon : Coelophysis"
+msgstr "Sample: Coelophysis"
+
+msgid "Échantillon : Desmatosuchus"
+msgstr "Sample: Desmatosuchus"
+
+msgid "Échantillon : Dilophosaurus"
+msgstr "Sample: Dilophosaurus"
+
+msgid "Échantillon : Eoraptor"
+msgstr "Sample: Eoraptor"
+
+msgid "Échantillon : Herrerasaurus"
+msgstr "Sample: Herrerasaurus"
+
+msgid "Échantillon : Plateosaurus"
+msgstr "Sample: Plateosaurus"
+
+msgid "Échantillon : Postosuchus géant"
+msgstr "Sample: giant Postosuchus"
+
+msgid "Échantillon : Stegosaurus"
+msgstr "Sample: Stegosaurus"
+
+msgid "Échec de la sauvegarde (%s)"
+msgstr "Save failed (%s)"
+
+msgid "Écosse"
+msgstr "Scotland"
+
+msgid "Écoute ce qui marche ici. Observe la bête cuirassée du plateau et le petit voleur des forêts."
+msgstr "Listen to what walks here. Observe the armoured beast of the plateau and the little thief of the forests."
+
+msgid "Énergie insuffisante pour le saut (%d requis)"
+msgstr "Not enough energy for the jump (%d needed)"
+
+msgid "Énergie max 250"
+msgstr "Max energy 250"
+
+msgid "Épée de cuivre"
+msgstr "Copper sword"
+
+msgid "Épée de fer"
+msgstr "Iron sword"
+
+msgid "Épée en silex"
+msgstr "Flint sword"
+
+msgid "Établi"
+msgstr "Workbench"
+
+msgid "États-Unis"
+msgstr "United States"
+
+msgid "éteint"
+msgstr "off"
+
+msgid "libre"
+msgstr "free"
+
+msgid "vide"
+msgstr "empty"
+

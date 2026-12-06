@@ -45,8 +45,9 @@ static func food(id: String) -> Dictionary:
 	return items().get(id, {}).get("food", {})
 
 
+## Name of an item in the player's language.
 static func item_name(id: StringName) -> String:
-	return items().get(String(id), {}).get("name", String(id))
+	return Lang.t(items().get(String(id), {}).get("name", String(id)))
 
 
 static func recipe_for_key(key: int) -> String:
@@ -80,7 +81,7 @@ static func recipe_station(recipe_id: String) -> String:
 
 
 static func station_name(station: String) -> String:
-	return "À la main" if station == "" else structures().get(station, {}).get("name", station)
+	return Lang.t("À la main" if station == "" else structures().get(station, {}).get("name", station))
 
 
 
@@ -91,4 +92,4 @@ static func eras_index() -> Dictionary:
 
 static func era_name(id: String) -> String:
 	var f := FileAccess.open("res://data/eras/%s.json" % id, FileAccess.READ)
-	return JSON.parse_string(f.get_as_text())["name"] if f else id
+	return Lang.t(JSON.parse_string(f.get_as_text())["name"]) if f else id
