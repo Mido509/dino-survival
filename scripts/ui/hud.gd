@@ -202,10 +202,13 @@ func refresh(me: Player, world: Node) -> void:
 			_refresh_talk_quests(me, world)
 	# boss
 	var bosses := world.get_tree().get_nodes_in_group("bosses")
+	for m in world.get_tree().get_nodes_in_group("minibosses"):   # a mini-boss close by gets the bar too
+		if not (m as Dino).is_tamed() and (m as Node2D).position.distance_to(me.position) < 400.0:
+			bosses.append(m)
 	boss_box.visible = not bosses.is_empty()
 	if not bosses.is_empty():
 		var b := bosses[0] as Dino
-		boss_name.text = b.species.display_name
+		boss_name.text = b.shown_name() if b.is_mini() else b.species.display_name
 		boss_bar.max_value = b.health.max_health
 		boss_bar.value = b.health.current_health
 	# allies

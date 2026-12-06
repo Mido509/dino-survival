@@ -65,9 +65,10 @@
       "tier": 2,
       "item": "module_infirmerie",
       "effect": {
-        "ally_heal_factor": 2
+        "ally_heal_factor": 2,
+        "ko_recovery_factor": 2
       },
-      "text": "Alliés soignés deux fois plus vite dans le champ"
+      "text": "Alliés soignés deux fois plus vite dans le champ, remis sur pied deux fois plus vite après un K.O."
     },
     "labo_avance": {
       "name": "Labo avancé",

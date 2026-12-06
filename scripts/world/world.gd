@@ -155,8 +155,13 @@ func _build_scene() -> void:
 	dino_spawner.name = "DinoSpawner"
 	dino_spawner.spawn_path = NodePath("../Dinos")
 	dino_spawner.spawn_function = func(data: Array) -> Node:
-		var d: Dino = (Boss.new() if data.size() > 3 and data[3] == "boss" else Dino.new()).setup(data[0], StringName(data[1]))
+		var extra := String(data[3]) if data.size() > 3 else ""
+		var d: Dino = (Boss.new() if extra == "boss" else MiniBoss.new() if extra.begins_with("mini:") else Dino.new()).setup(data[0], StringName(data[1]))
+		if d is MiniBoss:
+			(d as MiniBoss).kind = extra.get_slice(":", 1)
 		d.position = data[2]
+		if data.size() > 3 and String(data[3]).begins_with("elite:"):
+			d.elite = String(data[3]).get_slice(":", 1)
 		return d
 	add_child(dino_spawner)
 	structures_root = Node2D.new()
@@ -882,6 +887,9 @@ func _handle_cmdline() -> void:
 			add_child(preload("res://scripts/world/test_bot_outpost.gd").new())
 		elif a == "--bot=weapons":
 			add_child(preload("res://scripts/world/test_bot_weapons.gd").new())
+		elif a.begins_with("--bot=") and ResourceLoader.exists("res://scripts/world/test_bot_%s.gd" % a.get_slice("=", 1)):
+			# newer test bots: --bot=NAME loads scripts/world/test_bot_NAME.gd (it sets its own report_tag)
+			add_child(load("res://scripts/world/test_bot_%s.gd" % a.get_slice("=", 1)).new())
 		elif a.begins_with("--give=") and OS.is_debug_build():
 			# test/debug only: items given to every player on arrival, e.g. --give=gourdin:1,fleche:10
 			for pair in a.get_slice("=", 1).split(","):
@@ -1129,7 +1137,13 @@ func _on_player_left(peer_id: int) -> void:
 ## Host only. Spawns a tamed dino from its record.
 func _spawn_tamed(rec: DinoRecord, pos: Vector2, order: int, hp: float, peer_id: int) -> Dino:
 	_dino_counter += 1
-	var d: Dino = dino_spawner.spawn(["D%d" % _dino_counter, String(rec.species_id), pos])
+	var data := ["D%d" % _dino_counter, String(rec.species_id), pos]
+	for t in rec.traits:
+		if String(t).begins_with("elite_"):
+			data.append("elite:" + String(t).trim_prefix("elite_"))
+		elif String(t).begins_with("mini_"):
+			data.append("mini:" + String(t).trim_prefix("mini_"))
+	var d: Dino = dino_spawner.spawn(data)
 	d.become_tamed(peer_id, rec)
 	if hp > 0.0:
 		d.health.current_health = hp
@@ -1233,7 +1247,7 @@ func _load_era(target: String, state: Dictionary) -> void:
 		node._respawn_t = float(n["respawn_t"])
 		node.depleted = bool(n["depleted"])
 	for w in state.get("wild", []):
-		var d := spawn_wild(StringName(w["species"]), SaveGame.a2v(w["pos"]))
+		var d := spawn_wild(StringName(w["species"]), SaveGame.a2v(w["pos"]), String(w.get("elite", "")))
 		d.health.current_health = float(w["hp"])
 
 
@@ -1497,9 +1511,45 @@ func is_enclosed(pos: Vector2) -> Dictionary:
 
 
 ## Host only. Spawns one wild creature.
-func spawn_wild(sid: StringName, pos: Vector2) -> Dino:
+func spawn_wild(sid: StringName, pos: Vector2, elite := "") -> Dino:
 	_dino_counter += 1
-	return dino_spawner.spawn(["D%d" % _dino_counter, String(sid), pos.clamp(Vector2(20, 20), world_size - Vector2(20, 20))])
+	var data := ["D%d" % _dino_counter, String(sid), pos.clamp(Vector2(20, 20), world_size - Vector2(20, 20))]
+	if elite != "":
+		data.append("elite:" + elite)
+	return dino_spawner.spawn(data)
+
+
+## Host. Ordinary wild spawn that may turn out to be an elite (data/fauna.json, elites).
+func spawn_wild_rolled(sid: StringName, pos: Vector2) -> Dino:
+	var sp: SpeciesData = load("res://data/species/%s.tres" % sid)
+	return spawn_wild(sid, pos, Dino.roll_elite(sp, pos.distance_to(ship_position()), clock.is_night(), randf(), randf()))
+
+
+var _group_counter := 0
+
+
+## Host. A wild spawn with its herd or pack around it (data/fauna.json, groups). Returns how many came.
+func spawn_wild_group(sid: StringName, pos: Vector2) -> int:
+	var lead := spawn_wild_rolled(sid, pos)
+	var span := Dino.group_size(String(sid))
+	var g: Dictionary = GameData.fauna().get("groups", {})
+	if g.get("pack", {}).has(String(sid)) and pos.distance_to(ship_position()) < float(g.get("pack_min_ship_distance", 1500)):
+		span = []   # no pack around the ship in the first hours: a lone hunter
+	if span.is_empty():
+		return 1
+	_group_counter += 1
+	lead.group_id = _group_counter
+	var n := randi_range(int(span[0]), int(span[1]))
+	var placed := 1
+	for i in n - 1:
+		var p := pos + Vector2.from_angle(randf() * TAU) * randf_range(18, 45)
+		if biomes and not biomes.walkable_at(p):
+			continue
+		var d := spawn_wild(sid, p)   # the members are ordinary: only one elite per group at most
+		d.group_id = _group_counter
+		d._leader = lead
+		placed += 1
+	return placed
 
 
 ## Structured maps: wildlife lives around the players. Far dinos are removed,
@@ -1538,8 +1588,7 @@ func _wildlife_bubble() -> void:
 			var weights := spawn_weights(biomes.biome(biomes.biome_at(pos)).get("species", {}), pos)
 			if weights.is_empty():
 				continue
-			spawn_wild(StringName(BiomeMap.weighted_pick(weights, rng)), pos)
-			near += 1
+			near += spawn_wild_group(StringName(BiomeMap.weighted_pick(weights, rng)), pos)
 		_spawn_habitat(p, players, rng, "water_species", "water_per_player", SpeciesData.Habitat.WATER)
 		_spawn_habitat(p, players, rng, "air_species", "air_per_player", SpeciesData.Habitat.AIR)
 		_spawn_habitat(p, players, rng, "ocean_species", "ocean_per_player", SpeciesData.Habitat.OCEAN)
@@ -2261,6 +2310,8 @@ func _physics_process(delta: float) -> void:
 	_tick_waystones(delta)
 	_tick_exploration(delta)
 	_tick_outposts(delta)
+	_tick_ko(delta)
+	_tick_lairs(delta)
 	if not _vote.is_empty():
 		_vote["t_left"] -= delta
 		if _vote["t_left"] <= 0.0:
@@ -2295,6 +2346,173 @@ func _update_field_mode() -> void:
 func store_in_ship(rec: DinoRecord) -> void:
 	if rec:
 		ship_storage.append(rec)
+
+
+## Seconds a knocked-out ally rests in the ship, shortened by the infirmary (ko_recovery_factor).
+func ko_recovery_time() -> float:
+	var best := 1.0
+	for m in field.installed:
+		best = maxf(best, float(field.module_def(m).get("effect", {}).get("ko_recovery_factor", 1)))
+	return float(GameData.fauna().get("allies", {}).get("ko_recovery_s", 300)) / best
+
+
+## Host only. A tamed dino was knocked out: it goes back to the ship and rests.
+func knocked_out_ally(d: Dino) -> void:
+	var rec := d.record
+	rec.stasis = "ko"
+	rec.health = -1.0
+	rec.ko_left = ko_recovery_time()
+	store_in_ship(rec)
+	notify.rpc("%s est K.O. : retour au vaisseau, sur pied dans %d min %02d s" % [d.species.display_name, int(rec.ko_left) / 60, int(rec.ko_left) % 60])
+
+
+## Mini-boss lairs (#223): kind -> world position, found once per map from the seed (no save needed).
+var _lairs := {}
+var _lairs_t := 0.0
+var _lairs_announced := {}
+
+
+## Lair of each mini-boss of data/fauna.json. A cell of the right kind past min_ship_distance
+## (halved again and again on small maps that have none that far).
+func lairs() -> Dictionary:
+	if not _lairs.is_empty() or biomes == null or biomes.gen == null:
+		return _lairs
+	var g: MapGen = biomes.gen
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world_seed + 77
+	for kind in MiniBoss.defs():
+		var def = MiniBoss.defs()[kind]
+		if not def is Dictionary:
+			continue
+		var min_d := float(def.get("min_ship_distance", 3000))
+		var found := Vector2.INF
+		while found == Vector2.INF and min_d > 200.0:
+			for i in 4000:
+				var c := Vector2i(rng.randi_range(MapGen.EDGE_CELLS + 2, g.cells.x - MapGen.EDGE_CELLS - 3), rng.randi_range(MapGen.EDGE_CELLS + 2, g.cells.y - MapGen.EDGE_CELLS - 3))
+				var pos := g.world_of(c)
+				if pos.distance_to(ship_position()) < min_d or not lair_cell_ok(String(def.get("lair", "")), c):
+					continue
+				if not g.settlement_at(pos, 20.0 * MapGen.CELL).is_empty() or _lairs.values().any(func(o): return o.distance_to(pos) < 1500.0):
+					continue
+				found = pos
+				break
+			min_d *= 0.5
+		if found != Vector2.INF:
+			_lairs[kind] = found
+	return _lairs
+
+
+## Is this cell a lair of that kind? arid plain, river bank (water within 4 cells), dense forest.
+func lair_cell_ok(lair: String, c: Vector2i) -> bool:
+	var g: MapGen = biomes.gen
+	var i := g.idx(c)
+	if not g.walkable(c) or g.village[i] == 1 or g.river[i] != 0:
+		return false
+	match lair:
+		"arid":
+			return g.biome[i] == MapGen.ARID
+		"dense":
+			return g.dense[i] == 1
+		"ford":
+			if g.biome[i] != MapGen.BANKS:
+				return false
+			for y in range(-4, 5):
+				for x in range(-4, 5):
+					var n := c + Vector2i(x, y)
+					if g.inside(n) and g.river[g.idx(n)] >= 1 and g.river[g.idx(n)] <= 3:
+						return true   # river water, ford or bridge: somewhere to dive
+			return false
+	return false
+
+
+## The mini-boss of a lair, if it is out.
+func miniboss_alive(kind: String) -> MiniBoss:
+	for d in get_tree().get_nodes_in_group("minibosses"):
+		var m := d as MiniBoss
+		if m.kind == kind and not m.is_tamed() and not m.is_queued_for_deletion():
+			return m
+	return null
+
+
+## Host. A mini-boss shows up in its lair when a player comes near, until it is beaten (or tamed).
+func _tick_lairs(delta: float) -> void:
+	_lairs_t -= delta
+	if _lairs_t > 0.0 or not res_field:
+		return
+	_lairs_t = 2.0
+	var range_px := float(GameData.fauna().get("minibosses", {}).get("appear_range", 900))
+	var l := lairs()
+	for kind in l:
+		var def: Dictionary = MiniBoss.defs()[kind]
+		if bosses_defeated.has(String(def["id"])) or miniboss_alive(kind):
+			continue
+		var near := players_root.get_children().filter(func(p): return (p as Node2D).position.distance_to(l[kind]) < range_px)
+		if near.is_empty():
+			continue
+		spawn_miniboss(kind)
+		for p in near:
+			if not _lairs_announced.has(kind):
+				notify.rpc_id((p as Player).peer_id, "Un repaire : %s rôde ici" % def["name"])
+		_lairs_announced[kind] = true
+
+
+## Host. Spawns a mini-boss in its lair, with its pack or herd.
+func spawn_miniboss(kind: String) -> MiniBoss:
+	var def: Dictionary = MiniBoss.defs()[kind]
+	var pos: Vector2 = lairs().get(kind, ship_position() + Vector2(400, 0))
+	_dino_counter += 1
+	var m: MiniBoss = dino_spawner.spawn(["M%d" % _dino_counter, String(def["species"]), pos, "mini:" + kind])
+	_group_counter += 1
+	m.group_id = _group_counter
+	for i in int(def.get("pack", def.get("herd", 0))):
+		var d := spawn_wild(StringName(def["species"]), pos + Vector2.from_angle(randf() * TAU) * randf_range(30, 60))
+		d.group_id = m.group_id
+		d._leader = m
+	return m
+
+
+## Host. A mini-boss was beaten (killed) or tamed: rewards for every connected player, never comes back.
+func on_miniboss_done(kind: String, killed: bool) -> void:
+	var def: Dictionary = MiniBoss.defs().get(kind, {})
+	var id := String(def.get("id", kind))
+	if not bosses_defeated.has(id):
+		bosses_defeated.append(id)
+	_sync_progress.rpc(bosses_defeated)
+	var rewards: Dictionary = def.get("rewards", {})
+	var got: Array[String] = []
+	for item in rewards:
+		got.append("%d %s" % [int(rewards[item]), GameData.item_name(StringName(item))])
+	for p in players_root.get_children():
+		for item in rewards:
+			(p as Player).give(item, int(rewards[item]))
+	var what := "vaincu" if killed else "apprivoisé"
+	var text := "%s %s ! Chacun reçoit : %s" % [def.get("name", kind), what, ", ".join(got)]
+	if def.has("unlock_text"):
+		text += ". Nouvelle %s" % def["unlock_text"]
+	notify.rpc(text)
+	save_world()
+
+
+## Host only. Knocked-out allies recover in the ship, then wait beside it (owner online)
+## or stay in the ship until their owner comes back.
+func _tick_ko(delta: float) -> void:
+	for rec in ship_storage.duplicate():
+		if rec.stasis != "ko":
+			continue
+		rec.ko_left -= delta
+		if rec.ko_left > 0.0:
+			continue
+		rec.ko_left = 0.0
+		var peer := _peer_of(rec.owner_stable_id)
+		if peer <= 0:
+			rec.stasis = "owner_away"   # comes out when its owner joins
+			continue
+		ship_storage.erase(rec)
+		rec.stasis = ""
+		var pos := ship_position() + Vector2(randf_range(-30, 30), randf_range(30, 50))
+		_spawn_tamed(rec, pos, Dino.Order.STAY, -1.0, peer)
+		var sp: SpeciesData = load("res://data/species/%s.tres" % rec.species_id)
+		notify.rpc_id(peer, "%s est remis sur pied : il t'attend au vaisseau" % sp.display_name)
 
 
 @rpc("authority", "call_local", "reliable")

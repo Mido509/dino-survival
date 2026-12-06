@@ -106,6 +106,12 @@
   "coeur_postosuchus": {
     "name": "Cœur de Postosuchus"
   },
+  "coeur_ancien": {
+    "name": "Cœur d'ancien"
+  },
+  "trophee_elite": {
+    "name": "Trophée d'élite"
+  },
   "etabli": {
     "name": "Établi",
     "placeable": "etabli"

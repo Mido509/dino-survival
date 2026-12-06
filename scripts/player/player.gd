@@ -184,7 +184,9 @@ func _physics_process(delta: float) -> void:
 		_tick_hunger(delta)
 		_attack_cd = maxf(0.0, _attack_cd - delta)
 		_tick_recall(delta)
-		velocity = input_dir * _tick_speed(delta)
+		_stun_t = maxf(0.0, _stun_t - delta)
+		velocity = (Vector2.ZERO if _stun_t > 0.0 else input_dir * _tick_speed(delta)) + _push_v
+		_push_v = _push_v.move_toward(Vector2.ZERO, 700.0 * delta)
 		facing = aim
 		move_and_slide()
 	_flash = maxf(0.0, _flash - delta)
@@ -208,7 +210,7 @@ func _tick_speed(delta: float) -> float:
 		if m == null:
 			mount_name = ""
 		else:
-			return MOUNT_SPEED
+			return MOUNT_SPEED * m.mount_speed_mult()
 	var moving := input_dir.length() > 0.1
 	if sprinting and moving and not _exhausted and stamina > 0.0:
 		stamina = maxf(0.0, stamina - STAMINA_DRAIN * delta)
@@ -316,6 +318,18 @@ func mount_near() -> Dino:
 			best = dino
 			best_d = dino.position.distance_to(position)
 	return best
+
+
+var _push_v := Vector2.ZERO
+var _stun_t := 0.0
+
+
+## Host. Thrown back (and down for `stun` seconds) by a heavy blow; a rider is unseated.
+func push(v: Vector2, stun := 0.0) -> void:
+	_push_v += v
+	_stun_t = maxf(_stun_t, stun)
+	if mount_name != "" and stun > 0.0:
+		_dismount("Renversé !")
 
 
 func _mount() -> Dino:
@@ -465,7 +479,7 @@ func _do_attack() -> void:
 		if Combat.in_melee_arc(global_position, facing, dino.global_position, dino.species.placeholder_size.x * 0.4, w):
 			var dmg := Combat.damage_for(w, dino.health.current_health)
 			var kb := (dino.global_position - global_position).normalized() * float(w.get("knockback", 0))
-			dino.take_hit(dmg, self, kb)
+			dino.take_hit(dmg, self, kb, GameData.family(equipped) == "lance")
 			if not hit_any:
 				assist_target = dino
 			hit_any = true
@@ -769,7 +783,7 @@ func _do_capture() -> void:
 		var dist := dino.global_position.distance_to(global_position)
 		if dino.is_tamed() or dino.is_boss() or dist > CAPTURE_RANGE:
 			continue
-		if not dino.species.tameable:
+		if not dino.can_be_tamed():
 			wild_one = dino
 			continue
 		var brew := String(dino.species.brew_id())
@@ -782,7 +796,10 @@ func _do_capture() -> void:
 			best_score = score
 	if best == null:
 		if wild_one and missing_brew == "":
-			world.notify.rpc_id(peer_id, "%s ne s'apprivoise pas : prélève un échantillon pour le labo" % wild_one.species.display_name)
+			if wild_one.is_mini() and wild_one.species.tameable:
+				world.notify.rpc_id(peer_id, "%s se méfie : on a menacé son troupeau" % wild_one.shown_name())
+			else:
+				world.notify.rpc_id(peer_id, "%s ne s'apprivoise pas : prélève un échantillon pour le labo" % wild_one.species.display_name)
 		elif missing_brew != "":
 			world.notify.rpc_id(peer_id, "Il te faut : " + GameData.item_name(StringName(missing_brew)))
 		else:

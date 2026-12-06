@@ -85,7 +85,7 @@ static func capture_era(world: Node) -> Dictionary:
 	e["workers"] = []
 	for d in world.dinos_root.get_children():
 		var dino := d as Dino
-		if dino.is_queued_for_deletion() or dino.is_boss():
+		if dino.is_queued_for_deletion() or dino.is_boss() or (dino.is_mini() and not dino.is_tamed()):
 			continue   # bosses are not saved
 		if dino.order == Dino.Order.WORK and is_instance_valid(dino.work_post):
 			dino.record.health = dino.health.current_health
@@ -93,7 +93,10 @@ static func capture_era(world: Node) -> Dictionary:
 			continue   # workers stay with their era
 		if dino.is_tamed():
 			continue   # other tamed dinos belong to the common part
-		e["wild"].append({"species": String(dino.species_id), "pos": v2a(dino.position), "hp": dino.health.current_health})
+		var w := {"species": String(dino.species_id), "pos": v2a(dino.position), "hp": dino.health.current_health}
+		if dino.elite != "":
+			w["elite"] = dino.elite
+		e["wild"].append(w)
 	return e
 
 
