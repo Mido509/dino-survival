@@ -120,6 +120,7 @@ func _setup_input() -> void:
 			InputMap.action_add_event(action, ev)
 	Controls.add_weapon_keys()
 	Controls.load_bindings()
+	Settings.load_settings()
 
 
 func _build_scene() -> void:
@@ -818,6 +819,8 @@ func _handle_cmdline() -> void:
 					hud.toggle_map(self)
 				elif which == "keys":
 					hud.open_keys()
+				elif which == "options":
+					hud.open_options()
 				elif which == "talk":
 					var v := villager_near(me.position) if me else null
 					if v == null and _villages:
