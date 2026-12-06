@@ -16,19 +16,13 @@ var _value_labels := {}
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(280, 0)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.07, 0.06, 0.94)
-	sb.border_color = Color(0.7, 0.6, 0.4)
-	sb.set_border_width_all(1)
-	sb.set_content_margin_all(6)
-	add_theme_stylebox_override("panel", sb)
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 3)
 	add_child(body)
 	var title := _label("Options")
 	title.modulate = Color(1, 0.85, 0.4)
 	body.add_child(title)
-	body.add_child(_label("Son"))
+	body.add_child(_section("Son"))
 	var grid := GridContainer.new()
 	grid.columns = 3
 	body.add_child(grid)
@@ -50,7 +44,7 @@ func _ready() -> void:
 			val.text = "%d %%" % int(v))
 		grid.add_child(s)
 		grid.add_child(val)
-	body.add_child(_label("Affichage"))
+	body.add_child(_section("Affichage"))
 	for spec in TOGGLES:
 		var key: String = spec[0]
 		var c := CheckBox.new()
@@ -90,4 +84,10 @@ func _label(text: String) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", FONT)
+	return l
+
+
+func _section(text: String) -> Label:
+	var l := _label(text)
+	l.modulate = Color(0.85, 0.75, 0.55)
 	return l

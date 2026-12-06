@@ -25,7 +25,6 @@ const FONT := 8
 const WEAPONS := ["poing", "gourdin", "lance", "epee", "arc"]
 const BREWS := ["breuvage_herbivore", "breuvage_carnivore"]
 const MESSAGE_LIFE := 6.0
-const PANEL_BG := Color(0.08, 0.07, 0.06, 0.88)
 const OK := Color(0.55, 0.95, 0.5)
 const MISSING := Color(1.0, 0.45, 0.4)
 
@@ -1017,12 +1016,6 @@ func _panel(size: Vector2, title: String) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.custom_minimum_size = size
 	p.position = (Vector2(640, 360) - size) / 2.0
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = PANEL_BG
-	sb.border_color = Color(0.7, 0.6, 0.4)
-	sb.set_border_width_all(1)
-	sb.set_content_margin_all(6)
-	p.add_theme_stylebox_override("panel", sb)
 	var body := VBoxContainer.new()
 	p.add_child(body)
 	var t := _label(title)
