@@ -166,9 +166,15 @@ Pistes suivantes évoquées : modules du vaisseau, animations du joueur et des d
 
 ## 9. Carte [M] et touches
 
-- Carte : image dessinée depuis la carte générée (`BiomeMap.map_image()`, une case = un pixel), vaisseau, campements, arène, pierres actives, joueurs.
+- Carte : image dessinée depuis la carte générée (`BiomeMap.map_image()`, une case = un pixel), vaisseau, campements, arène, repaires des mini-boss (gris une fois vaincus), avant-postes, pierres actives, joueurs.
 - Brouillard (`Exploration`) : grille de carrés de 128 px, levée à 420 px autour de chaque joueur par l'hôte, envoyée aux clients, sauvegardée par ère (`explored`).
 - Touches : `user://controls.cfg`, section `[keys]`, une ligne par action changée. Menu Pause → Touches pour les changer en jeu (`Controls`).
+
+### Options, habillage, manette (chantier 10, 6 décembre 2026)
+
+- Options : `Settings`, fichier `user://settings.cfg`, section `[options]`. Fenêtre `OptionsPanel` (Pause > Options et écran titre). Volumes sur les bus `Master`, `Musique`, `Effets`, `Ambiance` (créés au lancement s'ils manquent) : chaque son du chantier 09 doit choisir son bus.
+- Habillage : `UiTheme.apply()` écrit les pièces de `assets/ui/` dans le thème par défaut de Godot. Pour changer les couleurs : modifier la palette de `tools/build_ui_theme.py`, le relancer, puis `godot --headless --import`. Ne pas remettre de `StyleBoxFlat` sur les fenêtres, sinon elles perdent l'habillage.
+- Manette : liaisons dans `Controls.PAD_BUTTONS` et `Controls.PAD_AXES`. `Controls.pad_active` suit l'appareil utilisé. Avec la manette, la fenêtre ouverte prend le focus (`Hud._pad_focus`) et le joueur ne bouge plus. Les boutons du HUD sont en `FOCUS_NONE` au clavier : c'est voulu (Espace et les flèches servent au jeu). Test : `tests/pad_test.sh`.
 
 ## 10. Serveur dédié
 
