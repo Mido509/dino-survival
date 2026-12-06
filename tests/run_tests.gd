@@ -35,6 +35,7 @@ func _init() -> void:
 	_test_data_links()
 	_test_tiers()
 	_test_fauna()
+	_test_settings()
 	print("\n%d checks, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -780,3 +781,26 @@ func _test_fauna() -> void:
 	var meto: SpeciesData = load("res://data/species/metoposaurus.tres")
 	check(Dino.roll_elite(meto, 8000.0, false, 0.0, 0.0) == "", "swimmers are never elites")
 	check(GameData.items().has("coeur_ancien") and GameData.items().has("trophee_elite"), "elite loot items exist")
+
+
+func _test_settings() -> void:
+	print("settings")
+	Settings.file = "user://settings_test.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.file))
+	Settings.load_settings()
+	check(Settings.get_value("volume_general") == 80 and Settings.get_value("aide_touches") == true, "defaults without a file")
+	for b in Settings.BUSES:
+		check(AudioServer.get_bus_index(b) > 0, "sound bus %s exists" % b)
+	Settings.set_value("volume_musique", 50)
+	var i := AudioServer.get_bus_index("Musique")
+	check(absf(AudioServer.get_bus_volume_db(i) - linear_to_db(0.5)) < 0.01, "music volume applied to its bus")
+	Settings.set_value("volume_effets", 0)
+	check(AudioServer.is_bus_mute(AudioServer.get_bus_index("Effets")), "volume 0 mutes the bus")
+	Settings.set_value("volume_general", 140)
+	check(Settings.get_value("volume_general") == 100, "volume clamped to 100")
+	Settings.set_value("aide_touches", false)
+	Settings.values = {}
+	Settings.load_settings()
+	check(Settings.get_value("volume_musique") == 50 and Settings.get_value("aide_touches") == false and Settings.get_value("volume_general") == 100, "options kept in the file")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.file))
+	Settings.file = Settings.FILE

@@ -63,6 +63,8 @@ var _last_inv_hash := -1
 var _near := {"": true}
 
 
+var hints: Label
+var options_panel: OptionsPanel
 var _loading: ColorRect
 var _loading_label: Label
 
@@ -152,7 +154,7 @@ func _ready() -> void:
 	field_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(field_label)
 
-	var hints := _label("[C] fabriquer [I] inventaire [J] journal [B]/[G] palissade/portail [X] démonter [V] envoyer [T] ancre [Maj] courir [H] manger [R] ordre [F] utiliser [Échap] menu")
+	hints = _label("[C] fabriquer [I] inventaire [J] journal [B]/[G] palissade/portail [X] démonter [V] envoyer [T] ancre [Maj] courir [H] manger [R] ordre [F] utiliser [Échap] menu")
 	hints.modulate = Color(1, 1, 1, 0.6)
 	hints.position = Vector2(6, 348)
 	add_child(hints)
@@ -171,6 +173,8 @@ func _ready() -> void:
 	map_view.hide()
 	add_child(map_view)
 	_build_keys_panel()
+	options_panel = OptionsPanel.new()
+	add_child(options_panel)
 	_build_vote_panel()
 
 
@@ -181,6 +185,7 @@ var _world: Node
 
 func refresh(me: Player, world: Node) -> void:
 	_world = world
+	hints.visible = bool(Settings.get_value("aide_touches"))
 	if me == null:
 		return
 	health_bar.max_value = me.health.max_health
@@ -341,7 +346,7 @@ func toggle_pause(can_save: bool) -> void:
 func any_panel_open() -> bool:
 	return craft_panel.visible or inv_panel.visible or pause_panel.visible or ship_panel.visible or post_panel.visible \
 		or codex_panel.visible or talk_panel.visible or travel_panel.visible or map_view.visible or keys_panel.visible \
-		or outpost_panel.visible
+		or outpost_panel.visible or options_panel.visible
 
 
 func close_panels() -> void:
@@ -357,6 +362,7 @@ func close_panels() -> void:
 	talk_panel.hide()
 	travel_panel.hide()
 	outpost_panel.hide()
+	options_panel.hide()
 
 
 var post_panel: PanelContainer
@@ -906,14 +912,24 @@ func _input(event: InputEvent) -> void:
 	_refresh_keys()
 
 
+func open_options() -> void:
+	close_panels()
+	options_panel.open()
+
+
 func _build_pause_panel() -> void:
-	pause_panel = _panel(Vector2(140, 110), "Pause")
+	pause_panel = _panel(Vector2(140, 124), "Pause")
 	var body: VBoxContainer = pause_panel.get_meta("body")
 	var keys_btn := Button.new()
 	keys_btn.text = "Touches"
 	keys_btn.add_theme_font_size_override("font_size", FONT)
 	keys_btn.focus_mode = Control.FOCUS_NONE
 	keys_btn.pressed.connect(open_keys)
+	var opt_btn := Button.new()
+	opt_btn.text = "Options"
+	opt_btn.add_theme_font_size_override("font_size", FONT)
+	opt_btn.focus_mode = Control.FOCUS_NONE
+	opt_btn.pressed.connect(open_options)
 	for spec in [["Reprendre", resume_requested], ["Sauvegarder", save_requested], ["Quitter", quit_requested]]:
 		var b := Button.new()
 		b.text = spec[0]
@@ -925,6 +941,7 @@ func _build_pause_panel() -> void:
 		if spec[0] == "Sauvegarder":
 			pause_panel.set_meta("save", b)
 			body.add_child(keys_btn)
+			body.add_child(opt_btn)
 
 
 # ---------------------------------------------------------------- widgets

@@ -12,6 +12,7 @@ var world_field: LineEdit
 var continue_btn: Button
 var ip_field: LineEdit
 var status: Label
+var options: OptionsPanel
 
 
 func _ready() -> void:
@@ -48,9 +49,13 @@ func _ready() -> void:
 	box.add_child(_button("Rejoindre", func():
 		status.text = "Connexion..."
 		join.emit(ip_field.text.strip_edges())))
+	box.add_child(_spacer(4))
+	box.add_child(_button("Options", func(): options.open()))
 	status = _label("")
 	status.modulate = Color(1, 0.6, 0.5)
 	box.add_child(status)
+	options = OptionsPanel.new()
+	add_child(options)
 	_refresh()
 
 
