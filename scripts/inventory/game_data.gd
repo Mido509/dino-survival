@@ -30,6 +30,11 @@ static func survival() -> Dictionary:
 	return _load("survival")
 
 
+## Boss settings (data/boss.json), by species id.
+static func boss(id: String) -> Dictionary:
+	return _load("boss").get(id, {})
+
+
 ## Food values of an item ({hunger, hp, sated_s}), empty if it cannot be eaten.
 static func food(id: String) -> Dictionary:
 	return items().get(id, {}).get("food", {})

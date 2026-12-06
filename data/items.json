@@ -326,7 +326,7 @@
   "arc_composite": {
     "name": "Arc composite",
     "family": "arc",
-    "tier": 2,
+    "tier": 3,
     "weapon": {
       "damage": 10,
       "range": 200,

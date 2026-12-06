@@ -35,12 +35,29 @@ static func scaled_health(base: float, player_count: int) -> float:
 	return base * (1.0 + HEALTH_PER_EXTRA_PLAYER * maxf(0, player_count - 1))
 
 
+## Solo health for the group's best weapon tier (data/boss.json); species value if not set.
+static func health_for_tier(boss_id: String, tier: int, fallback: float) -> float:
+	var table: Dictionary = GameData.boss(boss_id).get("health_by_tier", {})
+	var best_t := -1
+	var hp := fallback
+	for k in table:   # exact tier, else the highest one below it
+		var t := int(k)
+		if t <= tier and t > best_t:
+			best_t = t
+			hp = float(table[k])
+	return hp
+
+
 func _ready() -> void:
 	super._ready()
 	add_to_group("bosses")
 	if multiplayer.is_server():
-		var n := get_tree().get_nodes_in_group("players").size()
-		health.max_health = scaled_health(species.max_health, n)
+		var players := get_tree().get_nodes_in_group("players")
+		var tier := 1
+		for p in players:
+			tier = maxi(tier, (p as Player).inventory.best_weapon_tier())
+		var base := health_for_tier(String(species.id), tier, species.max_health)
+		health.max_health = scaled_health(base, players.size())
 		health.current_health = health.max_health
 
 

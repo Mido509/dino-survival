@@ -1,0 +1,6 @@
+{
+  "_doc": "PV de base du boss en solo selon la meilleure arme létale du groupe à l'invocation (1 pierre, 2 cuivre, 3 fer). Décision de Mido du 2026-12-06. Ensuite x (1 + 0,6 par joueur en plus).",
+  "postosuchus": {
+    "health_by_tier": {"1": 600, "2": 800, "3": 1000}
+  }
+}

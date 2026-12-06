@@ -46,6 +46,7 @@ Document de travail : https://claude.ai/artifact/D4ntWrxeEwvuY6uhTEq72P (onglet 
 - 2026-12-05 : boss Postosuchus à 800 PV en solo (au lieu de 600), +60 % par joueur inchangé. À appliquer avec les armes de fer (#235).
 - 2026-12-05 : la monture demande une selle (palier 2). Deux nouveaux postes : séchoir à peaux et fonderie.
 - 2026-12-05 : ordre des chantiers après le 07 : 05, 06, 04, 03, 02.
+- 2026-12-06 : les PV du boss suivent la meilleure arme létale du groupe à l'invocation : pierre 600, cuivre 800, fer 1000 en solo, puis +60 % par joueur (`data/boss.json`). Le combat reste aussi dur à chaque tier.
 
 ## Démarrer une conversation sur ce chantier
 
