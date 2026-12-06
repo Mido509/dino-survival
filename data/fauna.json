@@ -4,5 +4,15 @@
     "_doc": "tame_heal_min : part des PV au moins rendue à l'apprivoisement. ko_recovery_s : temps de remise sur pied au vaisseau après un K.O. (divisé par ko_recovery_factor des modules).",
     "tame_heal_min": 0.6,
     "ko_recovery_s": 300
+  },
+  "small": {
+    "_doc": "Petits animaux (#184) : sous max_px de haut et de large à l'écran, un liseré clair, visible même la nuit, les signale.",
+    "max_px": 12,
+    "outline": [
+      1.0,
+      0.92,
+      0.7,
+      0.6
+    ]
   }
 }

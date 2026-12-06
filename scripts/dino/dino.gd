@@ -94,6 +94,7 @@ func _ready() -> void:
 		if species.habitat == SpeciesData.Habitat.AIR:
 			_gfx.position.y = -FLY_HEIGHT
 		add_child(_gfx)
+		_add_outline_if_small(tex)
 	_last_pos = position
 	var sync := MultiplayerSynchronizer.new()
 	sync.name = "Sync"
@@ -103,6 +104,56 @@ func _ready() -> void:
 		cfg.property_set_replication_mode(NodePath(p), SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
 	sync.replication_config = cfg
 	add_child(sync)
+
+
+## Tiny creatures (the 9 px mammaliaforms) are hard to spot: a pale outline drawn behind the
+## sprite, not darkened by the night (#184).
+static var _outline_cache := {}
+var _outline: Sprite2D
+
+
+func _add_outline_if_small(tex: Texture2D) -> void:
+	var cfg: Dictionary = GameData.fauna().get("small", {})
+	var max_px := float(cfg.get("max_px", 12))
+	if maxf(tex.get_width(), tex.get_height()) * _gfx.scale.x >= max_px:
+		return
+	if not _outline_cache.has(species_id):
+		var c: Array = cfg.get("outline", [1, 1, 1, 0.6])
+		_outline_cache[species_id] = ImageTexture.create_from_image(outline_image(tex.get_image(), Color(c[0], c[1], c[2], c[3])))
+	_outline = Sprite2D.new()
+	_outline.name = "Outline"
+	_outline.texture = _outline_cache[species_id]
+	_outline.centered = false
+	_outline.offset = _gfx.offset - Vector2(1, 1)
+	_outline.show_behind_parent = true
+	var mat := CanvasItemMaterial.new()
+	mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_outline.material = mat
+	_gfx.add_child(_outline)
+
+
+## Image one pixel larger on each side, coloured where a transparent pixel touches the sprite.
+static func outline_image(src: Image, col: Color) -> Image:
+	var img := src.duplicate() as Image
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var w := img.get_width()
+	var h := img.get_height()
+	var out := Image.create(w + 2, h + 2, false, Image.FORMAT_RGBA8)
+	for y in h + 2:
+		for x in w + 2:
+			var sx := x - 1
+			var sy := y - 1
+			if sx >= 0 and sy >= 0 and sx < w and sy < h and img.get_pixel(sx, sy).a > 0.1:
+				continue
+			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var nx: int = sx + o.x
+				var ny: int = sy + o.y
+				if nx >= 0 and ny >= 0 and nx < w and ny < h and img.get_pixel(nx, ny).a > 0.1:
+					out.set_pixel(x, y, col)
+					break
+	return out
 
 
 func is_tamed() -> bool:
@@ -318,6 +369,8 @@ func _process(delta: float) -> void:
 	_moving = motion.length() > 0.02
 	if absf(motion.x) > 0.02:
 		_gfx.flip_h = motion.x < 0.0
+		if _outline:
+			_outline.flip_h = _gfx.flip_h
 	_anim_t += delta * (9.0 if _moving else 2.0)
 	var base_y := -FLY_HEIGHT if species.habitat == SpeciesData.Habitat.AIR else 0.0
 	match species.habitat:
