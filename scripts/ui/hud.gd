@@ -25,6 +25,7 @@ const FONT := 8
 const WEAPONS := ["poing", "gourdin", "lance", "epee", "arc"]
 const BREWS := ["breuvage_herbivore", "breuvage_carnivore"]
 const MESSAGE_LIFE := 6.0
+const KEY_HINTS := "[C] fabriquer [I] inventaire [J] journal [B]/[G] palissade/portail [X] démonter [V] envoyer [T] ancre [Maj] courir [H] manger [R] ordre [F] utiliser [Échap] menu"
 const OK := Color(0.55, 0.95, 0.5)
 const MISSING := Color(1.0, 0.45, 0.4)
 
@@ -153,7 +154,7 @@ func _ready() -> void:
 	field_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(field_label)
 
-	hints = _label("[C] fabriquer [I] inventaire [J] journal [B]/[G] palissade/portail [X] démonter [V] envoyer [T] ancre [Maj] courir [H] manger [R] ordre [F] utiliser [Échap] menu")
+	hints = _label(KEY_HINTS)
 	hints.modulate = Color(1, 1, 1, 0.6)
 	hints.position = Vector2(6, 348)
 	add_child(hints)
@@ -174,6 +175,7 @@ func _ready() -> void:
 	_build_keys_panel()
 	options_panel = OptionsPanel.new()
 	add_child(options_panel)
+	_build_actions_panel()
 	_build_vote_panel()
 
 
@@ -185,6 +187,7 @@ var _world: Node
 func refresh(me: Player, world: Node) -> void:
 	_world = world
 	hints.visible = bool(Settings.get_value("aide_touches"))
+	hints.text = Controls.PAD_HINTS if Controls.pad_active else KEY_HINTS
 	if me == null:
 		return
 	health_bar.max_value = me.health.max_health
@@ -300,6 +303,7 @@ func refresh(me: Player, world: Node) -> void:
 
 
 func _process(delta: float) -> void:
+	_pad_focus()
 	if vote_panel and vote_panel.visible:
 		_vote_t -= delta
 		(vote_panel.get_meta("body") as VBoxContainer).get_child(0).text = "Vote de saut vers le %s  (%d s)" % [_vote_name, maxf(0.0, _vote_t)]
@@ -345,7 +349,7 @@ func toggle_pause(can_save: bool) -> void:
 func any_panel_open() -> bool:
 	return craft_panel.visible or inv_panel.visible or pause_panel.visible or ship_panel.visible or post_panel.visible \
 		or codex_panel.visible or talk_panel.visible or travel_panel.visible or map_view.visible or keys_panel.visible \
-		or outpost_panel.visible or options_panel.visible
+		or outpost_panel.visible or options_panel.visible or actions_panel.visible
 
 
 func close_panels() -> void:
@@ -362,6 +366,8 @@ func close_panels() -> void:
 	travel_panel.hide()
 	outpost_panel.hide()
 	options_panel.hide()
+	actions_panel.hide()
+	_closed_frame = Engine.get_process_frames()
 
 
 var post_panel: PanelContainer
@@ -743,6 +749,7 @@ func _build_craft_panel() -> void:
 	craft_list = VBoxContainer.new()
 	craft_list.add_theme_constant_override("separation", 1)
 	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true   # gamepad: the focused row stays in view
 	scroll.custom_minimum_size = Vector2(370, 225)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_child(craft_list)
@@ -867,6 +874,7 @@ func _build_keys_panel() -> void:
 	keys_panel = _panel(Vector2(300, 250), "Touches (clique puis appuie sur la nouvelle touche)")
 	var body: VBoxContainer = keys_panel.get_meta("body")
 	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true   # gamepad: the focused row stays in view
 	scroll.custom_minimum_size = Vector2(290, 220)
 	body.add_child(scroll)
 	_keys_list = GridContainer.new()
@@ -898,6 +906,8 @@ func _refresh_keys() -> void:
 
 ## Captures the next key while an action is being rebound (Échap cancels).
 func _input(event: InputEvent) -> void:
+	if Controls.track_device(event):
+		_on_device_changed()
 	if _rebinding == "" or not (event is InputEventKey) or not event.pressed:
 		return
 	get_viewport().set_input_as_handled()
@@ -909,6 +919,115 @@ func _input(event: InputEvent) -> void:
 			message("Attention : %s est aussi la touche de « %s »" % [OS.get_keycode_string(code), Controls.NAMES[other]])
 	_rebinding = ""
 	_refresh_keys()
+
+
+# --- Gamepad (#208) ---------------------------------------------------------------------------
+
+var actions_panel: PanelContainer
+var _closed_frame := -10
+var _pad_controls: Array[Control] = []   # controls given focus for the gamepad, put back on keyboard
+
+
+## Less used actions, reached with [LB] on the gamepad (the keyboard has a key for each).
+func _build_actions_panel() -> void:
+	actions_panel = _panel(Vector2(150, 0), "Actions  [LB]")
+	var body: VBoxContainer = actions_panel.get_meta("body")
+	for spec in [["Palissade", "build_wall"], ["Portail", "build_gate"], ["Démonter", "dismantle"],
+			["Ancre de retour", "recall"], ["Envoyer le dino au vaisseau", "send_home"], ["Sauvegarder", "save"]]:
+		var b := Button.new()
+		b.text = spec[0]
+		b.add_theme_font_size_override("font_size", FONT)
+		b.focus_mode = Control.FOCUS_NONE
+		var action: String = spec[1]
+		b.pressed.connect(func(): _do_action(action))
+		body.add_child(b)
+		if action == "save":
+			actions_panel.set_meta("save", b)
+
+
+func open_actions() -> void:
+	close_panels()
+	(actions_panel.get_meta("save") as Button).visible = multiplayer.has_multiplayer_peer() and multiplayer.is_server()
+	actions_panel.show()
+
+
+func _do_action(action: String) -> void:
+	close_panels()
+	var me: Player = _world.local_player() if _world else null
+	if me == null:
+		return
+	match action:
+		"build_wall": me.request_place("palissade")
+		"build_gate": me.request_place("portail")
+		"dismantle": me.request_dismantle()
+		"recall": me.request_recall()
+		"send_home": me.request_send_home()
+		"save": save_requested.emit()
+
+
+## A window was closed during this frame or the one before (the button that closed it must not
+## also act in the game).
+func just_closed() -> bool:
+	return Engine.get_process_frames() - _closed_frame <= 1
+
+
+## Window on top, the one the gamepad drives.
+func _top_panel() -> Control:
+	for p in [options_panel, keys_panel, actions_panel, pause_panel, craft_panel, inv_panel, ship_panel, post_panel,
+			codex_panel, talk_panel, travel_panel, outpost_panel]:
+		if p and (p as Control).visible:
+			return p
+	return null
+
+
+## With the gamepad, the open window's buttons, boxes and sliders take the focus (amber ring),
+## the D-pad or the left stick moves it and [A] presses. Back to keyboard and mouse: no focus.
+func _pad_focus() -> void:
+	if not Controls.pad_active:
+		return
+	var top := _top_panel()
+	if top == null:
+		return
+	var first: Control = null
+	var any: Control = null   # all greyed: the first one, so the list can still be scrolled
+	for c in _focusables(top):
+		if c.focus_mode != Control.FOCUS_ALL:
+			c.focus_mode = Control.FOCUS_ALL
+			_pad_controls.append(c)
+		if first == null and not (c is BaseButton and (c as BaseButton).disabled):
+			first = c   # the first button that works gets the focus
+		if any == null:
+			any = c
+	if first == null:
+		first = any
+	var owner := get_viewport().gui_get_focus_owner()
+	if first and (owner == null or not top.is_ancestor_of(owner) or not owner.is_visible_in_tree()):
+		first.grab_focus()
+
+
+func _focusables(root: Node) -> Array[Control]:
+	var out: Array[Control] = []
+	for c in root.get_children():
+		if not (c is Control) or not (c as Control).visible:
+			continue
+		if c is BaseButton or c is Slider:   # greyed buttons too: the list can still be read
+			out.append(c)
+		out.append_array(_focusables(c))
+	return out
+
+
+func _on_device_changed() -> void:
+	if Controls.pad_active:
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var owner := get_viewport().gui_get_focus_owner()
+	if owner:
+		owner.release_focus()
+	for c in _pad_controls:
+		if is_instance_valid(c):
+			c.focus_mode = Control.FOCUS_NONE
+	_pad_controls.clear()
 
 
 func open_options() -> void:
@@ -1056,6 +1175,7 @@ func _build_codex_panel() -> void:
 	_codex_lab = VBoxContainer.new()
 	body.add_child(_codex_lab)
 	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true   # gamepad: the focused row stays in view
 	scroll.custom_minimum_size = Vector2(318, 160)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(scroll)

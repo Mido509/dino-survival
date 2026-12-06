@@ -117,13 +117,27 @@ func is_local() -> bool:
 func _physics_process(delta: float) -> void:
 	if is_local():
 		var bot := get_tree().get_first_node_in_group("bot")
+		if bot and bot.get("real_input"):
+			bot = null   # the gamepad test sends real input events
 		var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		var want_aim := aim
 		var run := Input.is_action_pressed("sprint")
-		if bot:
+		var world_node := get_tree().get_first_node_in_group("world")
+		# a window open with the gamepad: the gamepad drives the window, not the player
+		var pad_ui: bool = Controls.pad_active and world_node != null \
+			and (world_node.hud.any_panel_open() or world_node.hud.just_closed())
+		if pad_ui:
+			_send_input(Vector2.ZERO, aim, false)
+		elif bot:
 			dir = bot.wanted_dir
 			run = bool(bot.get("wanted_sprint")) if "wanted_sprint" in bot else false
 			if dir != Vector2.ZERO:
+				want_aim = dir.normalized()
+		elif Controls.pad_active:
+			var stick := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
+			if stick.length() > 0.3:
+				want_aim = stick.normalized()
+			elif dir != Vector2.ZERO:
 				want_aim = dir.normalized()
 		elif DisplayServer.get_name() != "headless":
 			var to_mouse := get_global_mouse_position() - global_position
@@ -131,48 +145,49 @@ func _physics_process(delta: float) -> void:
 				want_aim = to_mouse.normalized()
 		elif dir != Vector2.ZERO:
 			want_aim = dir.normalized()
-		_send_input(dir, want_aim, run)
-		if Input.is_action_just_pressed("weapon_next"):
-			request_next_weapon()
-		if Input.is_action_just_pressed("build_wall"):
-			request_place("palissade")
-		if Input.is_action_just_pressed("build_gate"):
-			request_place("portail")
-		if Input.is_action_just_pressed("dismantle"):
-			request_dismantle()
-		if Input.is_action_just_pressed("send_home"):
-			request_send_home()
-		if Input.is_action_just_pressed("recall"):
-			request_recall()
-		if Input.is_action_just_pressed("use_item"):
-			var world := get_tree().get_first_node_in_group("world")
-			if mount_name != "":
-				request_mount()   # get off first
-			elif world.near_ship(global_position):
-				world.hud.toggle_ship()
-			elif world.post_near(global_position):
-				world.hud.toggle_post()
-			elif world.villager_near(global_position):
-				world.hud.open_dialogue(world.villager_near(global_position))
-			elif world.outpost_near(global_position):
-				world.hud.open_outpost(world.outpost_near(global_position))
-			elif world.waystone_near(global_position):
-				world.hud.open_travel(world.waystone_near(global_position))
-			elif mount_near() != null:
-				request_mount()
-			else:
-				request_use()
-		if Input.is_action_just_pressed("attack"):
-			request_attack()
-		if Input.is_action_just_pressed("capture"):
-			request_capture()
-		if Input.is_action_just_pressed("order"):
-			request_next_order()
-		if Input.is_action_just_pressed("eat"):
-			request_eat("")
-		for k in range(1, 6):
-			if Input.is_action_just_pressed("equip_%d" % k):
-				request_equip(Hud.WEAPONS[k - 1])
+		if not pad_ui:
+			_send_input(dir, want_aim, run)
+			if Input.is_action_just_pressed("weapon_next"):
+				request_next_weapon()
+			if Input.is_action_just_pressed("build_wall"):
+				request_place("palissade")
+			if Input.is_action_just_pressed("build_gate"):
+				request_place("portail")
+			if Input.is_action_just_pressed("dismantle"):
+				request_dismantle()
+			if Input.is_action_just_pressed("send_home"):
+				request_send_home()
+			if Input.is_action_just_pressed("recall"):
+				request_recall()
+			if Input.is_action_just_pressed("use_item"):
+				var world := get_tree().get_first_node_in_group("world")
+				if mount_name != "":
+					request_mount()   # get off first
+				elif world.near_ship(global_position):
+					world.hud.toggle_ship()
+				elif world.post_near(global_position):
+					world.hud.toggle_post()
+				elif world.villager_near(global_position):
+					world.hud.open_dialogue(world.villager_near(global_position))
+				elif world.outpost_near(global_position):
+					world.hud.open_outpost(world.outpost_near(global_position))
+				elif world.waystone_near(global_position):
+					world.hud.open_travel(world.waystone_near(global_position))
+				elif mount_near() != null:
+					request_mount()
+				else:
+					request_use()
+			if Input.is_action_just_pressed("attack"):
+				request_attack()
+			if Input.is_action_just_pressed("capture"):
+				request_capture()
+			if Input.is_action_just_pressed("order"):
+				request_next_order()
+			if Input.is_action_just_pressed("eat"):
+				request_eat("")
+			for k in range(1, 6):
+				if Input.is_action_just_pressed("equip_%d" % k):
+					request_equip(Hud.WEAPONS[k - 1])
 	if multiplayer.is_server():
 		if _down_t > 0.0:
 			_down_t -= delta

@@ -121,6 +121,7 @@ func _setup_input() -> void:
 			InputMap.action_add_event(action, ev)
 	Controls.add_weapon_keys()
 	Controls.load_bindings()
+	Controls.add_pad_bindings()
 	Settings.load_settings()
 
 
@@ -822,6 +823,8 @@ func _handle_cmdline() -> void:
 					hud.open_keys()
 				elif which == "options":
 					hud.open_options()
+				elif which == "actions":
+					hud.open_actions()
 				elif which == "talk":
 					var v := villager_near(me.position) if me else null
 					if v == null and _villages:
@@ -2545,6 +2548,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not hud.visible:
 		return
 	var me := local_player()
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		if hud.any_panel_open() and not event.is_action_pressed("ui_pause"):
+			# gamepad in a window: B (or the button that opened it) closes it, the rest is navigation
+			if event.is_action_pressed("pad_back") or _reopens(event):
+				hud.close_panels()
+				get_viewport().set_input_as_handled()
+			return
+		if event.is_action_pressed("ui_actions") and me:
+			hud.open_actions()
+			return
 	if event.is_action_pressed("save") and multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 		if save_world():
 			_log("Partie sauvegardée")
@@ -2564,6 +2577,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.close_panels()
 		else:
 			hud.toggle_pause(multiplayer.has_multiplayer_peer() and multiplayer.is_server())
+
+
+## The gamepad button that opened the window on screen closes it again (map, actions). Not the
+## D-pad of the other windows: there it moves between buttons.
+func _reopens(event: InputEvent) -> bool:
+	return (event.is_action_pressed("ui_map") and hud.map_view.visible) \
+		or (event.is_action_pressed("ui_actions") and hud.actions_panel.visible)
 
 
 func _notification(what: int) -> void:

@@ -14,6 +14,10 @@
 
 - HUD, panneaux artisanat, inventaire, vaisseau, poste, journal, dialogue, voyage.
 - Carte [M] avec brouillard d'exploration (off, explored, full). Touches réglables (Pause > Touches).
+- Carte [M] : repaires des mini-boss et avant-postes (#333).
+- Menu d'options : volumes, plein écran, synchronisation verticale, aide des touches (#207).
+- Habillage pixel art commun à toutes les fenêtres (#209).
+- Manette, Steam Deck (#208).
 
 ## À faire
 
@@ -24,7 +28,8 @@ La liste des tâches vit dans les issues GitHub, pas ici. Une issue fermée = fa
 
 ## Questions de conception ouvertes
 
-- Le jeu sera-t-il traduit (anglais au moins pour Steam) ?
+- Le jeu sera-t-il traduit (anglais au moins pour Steam) ? Issue #335. Le menu d'options n'a pas de choix de langue en attendant.
+- Police pixel : le dépôt n'en a pas, le texte est dans la police par défaut de Godot.
 
 ## Tests en jeu liés
 
@@ -32,7 +37,9 @@ Kanban « Tests manuels », labels : `test:menu`, `test:carte-m`.
 
 ## Décisions
 
-_Aucune décision enregistrée dans ce chantier pour l'instant. Noter ici chaque choix validé par Mido, avec sa date._
+- 2026-12-06 : Mido autorise la fusion des PR vertes du chantier sans redemander.
+
+Choix faits par Claude, pas encore validés par Mido (à juger avec les cartes de test) : palette bronze et bois sombre ; disposition de la manette (voir `Controls.PAD_BUTTONS`) ; manette non réglable en jeu (Steam Input s'en charge) ; repaires visibles sur la carte dès que leur zone est explorée.
 
 ## Démarrer une conversation sur ce chantier
 

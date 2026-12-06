@@ -10,6 +10,7 @@ const FONT := 8
 
 var world_field: LineEdit
 var continue_btn: Button
+var new_btn: Button
 var ip_field: LineEdit
 var status: Label
 var options: OptionsPanel
@@ -44,7 +45,8 @@ func _ready() -> void:
 	box.add_child(world_field)
 	continue_btn = _button("Continuer", func(): continue_world.emit(_world()))
 	box.add_child(continue_btn)
-	box.add_child(_button("Nouvelle partie", func(): new_world.emit(_free_name(_world()))))
+	new_btn = _button("Nouvelle partie", func(): new_world.emit(_free_name(_world())))
+	box.add_child(new_btn)
 	box.add_child(_spacer(8))
 	box.add_child(_label("Rejoindre un ami (adresse IP)"))
 	ip_field = _field("127.0.0.1")
@@ -60,6 +62,23 @@ func _ready() -> void:
 	options = OptionsPanel.new()
 	add_child(options)
 	_refresh()
+
+
+## Gamepad (#208): something always has the focus, so the D-pad and [A] work on the title screen.
+func _process(_delta: float) -> void:
+	if not Controls.pad_active or not visible:
+		return
+	var owner := get_viewport().gui_get_focus_owner()
+	if options.visible:
+		if owner == null or not options.is_ancestor_of(owner):
+			for c in options.find_children("*", "", true, false):
+				if c is Slider or c is BaseButton:
+					(c as Control).focus_mode = Control.FOCUS_ALL
+			var first := options.find_children("*", "Slider", true, false)
+			if not first.is_empty():
+				(first[0] as Control).grab_focus()
+	elif owner == null or not owner.is_visible_in_tree():
+		(continue_btn if not continue_btn.disabled else new_btn).grab_focus()
 
 
 func show_error(text: String) -> void:
