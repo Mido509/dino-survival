@@ -39,7 +39,7 @@ Modèle : le joueur ne prend des coups que pendant qu'il frappe au contact. Il g
 qu'il encaisse (morsures non esquivées) dépasse de 15 % le temps de contact qu'il faut pour vider les PV du boss.
 Sans repas ni soin pendant le combat. Les armes qui portent plus loin que la morsure restent hors de portée de la morsure (mais pas de la charge).
 
-PV du boss selon la meilleure arme du groupe : pierre 600, cuivre 800, fer 1000.
+PV du boss selon la meilleure arme du groupe : pierre 600, cuivre 700, fer 800.
 
 | Arme | Contact nécessaire (s) | Armure : aucune | Armure : Armure de cuir | Armure : Armure de cuir clouté | Armure : Armure de fer |
 |---|---|---|---|---|---|
