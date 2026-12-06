@@ -1,7 +1,8 @@
 class_name MapView
 extends Control
 ## Map screen [M]: the drawn map of the era, the fog where nobody has been yet ("explored"
-## mode), and markers: ship, villages, passage stones, boss arena, players.
+## mode), and markers: ship, villages, passage stones, boss arena, mini-boss lairs, outposts,
+## players.
 
 var world: Node
 var _map_tex: ImageTexture
@@ -65,6 +66,22 @@ func _draw() -> void:
 		for poi in g.pois:
 			if poi["kind"] == "arene_boss" and seen.call(g.world_of(poi["cell"])):
 				_marker(r, g.world_of(poi["cell"]), Color(0.9, 0.25, 0.2), "Arène", 2.5)
+	# mini-boss lairs (found from the seed, the same on every machine): red until beaten, then grey
+	for kind in world.lairs():
+		var at: Vector2 = world.lairs()[kind]
+		if not seen.call(at):
+			continue
+		var def: Dictionary = MiniBoss.defs().get(kind, {})
+		var beaten: bool = world.bosses_defeated.has(String(def.get("id", kind)))
+		_lair_marker(r, at, String(def.get("name", kind)), beaten)
+	# outposts: built by the group, always known
+	var n := 0
+	for o in world.outposts():
+		n += 1
+		var p := _to_screen(r, (o as Node2D).position)
+		draw_rect(Rect2(p - Vector2(3, 3), Vector2(6, 6)), Color.BLACK)
+		draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), Color(0.55, 1.0, 0.55))
+		_text(p + Vector2(5, 3), "Avant-poste %d" % n, Color(0.55, 1.0, 0.55))
 	if world._waystones:
 		for w in world._waystones.get_children():
 			if (w as Waystone).active:
@@ -90,4 +107,22 @@ func _marker(r: Rect2, at: Vector2, col: Color, label: String, rad: float) -> vo
 	var p := _to_screen(r, at)
 	draw_circle(p, rad + 1.0, Color.BLACK)
 	draw_circle(p, rad, col)
-	draw_string(get_theme_default_font(), p + Vector2(rad + 2, 3), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, col)
+	_text(p + Vector2(rad + 2, 3), label, col)
+
+
+## Lair: a small diamond. Beaten lairs are greyed out and their name says so.
+func _lair_marker(r: Rect2, at: Vector2, label: String, beaten: bool) -> void:
+	var p := _to_screen(r, at)
+	var col := Color(0.6, 0.6, 0.6) if beaten else Color(1.0, 0.45, 0.3)
+	var pts := PackedVector2Array([p + Vector2(0, -4), p + Vector2(4, 0), p + Vector2(0, 4), p + Vector2(-4, 0)])
+	draw_colored_polygon(pts, Color.BLACK)
+	var inner := PackedVector2Array([p + Vector2(0, -3), p + Vector2(3, 0), p + Vector2(0, 3), p + Vector2(-3, 0)])
+	draw_colored_polygon(inner, col)
+	_text(p + Vector2(6, 3), label + (" (vaincu)" if beaten else ""), col)
+
+
+## Label with a dark outline, readable on any ground.
+func _text(at: Vector2, text: String, col: Color) -> void:
+	var font := get_theme_default_font()
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, 3, Color(0, 0, 0, 0.85))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, col)
