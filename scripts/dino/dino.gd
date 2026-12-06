@@ -100,6 +100,36 @@ func fights_back() -> bool:
 	return species.aggressive or species.retaliates or bool(_elite_def.get("no_flee", false))
 
 
+## Herd or pack (host only): 0 = alone. The leader wanders, the others keep close to it.
+var group_id := 0
+var _leader: Dino
+
+
+## Group size range for a species: [min, max], empty when it lives alone. kind: "herd" or "pack".
+static func group_size(sid: String) -> Array:
+	var g: Dictionary = GameData.fauna().get("groups", {})
+	for kind in ["herd", "pack"]:
+		if g.get(kind, {}).has(sid):
+			return g[kind][sid]
+	return []
+
+
+## Host. Its herd or pack reacts to a threat: a pack attacks it, a herd flees it (or faces it if it fights back).
+func alert_group(threat: Node2D) -> void:
+	if group_id == 0 or threat == null:
+		return
+	var r := float(GameData.fauna().get("groups", {}).get("alert_range", 260))
+	for d in get_tree().get_nodes_in_group("dinos"):
+		var o := d as Dino
+		if o == self or o.group_id != group_id or o.is_tamed() or o.global_position.distance_to(global_position) > r:
+			continue
+		if o._target == threat:
+			continue
+		o._target = threat
+		if not o.fights_back():
+			o._flee_t = FLEE_TIME
+
+
 func setup(node_name: String, sid: StringName) -> Dino:
 	name = node_name
 	species_id = sid
@@ -248,9 +278,11 @@ func take_hit(amount: float, from: Node2D, knockback: Vector2 = Vector2.ZERO, pi
 	if fights_back():
 		if from:
 			_target = from
-	elif from and randf() < species.flee_chance:
-		_target = from       # herbivores may flee (see _physics_process)
+	elif from and (randf() < species.flee_chance or group_id != 0):
+		_target = from       # herbivores may flee (see _physics_process); a herd always does
 		_flee_t = FLEE_TIME
+	if from and not is_tamed():
+		alert_group(from)
 	var src := 0
 	if from is Player:
 		src = (from as Player).peer_id
@@ -365,6 +397,8 @@ func _physics_process(delta: float) -> void:
 			speed *= float(Clock.data()["night"]["speed_mult"])
 		if species.aggressive and _target == null:
 			_target = _nearest_player(aggro, true)   # never picks a prey already inside the safe zone
+			if _target:
+				alert_group(_target)   # the pack hunts together
 		# a prey that fled into the safe zone: the chase goes on up to the edge, where the field pushes back
 		var prey_safe: bool = species.aggressive and world != null and _target != null \
 			and is_instance_valid(_target) and world.in_safe_zone(_target.global_position)
@@ -404,6 +438,13 @@ func _physics_process(delta: float) -> void:
 				# herbivores mostly rest at night
 				var rest := 0.85 if night and not species.aggressive else 0.4
 				_wander_dir = Vector2.ZERO if randf() < rest else Vector2.from_angle(randf() * TAU)
+				if _leader != null and (not is_instance_valid(_leader) or _leader.is_queued_for_deletion() or _leader.is_tamed()):
+					_leader = null   # the leader is gone: this one wanders on its own
+				if _leader:
+					var to_lead := _leader.global_position - global_position
+					if to_lead.length() > float(GameData.fauna().get("groups", {}).get("cohesion", 60)):
+						_wander_dir = to_lead.normalized()   # keeps up with the herd
+						_wander_t = randf_range(0.6, 1.2)
 			dir = _wander_dir
 			speed *= 0.4
 	if not is_tamed() and species.aggressive:

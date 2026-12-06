@@ -1520,6 +1520,33 @@ func spawn_wild_rolled(sid: StringName, pos: Vector2) -> Dino:
 	return spawn_wild(sid, pos, Dino.roll_elite(sp, pos.distance_to(ship_position()), clock.is_night(), randf(), randf()))
 
 
+var _group_counter := 0
+
+
+## Host. A wild spawn with its herd or pack around it (data/fauna.json, groups). Returns how many came.
+func spawn_wild_group(sid: StringName, pos: Vector2) -> int:
+	var lead := spawn_wild_rolled(sid, pos)
+	var span := Dino.group_size(String(sid))
+	var g: Dictionary = GameData.fauna().get("groups", {})
+	if g.get("pack", {}).has(String(sid)) and pos.distance_to(ship_position()) < float(g.get("pack_min_ship_distance", 1500)):
+		span = []   # no pack around the ship in the first hours: a lone hunter
+	if span.is_empty():
+		return 1
+	_group_counter += 1
+	lead.group_id = _group_counter
+	var n := randi_range(int(span[0]), int(span[1]))
+	var placed := 1
+	for i in n - 1:
+		var p := pos + Vector2.from_angle(randf() * TAU) * randf_range(18, 45)
+		if biomes and not biomes.walkable_at(p):
+			continue
+		var d := spawn_wild(sid, p)   # the members are ordinary: only one elite per group at most
+		d.group_id = _group_counter
+		d._leader = lead
+		placed += 1
+	return placed
+
+
 ## Structured maps: wildlife lives around the players. Far dinos are removed,
 ## new ones appear 450 to 900 px away from a player, in a biome that lists them.
 func _wildlife_bubble() -> void:
@@ -1556,8 +1583,7 @@ func _wildlife_bubble() -> void:
 			var weights := spawn_weights(biomes.biome(biomes.biome_at(pos)).get("species", {}), pos)
 			if weights.is_empty():
 				continue
-			spawn_wild_rolled(StringName(BiomeMap.weighted_pick(weights, rng)), pos)
-			near += 1
+			near += spawn_wild_group(StringName(BiomeMap.weighted_pick(weights, rng)), pos)
 		_spawn_habitat(p, players, rng, "water_species", "water_per_player", SpeciesData.Habitat.WATER)
 		_spawn_habitat(p, players, rng, "air_species", "air_per_player", SpeciesData.Habitat.AIR)
 		_spawn_habitat(p, players, rng, "ocean_species", "ocean_per_player", SpeciesData.Habitat.OCEAN)

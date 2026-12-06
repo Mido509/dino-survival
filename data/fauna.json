@@ -94,5 +94,51 @@
         "night_only": true
       }
     }
+  },
+  "groups": {
+    "_doc": "Troupeaux et meutes (#186). size = [min, max] bêtes par groupe. Un troupeau fuit ensemble (ou fait front si l'espèce riposte) ; une meute attaque ensemble. alert_range : portée de l'alerte en px. cohesion : distance au chef au-delà de laquelle une bête le rejoint. Pas de meute à moins de pack_min_ship_distance px du vaisseau (premier palier).",
+    "alert_range": 260,
+    "cohesion": 60,
+    "herd": {
+      "plateosaurus": [
+        2,
+        4
+      ],
+      "placerias": [
+        3,
+        5
+      ],
+      "hyperodapedon": [
+        3,
+        5
+      ],
+      "exaeretodon": [
+        3,
+        4
+      ],
+      "desmatosuchus": [
+        2,
+        3
+      ],
+      "diademodon": [
+        2,
+        4
+      ],
+      "aetosaurus": [
+        2,
+        3
+      ]
+    },
+    "pack": {
+      "coelophysis": [
+        3,
+        4
+      ],
+      "staurikosaurus": [
+        2,
+        3
+      ]
+    },
+    "pack_min_ship_distance": 1500
   }
 }
