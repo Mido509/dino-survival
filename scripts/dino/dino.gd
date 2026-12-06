@@ -685,7 +685,7 @@ func _draw() -> void:
 			var font := ThemeDB.fallback_font
 			var label := shown_name()
 			var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
-			draw_string(font, Vector2(-tw / 2.0, top - 2), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, _base_tint.lerp(Color.WHITE, 0.3))
+			draw_string(font, Vector2(-tw / 2.0, top - 2), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, _base_tint.lerp(Color.WHITE, 0.3))
 		if health and health.ratio() < 1.0:
 			var bw := minf(w, 30.0)
 			draw_rect(Rect2(-bw / 2.0, top, bw, 2), Color(0.2, 0, 0))
