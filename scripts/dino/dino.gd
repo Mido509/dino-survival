@@ -55,6 +55,51 @@ var _moving := false
 const FLY_HEIGHT := 26.0
 
 
+## Elite attribute ("" = ordinary), set at spawn (spawn data, so every peer knows it). See data/fauna.json.
+var elite := ""
+var _elite_def := {}
+var _base_tint := Color.WHITE
+var _called_pack := false
+
+
+static func elite_defs() -> Dictionary:
+	return GameData.fauna().get("elites", {}).get("attributes", {})
+
+
+## Pure rule: does a wild creature spawning at this distance from the ship become an elite, and which?
+## roll_chance and roll_pick in [0, 1). Land species only, never hidden ones.
+static func roll_elite(sp: SpeciesData, ship_dist: float, night: bool, roll_chance: float, roll_pick: float) -> String:
+	var cfg: Dictionary = GameData.fauna().get("elites", {})
+	if sp == null or sp.habitat != SpeciesData.Habitat.LAND or sp.hidden != "":
+		return ""
+	if ship_dist < float(cfg.get("min_ship_distance", 2500)) or roll_chance >= float(cfg.get("chance", 0.05)):
+		return ""
+	var ok: Array[String] = []
+	var defs: Dictionary = cfg.get("attributes", {})
+	for k in defs:
+		var a: Dictionary = defs[k]
+		if ship_dist < float(a.get("min_ship_distance", 0)) or (bool(a.get("night_only", false)) and not night):
+			continue
+		ok.append(k)
+	if ok.is_empty():
+		return ""
+	return ok[mini(int(roll_pick * ok.size()), ok.size() - 1)]
+
+
+func _elite_mult(key: String) -> float:
+	return float(_elite_def.get(key, 1.0))
+
+
+## Name shown to the players: "Coelophysis enragé" for an elite.
+func shown_name() -> String:
+	return species.display_name + (" " + String(_elite_def.get("name", elite)) if elite != "" else "")
+
+
+## Herbivores flee when hit, unless armoured (retaliates) or enraged.
+func fights_back() -> bool:
+	return species.aggressive or species.retaliates or bool(_elite_def.get("no_flee", false))
+
+
 func setup(node_name: String, sid: StringName) -> Dino:
 	name = node_name
 	species_id = sid
@@ -69,6 +114,11 @@ func _ready() -> void:
 	health = HealthComponent.new()
 	health.name = "Health"
 	health.max_health = species.max_health
+	if elite != "":
+		_elite_def = elite_defs().get(elite, {})
+		health.max_health = roundf(species.max_health * _elite_mult("health"))
+		var t: Array = _elite_def.get("tint", [1, 1, 1])
+		_base_tint = Color(t[0], t[1], t[2])
 	add_child(health)
 	health.knocked_out.connect(_on_down)
 	health.health_changed.connect(func(_c, _m): queue_redraw())
@@ -90,7 +140,7 @@ func _ready() -> void:
 		_gfx.texture = tex
 		_gfx.centered = false
 		_gfx.offset = Vector2(-floorf(tex.get_width() / 2.0), -tex.get_height() + 2.0)
-		_gfx.scale = Vector2.ONE * species.sprite_scale * (1.35 if is_boss() else 1.0)
+		_gfx.scale = Vector2.ONE * species.sprite_scale * (1.35 if is_boss() else 1.0) * _elite_mult("scale")
 		if species.habitat == SpeciesData.Habitat.AIR:
 			_gfx.position.y = -FLY_HEIGHT
 		add_child(_gfx)
@@ -183,12 +233,19 @@ var _at_field := false   # chasing a prey that stands just inside the safe zone,
 var _at_field_pos := Vector2.ZERO
 
 
-func take_hit(amount: float, from: Node2D, knockback: Vector2 = Vector2.ZERO) -> void:
+## piercing: spear thrusts and arrows, which go through an armoured elite's hide.
+func take_hit(amount: float, from: Node2D, knockback: Vector2 = Vector2.ZERO, piercing := false) -> void:
 	if not multiplayer.is_server():
 		return
 	if from is Projectile:
 		from = null   # arrow with no known shooter
-	if species.aggressive or species.retaliates:
+		piercing = true
+	if _elite_def.has("armor") and not piercing:
+		amount *= float(_elite_def["armor"])
+	if _elite_def.has("calls") and not _called_pack and from is Player and not is_tamed():
+		_called_pack = true
+		_call_pack(from)
+	if fights_back():
 		if from:
 			_target = from
 	elif from and randf() < species.flee_chance:
@@ -204,9 +261,24 @@ func take_hit(amount: float, from: Node2D, knockback: Vector2 = Vector2.ZERO) ->
 	_hit_flash.rpc()
 
 
+## Alpha elite: 2 or 3 of its kind come running at the first blow.
+func _call_pack(attacker: Node2D) -> void:
+	var world := get_tree().get_first_node_in_group("world")
+	if world == null:
+		return
+	var span: Array = _elite_def["calls"]
+	var n := randi_range(int(span[0]), int(span[1]))
+	for i in n:
+		var d: Dino = world.spawn_wild(species_id, global_position + Vector2.from_angle(randf() * TAU) * randf_range(60, 110))
+		d._target = attacker
+	world.notify.rpc("%s appelle les siens !" % shown_name())
+
+
 func become_tamed(peer: int, rec: DinoRecord) -> void:
 	owner_peer = peer
 	record = rec
+	if elite != "" and not rec.traits.has(StringName("elite_" + elite)):
+		rec.traits.append(StringName("elite_" + elite))   # a tamed elite keeps its attribute
 	collision_mask = 1 | 2   # tamed dinos walk through gates
 	var world := get_tree().get_first_node_in_group("world")
 	if world and world._godmode:   # test option: tamed dinos cannot be knocked out either
@@ -233,6 +305,8 @@ func _on_down(source: int) -> void:
 			if species.max_health >= float(surv.get("hide_min_health", 80)):
 				killer.give("cuir", 1 + int(species.max_health / float(surv.get("leather_per_health", 90))))
 				killer.give("os", 1 + int(species.max_health / float(surv.get("bone_per_health", 120))))
+			if elite != "":
+				_give_elite_loot(killer)
 			var w := get_tree().get_first_node_in_group("world")
 			if w:
 				w.codex_sample_drop(String(species_id), killer)
@@ -243,6 +317,20 @@ func _on_down(source: int) -> void:
 		if world:
 			world.knocked_out_ally(self)
 	queue_free()
+
+
+## Trophy, ore of the next tier (copper near the ship, iron far away), the attribute's own drop.
+func _give_elite_loot(killer: Player) -> void:
+	var cfg: Dictionary = GameData.fauna().get("elites", {})
+	var world := get_tree().get_first_node_in_group("world")
+	var far: bool = world != null and global_position.distance_to(world.ship_position()) >= float(cfg.get("iron_distance", 7000))
+	var got: Array[String] = []
+	for bag in [cfg.get("loot", {}), cfg.get("ore_far" if far else "ore_near", {}), _elite_def.get("drop", {})]:
+		for id in bag:
+			killer.give(id, int(bag[id]))
+			got.append("%d %s" % [int(bag[id]), GameData.item_name(StringName(id))])
+	if world:
+		world.notify.rpc("%s abattu : %s" % [shown_name(), ", ".join(got)])
 
 
 func _physics_process(delta: float) -> void:
@@ -259,7 +347,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			position = rider.position   # carries its rider: the player body moves, the mount follows
 			return
-	var speed := species.move_speed
+	var speed := species.move_speed * _elite_mult("speed")
 	var dir := Vector2.ZERO
 	if is_tamed():
 		dir = _tamed_behaviour()
@@ -272,7 +360,7 @@ func _physics_process(delta: float) -> void:
 		if not is_instance_valid(_target) or _target.is_queued_for_deletion():
 			_target = null   # no target, or it was freed (killed, knocked out, left the game)
 		var night: bool = world != null and world.clock.is_night()
-		var aggro := AGGRO_RANGE * (float(Clock.data()["night"]["aggro_mult"]) if night else 1.0)
+		var aggro := AGGRO_RANGE * (float(Clock.data()["night"]["aggro_mult"]) if night else 1.0) * _elite_mult("aggro")
 		if species.aggressive and night:
 			speed *= float(Clock.data()["night"]["speed_mult"])
 		if species.aggressive and _target == null:
@@ -286,7 +374,7 @@ func _physics_process(delta: float) -> void:
 			var to := _target.global_position - global_position
 			if to.length() > aggro * 1.6:
 				_target = null
-			elif species.aggressive or species.retaliates:
+			elif fights_back():
 				dir = to.normalized() if to.length() > HIT_RANGE * 0.7 or prey_safe else Vector2.ZERO
 				_at_field = prey_safe and to.length() <= _reach(_target) + 6.0   # stuck against a prey standing just inside
 				if _at_field:
@@ -295,7 +383,7 @@ func _physics_process(delta: float) -> void:
 					_attack_cd = ATTACK_COOLDOWN
 					var h: HealthComponent = _target.get("health")
 					if h:
-						h.apply_damage(species.attack_damage, 0)
+						h.apply_damage(species.attack_damage * _elite_mult("damage"), 0)
 						if _target is Dino:
 							(_target as Dino)._hit_flash.rpc()
 			else:
@@ -381,7 +469,7 @@ func _process(delta: float) -> void:
 			_gfx.position.y = roundf(sin(_anim_t * 0.4) * 1.0)
 		_:
 			_gfx.position.y = -roundf(absf(sin(_anim_t)) * 1.5) if _moving else 0.0
-	_gfx.modulate = Color(3, 3, 3) if _hurt_flash > 0.0 else Color.WHITE
+	_gfx.modulate = Color(3, 3, 3) if _hurt_flash > 0.0 else _base_tint
 
 
 ## Bite range to a target: HIT_RANGE, or a bit more than the contact distance of two big bodies
@@ -408,7 +496,7 @@ func _tamed_behaviour() -> Vector2:
 		if to.length() <= _reach(enemy):
 			if _attack_cd <= 0.0:
 				_attack_cd = ATTACK_COOLDOWN
-				enemy.take_hit(species.attack_damage, self)
+				enemy.take_hit(species.attack_damage * _elite_mult("damage"), self)
 				ally_hits += 1
 			return Vector2.ZERO
 		if order != Order.STAY:   # "rester ici": hits what comes close, never leaves its spot
@@ -523,6 +611,11 @@ func _draw() -> void:
 		var top := -h - (FLY_HEIGHT if species.habitat == SpeciesData.Habitat.AIR else 0.0) - 4.0
 		if is_tamed():
 			draw_circle(Vector2(0, top - 3), 2.0, Color(0.3, 1, 0.3))
+		if elite != "" and not is_tamed():
+			var font := ThemeDB.fallback_font
+			var label := shown_name()
+			var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
+			draw_string(font, Vector2(-tw / 2.0, top - 2), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, _base_tint.lerp(Color.WHITE, 0.3))
 		if health and health.ratio() < 1.0:
 			var bw := minf(w, 30.0)
 			draw_rect(Rect2(-bw / 2.0, top, bw, 2), Color(0.2, 0, 0))

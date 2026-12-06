@@ -765,3 +765,18 @@ func _test_fauna() -> void:
 	check(small == 5, "the 5 mammaliaforms get an outline")
 	var eo: SpeciesData = load("res://data/species/eoraptor.tres")
 	check(maxf(eo.texture().get_width(), eo.texture().get_height()) >= float(GameData.fauna()["small"]["max_px"]), "an Eoraptor gets none")
+	var coelo: SpeciesData = load("res://data/species/coelophysis.tres")
+	check(Dino.roll_elite(coelo, 1000.0, false, 0.0, 0.0) == "", "no elite near the ship")
+	check(Dino.roll_elite(coelo, 4000.0, false, 0.5, 0.0) == "", "elites are rare (chance roll)")
+	check(Dino.roll_elite(coelo, 4000.0, false, 0.0, 0.0) != "", "an elite past 2500 px when the roll says so")
+	var near_ok := true
+	var night_seen := false
+	for i in 50:
+		var a := Dino.roll_elite(coelo, 4000.0, false, 0.0, i / 50.0)
+		near_ok = near_ok and a != "ancien" and a != "nocturne"
+		night_seen = night_seen or Dino.roll_elite(coelo, 8000.0, true, 0.0, i / 50.0) == "nocturne"
+	check(near_ok, "no Ancien under 7000 px, no Nocturne by day")
+	check(night_seen and Dino.roll_elite(coelo, 8000.0, true, 0.0, 0.999) != "", "far away at night every attribute can show up")
+	var meto: SpeciesData = load("res://data/species/metoposaurus.tres")
+	check(Dino.roll_elite(meto, 8000.0, false, 0.0, 0.0) == "", "swimmers are never elites")
+	check(GameData.items().has("coeur_ancien") and GameData.items().has("trophee_elite"), "elite loot items exist")

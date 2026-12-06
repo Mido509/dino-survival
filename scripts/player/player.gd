@@ -465,7 +465,7 @@ func _do_attack() -> void:
 		if Combat.in_melee_arc(global_position, facing, dino.global_position, dino.species.placeholder_size.x * 0.4, w):
 			var dmg := Combat.damage_for(w, dino.health.current_health)
 			var kb := (dino.global_position - global_position).normalized() * float(w.get("knockback", 0))
-			dino.take_hit(dmg, self, kb)
+			dino.take_hit(dmg, self, kb, GameData.family(equipped) == "lance")
 			if not hit_any:
 				assist_target = dino
 			hit_any = true

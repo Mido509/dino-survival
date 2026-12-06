@@ -153,8 +153,8 @@ func _enter_phase_2() -> void:
 
 
 ## Bosses are knocked back less and never flee.
-func take_hit(amount: float, from: Node2D, knockback: Vector2 = Vector2.ZERO) -> void:
-	super.take_hit(amount, from, knockback * 0.15)
+func take_hit(amount: float, from: Node2D, knockback: Vector2 = Vector2.ZERO, piercing := false) -> void:
+	super.take_hit(amount, from, knockback * 0.15, piercing)
 	_target = null
 
 

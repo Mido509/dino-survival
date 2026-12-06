@@ -157,6 +157,8 @@ func _build_scene() -> void:
 	dino_spawner.spawn_function = func(data: Array) -> Node:
 		var d: Dino = (Boss.new() if data.size() > 3 and data[3] == "boss" else Dino.new()).setup(data[0], StringName(data[1]))
 		d.position = data[2]
+		if data.size() > 3 and String(data[3]).begins_with("elite:"):
+			d.elite = String(data[3]).get_slice(":", 1)
 		return d
 	add_child(dino_spawner)
 	structures_root = Node2D.new()
@@ -1132,7 +1134,11 @@ func _on_player_left(peer_id: int) -> void:
 ## Host only. Spawns a tamed dino from its record.
 func _spawn_tamed(rec: DinoRecord, pos: Vector2, order: int, hp: float, peer_id: int) -> Dino:
 	_dino_counter += 1
-	var d: Dino = dino_spawner.spawn(["D%d" % _dino_counter, String(rec.species_id), pos])
+	var data := ["D%d" % _dino_counter, String(rec.species_id), pos]
+	for t in rec.traits:
+		if String(t).begins_with("elite_"):
+			data.append("elite:" + String(t).trim_prefix("elite_"))
+	var d: Dino = dino_spawner.spawn(data)
 	d.become_tamed(peer_id, rec)
 	if hp > 0.0:
 		d.health.current_health = hp
@@ -1236,7 +1242,7 @@ func _load_era(target: String, state: Dictionary) -> void:
 		node._respawn_t = float(n["respawn_t"])
 		node.depleted = bool(n["depleted"])
 	for w in state.get("wild", []):
-		var d := spawn_wild(StringName(w["species"]), SaveGame.a2v(w["pos"]))
+		var d := spawn_wild(StringName(w["species"]), SaveGame.a2v(w["pos"]), String(w.get("elite", "")))
 		d.health.current_health = float(w["hp"])
 
 
@@ -1500,9 +1506,18 @@ func is_enclosed(pos: Vector2) -> Dictionary:
 
 
 ## Host only. Spawns one wild creature.
-func spawn_wild(sid: StringName, pos: Vector2) -> Dino:
+func spawn_wild(sid: StringName, pos: Vector2, elite := "") -> Dino:
 	_dino_counter += 1
-	return dino_spawner.spawn(["D%d" % _dino_counter, String(sid), pos.clamp(Vector2(20, 20), world_size - Vector2(20, 20))])
+	var data := ["D%d" % _dino_counter, String(sid), pos.clamp(Vector2(20, 20), world_size - Vector2(20, 20))]
+	if elite != "":
+		data.append("elite:" + elite)
+	return dino_spawner.spawn(data)
+
+
+## Host. Ordinary wild spawn that may turn out to be an elite (data/fauna.json, elites).
+func spawn_wild_rolled(sid: StringName, pos: Vector2) -> Dino:
+	var sp: SpeciesData = load("res://data/species/%s.tres" % sid)
+	return spawn_wild(sid, pos, Dino.roll_elite(sp, pos.distance_to(ship_position()), clock.is_night(), randf(), randf()))
 
 
 ## Structured maps: wildlife lives around the players. Far dinos are removed,
@@ -1541,7 +1556,7 @@ func _wildlife_bubble() -> void:
 			var weights := spawn_weights(biomes.biome(biomes.biome_at(pos)).get("species", {}), pos)
 			if weights.is_empty():
 				continue
-			spawn_wild(StringName(BiomeMap.weighted_pick(weights, rng)), pos)
+			spawn_wild_rolled(StringName(BiomeMap.weighted_pick(weights, rng)), pos)
 			near += 1
 		_spawn_habitat(p, players, rng, "water_species", "water_per_player", SpeciesData.Habitat.WATER)
 		_spawn_habitat(p, players, rng, "air_species", "air_per_player", SpeciesData.Habitat.AIR)
