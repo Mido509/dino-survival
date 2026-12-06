@@ -61,6 +61,8 @@ func _physics_process(delta: float) -> void:
 			_alpha.take_hit(1.0, me)
 			var called := _count(&"eoraptor") - before
 			_log("alpha_calls", called >= 2 and called <= 3)
+			var pack: Array = world.dinos_root.get_children().filter(func(d): return d != _alpha and (d as Dino).species_id == &"eoraptor")
+			_log("alpha_pack_fights", pack.size() >= 2 and pack.all(func(d): return d.fights_back() and d._target == me))
 			_enraged.take_hit(1.0, me)
 			_log("enraged_fights_back", _enraged._target == me and _enraged.fights_back())
 			var cu := me.inventory.count("minerai_cuivre")
@@ -68,7 +70,10 @@ func _physics_process(delta: float) -> void:
 			_log("ancient_heart", me.inventory.count("coeur_ancien"))
 			_log("trophy", me.inventory.count("trophee_elite"))
 			_log("ore_near", me.inventory.count("minerai_cuivre") - cu)
+			_armored.health.current_health = 1000.0
+			world.projectiles_root.add_child(Projectile.new().setup("elitestest_arrow", _armored.global_position, Vector2.RIGHT, 220.0, 160.0, 10.0, me.peer_id), true)
 		2:
+			_log("arrow_pierces", is_equal_approx(_armored.health.current_health, 990.0))
 			_tame = world.spawn_wild(&"hyperodapedon", base + Vector2(40, 40), "enrage")
 		3:
 			var rec := DinoRecord.create(&"hyperodapedon", me.stable_id)

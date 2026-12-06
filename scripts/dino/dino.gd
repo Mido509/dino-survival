@@ -95,9 +95,13 @@ func shown_name() -> String:
 	return species.display_name + (" " + Lang.t(String(_elite_def.get("name", elite))) if elite != "" else "")
 
 
-## Herbivores flee when hit, unless armoured (retaliates) or enraged.
+## Herbivores flee when hit, unless armoured (retaliates), enraged, or called in by an alpha.
 func fights_back() -> bool:
-	return species.aggressive or species.retaliates or bool(_elite_def.get("no_flee", false))
+	return species.aggressive or species.retaliates or bool(_elite_def.get("no_flee", false)) or _rallied
+
+
+## Called in by an alpha elite: fights its attacker even if its species usually flees.
+var _rallied := false
 
 
 ## Herd or pack (host only): 0 = alone. The leader wanders, the others keep close to it.
@@ -331,6 +335,7 @@ func _call_pack(attacker: Node2D) -> void:
 	for i in n:
 		var d: Dino = world.spawn_wild(species_id, global_position + Vector2.from_angle(randf() * TAU) * randf_range(60, 110))
 		d._target = attacker
+		d._rallied = true
 	world.notify.rpc("%s appelle les siens !", [shown_name()])
 
 

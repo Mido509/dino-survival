@@ -40,7 +40,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		if dino.global_position.distance_to(global_position) <= HIT_RADIUS + dino.species.placeholder_size.x * 0.4:
 			var shooter := dino._find_player(shooter_peer)
-			dino.take_hit(damage, shooter if shooter else self, dir * 20.0)
+			dino.take_hit(damage, shooter if shooter else self, dir * 20.0, true)   # arrows pierce armour
 			if shooter:
 				shooter.assist_target = dino
 			queue_free()
