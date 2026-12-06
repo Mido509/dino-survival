@@ -18,6 +18,8 @@
 - Menu d'options : volumes, plein écran, synchronisation verticale, aide des touches (#207).
 - Habillage pixel art commun à toutes les fenêtres (#209).
 - Manette, Steam Deck (#208).
+- Police pixel Pixel Operator 8, CC0 (PR #354).
+- Jeu en français et en anglais, choix dans Options (#335).
 
 ## À faire
 
@@ -28,8 +30,8 @@ La liste des tâches vit dans les issues GitHub, pas ici. Une issue fermée = fa
 
 ## Questions de conception ouvertes
 
-- Le jeu sera-t-il traduit (anglais au moins pour Steam) ? Issue #335. Le menu d'options n'a pas de choix de langue en attendant.
-- Police pixel : le dépôt n'en a pas, le texte est dans la police par défaut de Godot.
+- Autres langues après le français et l'anglais ?
+- Police définitive : à revoir avec tout le graphisme (chantier 08).
 
 ## Tests en jeu liés
 
@@ -38,6 +40,8 @@ Kanban « Tests manuels », labels : `test:menu`, `test:carte-m`.
 ## Décisions
 
 - 2026-12-06 : Mido autorise la fusion des PR vertes du chantier sans redemander.
+- 2026-12-06 : jeu en français et en anglais dès le début (#335).
+- 2026-12-06 : oui à une police pixel ; tout l'aspect graphique sera retravaillé (chantier 08).
 
 Choix faits par Claude, pas encore validés par Mido (à juger avec les cartes de test) : palette bronze et bois sombre ; disposition de la manette (voir `Controls.PAD_BUTTONS`) ; manette non réglable en jeu (Steam Input s'en charge) ; repaires visibles sur la carte dès que leur zone est explorée.
 
