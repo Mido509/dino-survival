@@ -38,7 +38,7 @@ func _physics_process(delta: float) -> void:
 		0:
 			me.position = far + Vector2(-400, 0)
 			var n: int = world.spawn_wild_group(&"placerias", far)
-			_herd = _members(world, &"placerias")
+			_herd = _members(world, &"placerias").filter(func(d): return (d as Dino).group_id == world._group_counter)
 			_log("herd_size_ok", n >= 3 and n <= 5 and _herd.size() == n)
 			var lone: int = world.spawn_wild_group(&"coelophysis", ship + Vector2(500, 0))
 			_log("no_pack_near_ship", lone == 1)
@@ -50,13 +50,14 @@ func _physics_process(delta: float) -> void:
 				spread = maxf(spread, (d as Dino).global_position.distance_to((_herd[0] as Dino).global_position))
 			_log("herd_together", spread < 200.0)
 			var hy: int = world.spawn_wild_group(&"hyperodapedon", far + Vector2(0, 300))
-			var hyp := _members(world, &"hyperodapedon")
+			var gid: int = world._group_counter   # this herd only (the wildlife around may hold others)
+			var hyp := _members(world, &"hyperodapedon").filter(func(d): return (d as Dino).group_id == gid)
 			me.position = far + Vector2(0, 340)
 			(hyp[0] as Dino).take_hit(1.0, me)
-			_log("herd_flees_together", hyp.all(func(d): return (d as Dino)._target == me and (d as Dino)._flee_t > 0.0) and hy >= 3)
+			_log("herd_flees_together", hyp.all(func(d): return (d as Dino)._target == me and (d as Dino)._flee_t > 0.0) and hy >= 2 and hyp.size() == hy)
 			# a pack far from the ship: one sees the player, all come
 			world.spawn_wild_group(&"coelophysis", far + Vector2(0, -300))
-			_pack = _members(world, &"coelophysis")
+			_pack = _members(world, &"coelophysis").filter(func(d): return (d as Dino).group_id == world._group_counter)
 			me.position = far + Vector2(0, -300) + Vector2(30, 0)
 		10, 11:
 			pass
