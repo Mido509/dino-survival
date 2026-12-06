@@ -75,6 +75,7 @@ var ship_hold := Inventory.new()
 
 func _ready() -> void:
 	add_to_group("world")
+	UiTheme.apply()
 	y_sort_enabled = true   # players, dinos, nodes and structures sorted by feet position together
 	_setup_input()
 	_build_scene()

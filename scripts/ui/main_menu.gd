@@ -21,11 +21,14 @@ func _ready() -> void:
 	bg.color = Color(0.1, 0.08, 0.06)
 	bg.size = Vector2(640, 360)
 	add_child(bg)
+	var frame := PanelContainer.new()   # styled by UiTheme
+	frame.position = Vector2(206, 58)
+	frame.custom_minimum_size = Vector2(228, 0)
+	add_child(frame)
 	var box := VBoxContainer.new()
-	box.position = Vector2(220, 70)
 	box.custom_minimum_size = Vector2(200, 0)
 	box.add_theme_constant_override("separation", 4)
-	add_child(box)
+	frame.add_child(box)
 	var title := _label("DINO SURVIVAL", 16)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.modulate = Color(1, 0.8, 0.4)
