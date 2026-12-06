@@ -140,5 +140,78 @@
       ]
     },
     "pack_min_ship_distance": 1500
+  },
+  "minibosses": {
+    "_doc": "Mini-boss (#223), un repaire fixe chacun (lair : arid = plaine aride, ford = berge près d'un gué, dense = forêt dense), au-delà de min_ship_distance. Ils apparaissent quand un joueur approche (appear_range) et ne reviennent plus une fois vaincus (ou apprivoisé pour le Plateosaurus). health, damage, speed, scale : multiplicateurs de l'espèce. rewards : donnés à chaque joueur connecté.",
+    "appear_range": 900,
+    "reine": {
+      "id": "reine_coelophysis",
+      "species": "coelophysis",
+      "name": "Reine des Coelophysis",
+      "health": 4.0,
+      "damage": 1.3,
+      "speed": 1.1,
+      "scale": 1.5,
+      "tint": [
+        1.0,
+        0.78,
+        0.78
+      ],
+      "lair": "arid",
+      "min_ship_distance": 3500,
+      "pack": 4,
+      "pack_every": 10,
+      "rewards": {
+        "trophee_elite": 1
+      },
+      "unlock_text": "recette de l'armure de cuir clouté"
+    },
+    "fasolasuchus": {
+      "id": "vieux_fasolasuchus",
+      "species": "fasolasuchus",
+      "name": "Vieux Fasolasuchus",
+      "health": 2.5,
+      "damage": 1.0,
+      "speed": 1.0,
+      "scale": 1.4,
+      "tint": [
+        0.75,
+        0.82,
+        0.7
+      ],
+      "lair": "ford",
+      "min_ship_distance": 6000,
+      "dive_every": 9,
+      "dive_time": 1.5,
+      "knockback": 260,
+      "stun": 0.6,
+      "rewards": {
+        "coeur_ancien": 1,
+        "minerai_fer": 4,
+        "trophee_elite": 1
+      }
+    },
+    "plateosaurus": {
+      "id": "plateosaurus_ancien",
+      "species": "plateosaurus",
+      "name": "Plateosaurus ancien",
+      "health": 3.0,
+      "damage": 1.5,
+      "speed": 1.0,
+      "scale": 1.5,
+      "tint": [
+        0.92,
+        0.86,
+        0.7
+      ],
+      "lair": "dense",
+      "min_ship_distance": 3500,
+      "herd": 3,
+      "charge_speed": 1.8,
+      "mount_speed": 1.2,
+      "rewards": {
+        "trophee_elite": 1
+      }
+    }
   }
 }

@@ -125,9 +125,37 @@ func alert_group(threat: Node2D) -> void:
 			continue
 		if o._target == threat:
 			continue
-		o._target = threat
-		if not o.fights_back():
-			o._flee_t = FLEE_TIME
+		o._on_group_threat(threat)
+
+
+## Host. A member of its group was threatened: face the threat, or flee it.
+func _on_group_threat(threat: Node2D) -> void:
+	_target = threat
+	if not fights_back():
+		_flee_t = FLEE_TIME
+
+
+## Mini-boss (MiniBoss overrides these).
+func is_mini() -> bool:
+	return false
+
+
+func can_be_tamed() -> bool:
+	return species.tameable
+
+
+## Riding speed factor (the ancient Plateosaurus is faster).
+func mount_speed_mult() -> float:
+	return 1.0
+
+
+func _speed_mult() -> float:
+	return _elite_mult("speed")
+
+
+## Hook after a wild bite landed (the old Fasolasuchus throws the player down).
+func _on_bite(_target_node: Node2D) -> void:
+	pass
 
 
 func setup(node_name: String, sid: StringName) -> Dino:
@@ -379,7 +407,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			position = rider.position   # carries its rider: the player body moves, the mount follows
 			return
-	var speed := species.move_speed * _elite_mult("speed")
+	var speed := species.move_speed * _speed_mult()
 	var dir := Vector2.ZERO
 	if is_tamed():
 		dir = _tamed_behaviour()
@@ -418,6 +446,7 @@ func _physics_process(delta: float) -> void:
 					var h: HealthComponent = _target.get("health")
 					if h:
 						h.apply_damage(species.attack_damage * _elite_mult("damage"), 0)
+						_on_bite(_target)
 						if _target is Dino:
 							(_target as Dino)._hit_flash.rpc()
 			else:
@@ -576,7 +605,7 @@ func _pick_enemy(owner_node: Player) -> Dino:
 	var best_d := DEFEND_RANGE
 	for d in get_tree().get_nodes_in_group("dinos"):
 		var w := d as Dino
-		if w.is_tamed() or (w.health.ratio() <= ALLY_RESTRAINT and not w.is_boss()):
+		if w.is_tamed() or (w.health.ratio() <= ALLY_RESTRAINT and not (w.is_boss() or (w.is_mini() and not w.can_be_tamed()))):
 			continue
 		var threat: bool = w._target == owner_node or w._target == self
 		if threat:
@@ -588,7 +617,7 @@ func _pick_enemy(owner_node: Player) -> Dino:
 		return best
 	if order == Order.ATTACK and is_instance_valid(owner_node.assist_target):
 		var t := owner_node.assist_target as Dino
-		if t and not t.is_queued_for_deletion() and not t.is_tamed() and (t.health.ratio() > ALLY_RESTRAINT or t.is_boss()):
+		if t and not t.is_queued_for_deletion() and not t.is_tamed() and (t.health.ratio() > ALLY_RESTRAINT or t.is_boss() or (t.is_mini() and not t.can_be_tamed())):
 			return t
 	return null
 
@@ -652,7 +681,7 @@ func _draw() -> void:
 		var top := -h - (FLY_HEIGHT if species.habitat == SpeciesData.Habitat.AIR else 0.0) - 4.0
 		if is_tamed():
 			draw_circle(Vector2(0, top - 3), 2.0, Color(0.3, 1, 0.3))
-		if elite != "" and not is_tamed():
+		if shown_name() != species.display_name and not is_tamed():
 			var font := ThemeDB.fallback_font
 			var label := shown_name()
 			var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
